@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dureeLisible } from "@/lib/admin";
+import { detailJournal, dureeLisible } from "@/lib/admin";
 
 describe("dureeLisible", () => {
   it("écrit les secondes au dixième sous une minute", () => {
@@ -21,5 +21,38 @@ describe("dureeLisible", () => {
   it("montre un tiret sans durée", () => {
     expect(dureeLisible(null)).toBe("—");
     expect(dureeLisible(undefined)).toBe("—");
+  });
+});
+
+describe("detailJournal", () => {
+  it("écrit les textes, nombres et listes tels quels", () => {
+    expect(detailJournal("national")).toBe("national");
+    expect(detailJournal(44)).toBe("44");
+    expect(detailJournal(["a", "b"])).toBe("a, b");
+  });
+
+  it("écrit un objet champ par champ, jamais « [object Object] »", () => {
+    expect(
+      detailJournal([
+        { place: 1, pseudonyme: "Lion Agile", points: 705 },
+        { place: 2, pseudonyme: "Baobab Futé", points: 660 },
+      ]),
+    ).toBe(
+      "place : 1, pseudonyme : Lion Agile, points : 705 ; place : 2, pseudonyme : Baobab Futé, points : 660",
+    );
+    expect(detailJournal({ avant: null, nom_complet: "DRE Kara" })).toBe(
+      "avant : —, nom complet : DRE Kara",
+    );
+  });
+
+  it("sépare les objets imbriqués, et montre un tiret pour une liste ou un objet vide", () => {
+    expect(
+      detailJournal({ garde: { nom: "Lycée A", prefecture: null }, absorbe: { nom: "Lycée B" } }),
+    ).toBe("garde : (nom : Lycée A, prefecture : —), absorbe : (nom : Lycée B)");
+    expect(detailJournal({ description: "Atelier", axes: [] })).toBe(
+      "description : Atelier, axes : —",
+    );
+    expect(detailJournal({ axes: ["sport", "genie"] })).toBe("axes : (sport, genie)");
+    expect(detailJournal({})).toBe("—");
   });
 });

@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
-import { ACTIONS_JOURNAL, dateHeure } from "@/lib/admin";
+import { ACTIONS_JOURNAL, ACTIONS_JOURNAL_TRIEES, dateHeure, detailJournal } from "@/lib/admin";
 import { chargerJournal } from "@/lib/api/client";
 
 type Recherche = {
@@ -70,7 +70,7 @@ function Journal() {
           className={CHAMP}
         >
           <option value="">Toutes les actions</option>
-          {Object.entries(ACTIONS_JOURNAL).map(([cle, libelle]) => (
+          {ACTIONS_JOURNAL_TRIEES.map(([cle, libelle]) => (
             <option key={cle} value={cle}>
               {libelle}
             </option>
@@ -221,13 +221,7 @@ function Details({
       {lignes.map(([cle, valeur]) => (
         <div key={cle} className="flex gap-1">
           <dt className="font-bold">{cle.replaceAll("_", " ")} :</dt>
-          <dd className="break-all">
-            {Array.isArray(valeur)
-              ? valeur.join(", ")
-              : typeof valeur === "object"
-                ? JSON.stringify(valeur)
-                : String(valeur)}
-          </dd>
+          <dd className="min-w-0 wrap-anywhere">{detailJournal(valeur)}</dd>
         </div>
       ))}
     </dl>

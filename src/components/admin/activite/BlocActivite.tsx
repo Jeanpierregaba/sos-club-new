@@ -85,9 +85,16 @@ function Courbe({ serie }: { serie: Bloc["series"][number] }) {
   );
 }
 
+// Au-delà, un tableau prend toute la largeur : en demi-largeur, ses dernières colonnes seraient coupées.
+const COLONNES_EN_DEMI_LARGEUR = 4;
+
 function TableauActivite({ tableau }: { tableau: Bloc["tableaux"][number] }) {
   return (
-    <div className="overflow-hidden rounded-2xl ring-1 ring-border">
+    <div
+      className={`min-w-0 overflow-hidden rounded-2xl ring-1 ring-border ${
+        tableau.colonnes.length > COLONNES_EN_DEMI_LARGEUR ? "xl:col-span-2" : ""
+      }`}
+    >
       <h4 className="bg-mist-soft px-4 py-2 text-sm font-bold text-ink">{tableau.titre}</h4>
       {tableau.lignes.length === 0 ? (
         <p className="px-4 py-3 text-sm text-muted-foreground">Rien sur cette période.</p>
@@ -113,7 +120,7 @@ function TableauActivite({ tableau }: { tableau: Bloc["tableaux"][number] }) {
                   {tableau.colonnes.map((c) => (
                     <td
                       key={c.cle}
-                      className={`px-4 py-2 ${c.unite === "texte" ? "break-words font-medium" : "text-right tabular-nums"}`}
+                      className={`px-4 py-2 ${c.unite === "texte" ? "break-words font-medium" : "whitespace-nowrap text-right tabular-nums"}`}
                     >
                       {formater(ligne[c.cle], c.unite)}
                     </td>

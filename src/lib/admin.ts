@@ -46,7 +46,37 @@ export const PROFILS = {
   invite: "Joueur sans compte",
 } as const;
 
-// Libellés des actions du journal d'audit.
+// Le moteur de modération écrit « <type>_<étape> » au journal. Chaque type n'a que ses étapes possibles, pour que le
+// filtre ne propose rien qui n'arrive jamais.
+type Etape = "soumis" | "approuve" | "a_corriger" | "refuse" | "depublie" | "retire";
+const ETAPES: Record<Etape, (e: "" | "e") => string> = {
+  soumis: (e) => `soumis${e}`,
+  approuve: (e) => `approuvé${e}`,
+  a_corriger: () => "à corriger",
+  refuse: (e) => `refusé${e}`,
+  depublie: (e) => `retiré${e} du site`,
+  retire: (e) => `retiré${e} par son auteur`,
+};
+const PUBLIE: Etape[] = ["soumis", "approuve", "a_corriger", "refuse", "depublie", "retire"];
+const RAPPORT: Etape[] = ["soumis", "approuve", "a_corriger", "refuse"];
+const CONTENUS_MODERES: [code: string, libelle: string, accord: "" | "e", etapes: Etape[]][] = [
+  ["article", "Article", "", PUBLIE],
+  ["commentaire", "Commentaire", "", ["soumis", "approuve", "refuse", "depublie", "retire"]],
+  ["actualite", "Actualité du club", "e", PUBLIE],
+  ["fiche_club", "Fiche du club", "e", ["soumis", "approuve", "refuse", "retire"]],
+  ["evenement", "Événement", "", PUBLIE],
+  ["partage", "Partage", "", ["soumis", "approuve", "refuse"]],
+  ["rapport_activite", "Rapport d'activité", "", RAPPORT],
+  ["rapport_mensuel", "Rapport mensuel", "", RAPPORT],
+  ["bilan_semestriel", "Bilan semestriel", "", RAPPORT],
+];
+const ACTIONS_MODERATION = Object.fromEntries(
+  CONTENUS_MODERES.flatMap(([code, libelle, accord, etapes]) =>
+    etapes.map((etape) => [`${code}_${etape}`, `${libelle} ${ETAPES[etape](accord)}`]),
+  ),
+);
+
+// Libellés des actions du journal d'audit. `src/test/journal.test.ts` vérifie que chaque action de l'API en a un.
 export const ACTIONS_JOURNAL: Record<string, string> = {
   connexion: "Connexion",
   echec_connexion: "Échec de connexion",
@@ -117,21 +147,6 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   cloture_validee: "Top 3 validé",
   validation_annulee: "Validation du Top 3 annulée",
   palmares_publie: "Palmarès publié",
-  // Rapports (spec 038).
-  ...Object.fromEntries(
-    (
-      [
-        ["rapport_activite", "Rapport d'activité"],
-        ["rapport_mensuel", "Rapport mensuel"],
-        ["bilan_semestriel", "Bilan semestriel"],
-      ] as const
-    ).flatMap(([code, libelle]) => [
-      [`${code}_soumis`, `${libelle} soumis`],
-      [`${code}_approuve`, `${libelle} approuvé`],
-      [`${code}_a_corriger`, `${libelle} à corriger`],
-      [`${code}_refuse`, `${libelle} refusé`],
-    ]),
-  ),
   rapports_exportes: "Archive des rapports exportée",
   // Spec 039.
   lien_mot_de_passe_envoye: "Lien « mot de passe oublié » préparé pour l'envoi",
@@ -139,8 +154,6 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   carte_suspendue: "Carte suspendue",
   carte_reactivee: "Carte réactivée",
   // Spec 041.
-  evenement_soumis: "Événement soumis",
-  evenement_retire: "Événement repris par son auteur",
   evenement_cree: "Événement de l'équipe publié",
   evenement_modifie: "Événement de l'équipe modifié",
   evenement_annule: "Événement annulé",
@@ -149,7 +162,91 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   maintenance_desactivee: "Maintenance désactivée",
   annonce_activee: "Annonce du site officiel activée",
   annonce_desactivee: "Annonce du site officiel désactivée",
+  // Contenus modérés (specs 023 à 026, 038, 041 et 044) et leurs photos.
+  ...ACTIONS_MODERATION,
+  photo_ajoutee: "Photo ajoutée",
+  photo_retiree: "Photo retirée",
+  club_fiche_modifiee: "Fiche du club mise à jour",
+  // Affiliations, rattachements et désistements (specs 020 et 033).
+  adhesion_validee: "Affiliation confirmée",
+  adhesion_refusee: "Affiliation refusée",
+  adhesion_retiree: "Affiliation retirée",
+  adhesion_redemandee: "Affiliation redemandée",
+  rattachement_retire: "Rattachement d'encadreur retiré",
+  desistement_signale: "Désistement signalé",
+  desistement_confirme: "Désistement confirmé",
+  desistement_rejete: "Désistement rejeté",
+  club_declare_terrain: "Club déclaré sur le terrain",
+  club_non_declare_terrain: "Déclaration sur le terrain retirée",
+  // Quiz (spec 027).
+  quiz_cree: "Quiz créé",
+  quiz_modifie: "Quiz modifié",
+  quiz_question_ajoutee: "Question de quiz ajoutée",
+  quiz_question_modifiee: "Question de quiz modifiée",
+  quiz_question_retiree: "Question de quiz retirée",
+  quiz_soumis: "Quiz soumis pour publication",
+  quiz_repris: "Quiz repris en brouillon",
+  quiz_approuve: "Quiz publié",
+  quiz_refuse: "Quiz refusé",
+  quiz_depublie: "Quiz dépublié",
+  quiz_parametres_modifies: "Paramètres des quiz modifiés",
+  // Certification (spec 029).
+  certificat_revoque: "Certificat révoqué",
+  certificat_reemis: "Certificat réémis",
+  certification_regles_modifiees: "Règles des badges modifiées",
+  // Bibliothèque (spec 028).
+  bibliotheque_creee: "Ressource créée",
+  bibliotheque_modifiee: "Ressource modifiée",
+  bibliotheque_fichier_depose: "PDF de ressource déposé",
+  bibliotheque_couverture_deposee: "Couverture de ressource déposée",
+  bibliotheque_couverture_retiree: "Couverture de ressource retirée",
+  bibliotheque_supprimee: "Ressource supprimée",
+  bibliotheque_soumise: "Ressource soumise pour publication",
+  bibliotheque_reprise: "Ressource reprise en brouillon",
+  bibliotheque_approuvee: "Ressource publiée",
+  bibliotheque_refusee: "Ressource refusée",
+  bibliotheque_depubliee: "Ressource dépubliée",
+  // Années et statut des élèves (specs 034 et 053), suivi d'activité (spec 051).
+  annee_creee: "Année académique créée",
+  annee_cloturee: "Année académique clôturée",
+  ancien_eleve: "Passage en ancien élève",
+  activite_exportee: "Suivi d'activité exporté",
+  // Comptes de test, jamais en production.
+  comptes_de_test_prepares: "Comptes de test préparés",
+  comptes_de_developpement_prepares: "Comptes de développement préparés",
+  // Actions que l'API n'écrit plus : le journal, inaltérable, les garde (specs 020, 033 et 053).
+  adhesion_demandee: "Affiliation demandée",
+  adhesion_confirmee: "Affiliation confirmée par le président",
+  rattachement_demande: "Rattachement demandé",
+  rattachement_confirme: "Rattachement confirmé",
+  rattachement_valide: "Rattachement validé",
+  rattachement_refuse: "Rattachement refusé",
+  club_president_propose: "Président proposé",
+  club_passation_confirmee: "Passation de présidence confirmée",
+  club_passation_sans_encadreur: "Passation de présidence sans encadreur",
 };
+
+// La valeur d'un détail du journal, lisible : une liste d'objets (les lauréats d'un Top 3) s'écrit champ par champ, et
+// un objet dans un autre (l'établissement gardé d'une fusion) entre parenthèses.
+export function detailJournal(valeur: unknown, imbrique = false): string {
+  if (valeur === null || valeur === undefined || valeur === "") return "—";
+  if (typeof valeur !== "object") return String(valeur);
+  const liste = Array.isArray(valeur);
+  const parties = liste
+    ? valeur.map((v) => detailJournal(v))
+    : Object.entries(valeur).map(
+        ([cle, v]) => `${cle.replaceAll("_", " ")} : ${detailJournal(v, true)}`,
+      );
+  if (parties.length === 0) return "—";
+  const objets = liste && valeur.some((v) => typeof v === "object" && v !== null);
+  const texte = parties.join(objets ? " ; " : ", ");
+  return imbrique ? `(${texte})` : texte;
+}
+
+// Le filtre du journal, par ordre alphabétique des libellés.
+export const ACTIONS_JOURNAL_TRIEES = Object.entries(ACTIONS_JOURNAL).sort(([, a], [, b]) =>
+  a.localeCompare(b, "fr"),
+);
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {
   day: "numeric",

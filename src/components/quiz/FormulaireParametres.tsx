@@ -87,7 +87,7 @@ export function FormulaireParametres({
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form
-        className="grid gap-4 rounded-3xl bg-white p-5 shadow-card sm:p-7"
+        className="grid content-start gap-4 rounded-3xl bg-white p-5 shadow-card sm:p-7"
         onSubmit={(e) => {
           e.preventDefault();
           void enregistrer();

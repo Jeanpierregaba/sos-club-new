@@ -111,4 +111,26 @@ describe("BlocActivite", () => {
     expect(screen.getByText("Pages vues par heure")).toBeInTheDocument();
     expect(screen.getByText("Moment le plus chargé : Lun à 0 h, 1.")).toBeInTheDocument();
   });
+
+  it("donne toute la largeur à un tableau de plus de quatre colonnes", () => {
+    const tableau = (cle: string, nombre: number) => ({
+      cle,
+      titre: cle,
+      colonnes: Array.from({ length: nombre }, (_, i) => ({
+        cle: `c${i}`,
+        libelle: `Colonne ${i}`,
+        unite: "nombre" as const,
+      })),
+      lignes: [{ c0: 1 }],
+    });
+    render(
+      <BlocActivite
+        titre="Régions"
+        urlExport="/x.csv"
+        bloc={bloc({ tableaux: [tableau("Large", 6), tableau("Étroit", 4)] })}
+      />,
+    );
+    expect(screen.getByText("Large").parentElement).toHaveClass("xl:col-span-2");
+    expect(screen.getByText("Étroit").parentElement).not.toHaveClass("xl:col-span-2");
+  });
 });

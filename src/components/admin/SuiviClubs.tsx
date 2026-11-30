@@ -34,6 +34,9 @@ const CAUSES: Record<string, string> = {
   desistement_confirme: "désistement confirmé",
   echeance: "échéance de 15 jours",
   migration: "reprise des données",
+  creation: "création du club",
+  seed: "comptes de test",
+  etablissement_fusionne: "établissements fusionnés",
 };
 
 type Filtres = { statut?: StatutClub; region?: RegionScolaire; q?: string; page?: number };
