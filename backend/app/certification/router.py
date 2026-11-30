@@ -32,8 +32,9 @@ async def ma_certification(db: Db, utilisateur: Candidat) -> MaCertification:
 
 
 # RULES : un élève choisit de montrer son club à la vérification publique (caché par défaut).
+# Ouvert à tout titulaire : un élève devenu non membre (spec 053) garde la main sur ce que son certificat montre.
 @router.put("/club")
-async def choisir_club(entree: ChoixClub, db: Db, utilisateur: Candidat) -> CertificatJoueur:
+async def choisir_club(entree: ChoixClub, db: Db, utilisateur: Connecte) -> CertificatJoueur:
     resultat = await joueur.choisir_club(db, utilisateur, entree.afficher)
     if resultat is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tu n'as pas de certificat valide.")

@@ -17,6 +17,7 @@ from app.comptes.models import Role, Utilisateur
 from app.comptes.service import cle_adresse
 from app.config import settings
 from app.db import get_session
+from app.eleves import statut
 from app.jeux import invites, progression
 from app.jeux.progression import ProgressionJeux
 from app.quiz import parametres, partie
@@ -45,7 +46,7 @@ class CatalogueQuiz(BaseModel):
     nb_questions: int
     seuil: int
     temps_ms: int
-    # Joueur sans compte : quiz encore jouables ; None pour un compte connecté (pas de limite ici).
+    # Joueur sans compte, ou élève non membre (spec 053) : quiz encore jouables ; None sans limite.
     limite: int
     restants: int | None
     connecte: bool
@@ -91,6 +92,8 @@ async def catalogue(request: Request, db: Db, moi: Facultatif) -> CatalogueQuiz:
         invite = await invites.invite_du_cookie(db, request.cookies.get(invites.COOKIE))
         joues = await invites.quiz_joues(db, invite) if invite else 0
         restants = max(0, invites.LIMITE_QUIZ - joues)
+    elif moi.role is Role.eleve:
+        restants = await statut.restants_affiches(db, moi)
     return CatalogueQuiz(
         nb_questions=p.nb_questions,
         seuil=p.seuil,

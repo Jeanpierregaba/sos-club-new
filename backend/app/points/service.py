@@ -15,6 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion
 from app.comptes.models import Role, StatutCompte, Utilisateur
+from app.eleves import statut
+from app.points.bareme import BIENVENUE_ELEVE
 from app.points.models import AnneeAcademique, Beneficiaire, LigneBareme, MouvementPoints, Semestre
 from app.points.schemas import LignePoints, ResumePoints, SemestreResume
 
@@ -85,6 +87,9 @@ async def crediter(
         compte = await db.get(Utilisateur, utilisateur_id)
         # Spec 034 : un ancien élève garde ses archives, sans nouvelle récompense d'élève.
         if compte is not None and compte.ancien_eleve_le is not None:
+            return None
+        # Spec 053 : points gelés (fiche incomplète) ou élève non membre. La bienvenue précède l'adhésion.
+        if compte is not None and action != BIENVENUE_ELEVE and not (await statut.droits(db, compte)).gagne:
             return None
         club_id = await club_beneficiaire(db, utilisateur_id)
     semestre = await semestre_en_cours(db)

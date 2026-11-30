@@ -37,6 +37,10 @@ class Eleve(Suivi, Base):
     etablissement_id: Mapped[UUID] = mapped_column(ForeignKey("etablissement.id", ondelete="RESTRICT"), index=True)
     # Version de la charte acceptée à l'inscription (`settings.version_charte`).
     charte_version: Mapped[str] = mapped_column(String(20))
+    # Passée cette date, une fiche d'adhésion incomplète restreint le compte (spec 053, `eleves/statut.py`).
+    fiche_avant_le: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=text("now() + interval '15 days'")
+    )
 
     __mapper_args__ = {"version_id_col": Suivi.version}  # noqa: RUF012
 

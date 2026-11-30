@@ -24,6 +24,7 @@ from app.jeux.schemas import (
     ResultatQuelAxe,
 )
 from app.points.service import aujourd_hui
+from app.quiz.dependances import refuser_restreint
 
 router = APIRouter(prefix="/jeux", tags=["jeux"])
 
@@ -36,6 +37,15 @@ async def eleve_actif(utilisateur: Annotated[Utilisateur, Depends(utilisateur_co
 
 
 EleveActif = Annotated[Utilisateur, Depends(eleve_actif)]
+
+
+async def eleve_joueur(eleve: EleveActif, db: Annotated[AsyncSession, Depends(get_session)]) -> Utilisateur:
+    """Un élève restreint (spec 053) relit ses résultats, mais ne joue plus."""
+    await refuser_restreint(db, eleve)
+    return eleve
+
+
+EleveJoueur = Annotated[Utilisateur, Depends(eleve_joueur)]
 
 
 Base = Annotated[AsyncSession, Depends(get_session)]
@@ -83,7 +93,7 @@ async def etat_quel_axe(db: Base, eleve: EleveActif) -> EtatQuelAxe:
 
 
 @router.post("/quel-axe/parties", responses={201: {"model": PartieQuelAxe}})
-async def commencer_quel_axe(db: Base, eleve: EleveActif, response: Response) -> PartieQuelAxe:
+async def commencer_quel_axe(db: Base, eleve: EleveJoueur, response: Response) -> PartieQuelAxe:
     """Reprend la partie en cours, ou en crée une s'il reste une participation (201). Jamais plus de 3."""
     try:
         partie, creee = await parties_quel_axe.commencer(db, eleve)
@@ -104,7 +114,7 @@ async def partie_quel_axe(partie_id: UUID, db: Base, eleve: EleveActif) -> Parti
 
 @router.put("/quel-axe/parties/{partie_id}/reponses/{numero}")
 async def repondre_quel_axe(
-    partie_id: UUID, numero: Annotated[int, Path(ge=1, le=7)], entree: ChoixQuelAxe, db: Base, eleve: EleveActif
+    partie_id: UUID, numero: Annotated[int, Path(ge=1, le=7)], entree: ChoixQuelAxe, db: Base, eleve: EleveJoueur
 ) -> PartieQuelAxe:
     """Enregistre la réponse à une question ; elle peut être changée tant que la partie n'est pas terminée."""
     try:
@@ -116,7 +126,7 @@ async def repondre_quel_axe(
 
 
 @router.post("/quel-axe/parties/{partie_id}/fin")
-async def terminer_quel_axe(partie_id: UUID, db: Base, eleve: EleveActif) -> PartieQuelAxe:
+async def terminer_quel_axe(partie_id: UUID, db: Base, eleve: EleveJoueur) -> PartieQuelAxe:
     """Calcule le résultat d'une partie aux 7 réponses. Aucun point, badge ni certificat."""
     try:
         return _partie(await parties_quel_axe.terminer(db, eleve, partie_id))
@@ -158,6 +168,8 @@ async def defi_du_jour(db: Base, utilisateur: Facultatif) -> DefiDuJour:
 @router.post("/defis/{defi_id}/reponse")
 async def repondre_au_defi(defi_id: UUID, entree: ReponseDefi, db: Base, utilisateur: Facultatif) -> CorrectionDefi:
     """Ouverte à tous ; un élève actif gagne les points du barème à sa première réponse juste du jour."""
+    if utilisateur is not None:
+        await refuser_restreint(db, utilisateur)
     try:
         correction = await defis.corriger(db, defi_id, entree.choix, utilisateur)
     except defis.AucunDefi:

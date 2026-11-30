@@ -1,6 +1,7 @@
 """Qui peut jouer (spec 027) : un élève au compte actif, ou un encadreur vérifié. Un collaborateur ne joue qu'en
 mode test, depuis l'espace admin. Un visiteur confirmé (spec 030) joue aux quiz « jeux », sans points ni
-certification : `peut_certifier` le tient à l'écart du parcours."""
+certification : `peut_certifier` le tient à l'écart du parcours. Depuis la spec 053, un élève restreint ne joue plus,
+et seul un élève membre d'un club accède à la certification."""
 
 from typing import Annotated
 
@@ -10,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.comptes.dependances import utilisateur_courant
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.db import get_session
+from app.eleves import statut as statut_eleve
 from app.encadreurs.models import Encadreur, EtatVerification
 
 MESSAGE = "Les quiz sont réservés aux comptes inscrits."
@@ -19,14 +21,22 @@ MESSAGE_CERTIFICATION = "La certification Génie Imhotep est réservée aux él�
 async def peut_jouer(db: AsyncSession, utilisateur: Utilisateur) -> bool:
     if utilisateur.role is Role.visiteur:
         return utilisateur.statut is StatutCompte.actif and utilisateur.email_confirme_le is not None
+    if utilisateur.role is Role.eleve:
+        return utilisateur.statut is StatutCompte.actif and not (await statut_eleve.droits(db, utilisateur)).restreint
     return await peut_certifier(db, utilisateur)
+
+
+async def refuser_restreint(db: AsyncSession, utilisateur: Utilisateur) -> None:
+    """403 avec sa raison pour un élève dont la fiche est incomplète après le délai (spec 053)."""
+    if utilisateur.role is Role.eleve and (await statut_eleve.droits(db, utilisateur)).restreint:
+        raise statut_eleve.refus_fiche()
 
 
 async def peut_certifier(db: AsyncSession, utilisateur: Utilisateur) -> bool:
     if utilisateur.statut is not StatutCompte.actif:
         return False
     if utilisateur.role is Role.eleve:
-        return True
+        return (await statut_eleve.droits(db, utilisateur)).gagne
     if utilisateur.role is Role.encadreur:
         encadreur = await db.get(Encadreur, utilisateur.id)
         return encadreur is not None and encadreur.etat is EtatVerification.actif
@@ -37,6 +47,7 @@ async def joueur_actif(
     utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> Utilisateur:
+    await refuser_restreint(db, utilisateur)
     if not await peut_jouer(db, utilisateur):
         raise HTTPException(status.HTTP_403_FORBIDDEN, MESSAGE)
     return utilisateur
@@ -49,7 +60,10 @@ async def candidat_certification(
     utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)],
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> Utilisateur:
+    await refuser_restreint(db, utilisateur)
     if not await peut_certifier(db, utilisateur):
+        if utilisateur.role is Role.eleve and utilisateur.statut is StatutCompte.actif:
+            raise statut_eleve.refus_non_membre()
         raise HTTPException(status.HTTP_403_FORBIDDEN, MESSAGE_CERTIFICATION)
     return utilisateur
 

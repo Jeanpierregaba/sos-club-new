@@ -13,6 +13,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.comptes.models import Role, StatutCompte, Utilisateur
+from app.eleves import statut
 from app.jeux.models import EtoileObtenue
 from app.points import service as points
 from app.points.bareme import ETOILE_NIVEAU, QUIZ_ELEVE, QUIZ_NIVEAU, SAISON
@@ -69,6 +70,9 @@ async def apres_reussite(db: AsyncSession, joueur: Utilisateur, quiz: Quiz, cle:
     quiz, clé `cle`), puis l'étoile du niveau si tous ses quiz du parcours sont réussis. Un quiz sans niveau rapporte
     le montant Débutant et ne compte pour aucune étoile. Renvoie le gain du quiz."""
     await db.flush()
+    # Spec 053 : sans droit de gagner, ni gain ni étoile (une étoile sans son bonus le perdrait pour de bon).
+    if not (await statut.droits(db, joueur)).gagne:
+        return None
     niveau = quiz.niveau or NiveauQuiz.debutant
     gain = await points.crediter(db, QUIZ_NIVEAU[niveau.value], joueur.id, cle)
     if quiz.niveau is not None:

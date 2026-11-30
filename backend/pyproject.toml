@@ -24,6 +24,7 @@ dependencies = [
 package = false
 
 [tool.pytest.ini_options]
+markers = ["eleves_membres: les élèves créés sont membres du club en constitution de leur établissement (spec 053)"]
 testpaths = ["tests"]
 pythonpath = ["."]
 

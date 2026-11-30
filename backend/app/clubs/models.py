@@ -219,6 +219,36 @@ class ClubPassation(Suivi, Base):
     __mapper_args__ = {"version_id_col": Suivi.version}  # noqa: RUF012
 
 
+class Poste(StrEnum):
+    vice_president = "vice_president"
+    secretaire = "secretaire"
+    secretaire_adjoint = "secretaire_adjoint"
+    tresorier = "tresorier"
+    tresorier_adjoint = "tresorier_adjoint"
+    communication = "communication"
+    organisation = "organisation"
+
+
+class PosteBureau(Base):
+    """Un poste du bureau, attribué par un encadreur (spec 053). Le président reste `club.president_id`. Un poste
+    retiré garde sa ligne : c'est l'historique du bureau."""
+
+    __tablename__ = "poste_bureau"
+    __table_args__ = (
+        Index("uq_poste_bureau_par_club", "club_id", "poste", unique=True, postgresql_where="retire_le IS NULL"),
+        Index("uq_poste_bureau_par_adhesion", "adhesion_id", unique=True, postgresql_where="retire_le IS NULL"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    club_id: Mapped[UUID] = mapped_column(ForeignKey("club.id", ondelete="CASCADE"))
+    adhesion_id: Mapped[UUID] = mapped_column(ForeignKey("adhesion.id", ondelete="CASCADE"))
+    poste: Mapped[Poste] = mapped_column(_enum_texte(Poste, "poste", 30))
+    attribue_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    attribue_par: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="SET NULL"))
+    retire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    retire_par: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="SET NULL"))
+
+
 # Affiliations et rattachements (spec 020) --------------------------------------------------------------------
 # Une demande passe par le président (confirmer ou refuser), puis par un collaborateur (valider ou refuser).
 # Un lien actif peut être retiré par son titulaire ou par le président. Refus et retrait sont définitifs pour

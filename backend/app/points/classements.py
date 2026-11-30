@@ -17,6 +17,7 @@ from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves.models import Eleve
+from app.eleves.statut import classable_sql, restreint_sql
 from app.encadreurs.models import Encadreur, EtatVerification
 from app.points.bareme import ACTION_CORRECTION
 from app.points.carte_classement import CarteClassement, Vue
@@ -170,6 +171,8 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None) -> Sele
             Utilisateur.role == Role.eleve,
             Utilisateur.statut == StatutCompte.actif,
             points.c.points > 0,
+            # Spec 053 : membres d'un club en service, fiche complète. Un ancien élève garde son total historique.
+            or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Eleve.utilisateur_id)),
         )
     )
     if periode is Periode.semestre:
@@ -401,6 +404,7 @@ def _base_club_eleves(points: Select, club_id: UUID, periode: Periode) -> Select
             Utilisateur.role == Role.eleve,
             Utilisateur.statut == StatutCompte.actif,
             points.c.points > 0,
+            ~restreint_sql(Eleve.utilisateur_id),
         )
     )
     if periode is Periode.semestre:

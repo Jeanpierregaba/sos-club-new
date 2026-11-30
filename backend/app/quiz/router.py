@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
+from app.eleves import statut
 from app.quiz import horloge, partie, vies
 from app.quiz.dependances import MESSAGE_CERTIFICATION, Joueur
 from app.quiz.schemas import EtatPartie, ListeQuiz, ReponseJoueur, Vies
@@ -31,6 +32,10 @@ def erreur_de_partie(erreur: Exception) -> HTTPException:
         )
     if isinstance(erreur, partie.ChoixInvalide):
         return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Ce choix n'existe pas pour cette question.")
+    if isinstance(erreur, partie.NonMembre):
+        return statut.refus_non_membre()
+    if isinstance(erreur, partie.LimiteSansClub):
+        return statut.refus_limite()
     if isinstance(erreur, partie.ReserveCertification):
         return HTTPException(status.HTTP_403_FORBIDDEN, MESSAGE_CERTIFICATION)
     if isinstance(erreur, partie.PlaceVerrouillee):
@@ -48,6 +53,8 @@ ERREURS = (
     partie.QuizIncomplet,
     partie.PlaceVerrouillee,
     partie.ReserveCertification,
+    partie.NonMembre,
+    partie.LimiteSansClub,
 )
 
 

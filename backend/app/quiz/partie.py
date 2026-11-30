@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.certification import progression
 from app.comptes.models import Role, Utilisateur
+from app.eleves import statut
 from app.jeux import progression as jeux_progression
 from app.points.models import MouvementPoints
 from app.quiz import horloge, parametres, vies
@@ -62,6 +63,14 @@ class PlafondAtteint(Exception):
 
 class PlusDeVies(Exception):
     """Spec 048 : le joueur a perdu ses vies du jour."""
+
+
+class NonMembre(Exception):
+    """Spec 053 : la certification est réservée aux membres des clubs."""
+
+
+class LimiteSansClub(Exception):
+    """Spec 053 : un élève non membre a joué ses 3 quiz."""
 
 
 class ReserveCertification(Exception):
@@ -110,6 +119,11 @@ async def lancer(db: AsyncSession, joueur: Utilisateur, quiz_id: UUID, *, essai:
         raise ReserveCertification
     # Sérialise les lancements d'un même joueur : le plafond et la tentative en cours restent exacts.
     await _verrouiller_joueur(db, joueur)
+    membre = essai or (await statut.droits(db, joueur)).membre
+    if quiz.parcours == PARCOURS_CERTIFICATION and not membre:
+        raise NonMembre
+    if not membre and await statut.quiz_restants(db, joueur.id, sauf=quiz.id) <= 0:
+        raise LimiteSansClub
     maintenant = horloge.maintenant()
     p = await parametres.en_cours(db, quiz.parcours)
     if not essai and quiz.place is not None and not await progression.place_ouverte(db, joueur.id, quiz.place):
@@ -208,6 +222,7 @@ async def etat(db: AsyncSession, joueur: Utilisateur, tentative_id: UUID | str, 
     d'envoi d'origine ; expirée, elle est ratée et la suivante part."""
     tentative = await _charger(db, joueur, tentative_id, essai)
     quiz, p, maintenant = await _contexte(db, tentative)
+    await _exiger_membre(db, joueur, quiz, essai)
     expiree = await _avancer(db, tentative, joueur, quiz, p, maintenant)
     return await _finir_reponse(db, tentative, quiz, p, maintenant, corrigee=expiree)
 
@@ -217,6 +232,7 @@ async def repondre(
 ) -> EtatPartie:
     tentative = await _charger(db, joueur, tentative_id, essai)
     quiz, p, maintenant = await _contexte(db, tentative)
+    await _exiger_membre(db, joueur, quiz, essai)
     if tentative.etat is EtatTentative.en_cours and maintenant - tentative.derniere_activite > INACTIVITE:
         await _terminer(db, tentative, joueur, quiz, p, maintenant)
 
@@ -291,6 +307,7 @@ async def liste(db: AsyncSession, joueur: Utilisateur, axe: str | None = None) -
         nb_questions=p.nb_questions,
         seuil=p.seuil,
         vies=await vies.resume(db, joueur, horloge.maintenant().date()),
+        quiz_restants=await statut.restants_affiches(db, joueur),
         quiz=[
             QuizJoueur(
                 id=q.id,
@@ -319,6 +336,12 @@ async def _verrouiller_joueur(db: AsyncSession, joueur: Utilisateur) -> None:
     le même ordre : le compte d'abord, puis les tentatives. FOR NO KEY UPDATE ne bloque pas les écritures qui
     référencent le compte (crédit de points d'une autre partie), d'où aucun interblocage."""
     await db.execute(select(Utilisateur.id).where(Utilisateur.id == joueur.id).with_for_update(key_share=True))
+
+
+async def _exiger_membre(db: AsyncSession, joueur: Utilisateur, quiz: Quiz, essai: bool) -> None:
+    """Une partie de certification ne continue pas si l'adhésion a pris fin. Une partie des jeux, si."""
+    if not essai and quiz.parcours == PARCOURS_CERTIFICATION and not (await statut.droits(db, joueur)).membre:
+        raise NonMembre
 
 
 async def clore_abandonnees(db: AsyncSession, joueur: Utilisateur) -> None:

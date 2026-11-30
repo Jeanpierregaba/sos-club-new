@@ -103,4 +103,6 @@ class ListeQuiz(BaseModel):
     seuil: int
     # Spec 048 : None pour un invité, qui a sa propre limite.
     vies: Vies | None = None
+    # Spec 053 : quiz différents encore jouables par un élève non membre ; None sans limite.
+    quiz_restants: int | None = None
     quiz: list[QuizJoueur]

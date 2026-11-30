@@ -182,8 +182,15 @@ def creer_eleve(
     annuaire: None,
     en_base: Callable[..., Any],
     creer_utilisateur: Callable[..., Utilisateur],
+    request: pytest.FixtureRequest,
 ) -> Callable[..., Utilisateur]:
-    """Un élève avec son profil (spec 017) dans un établissement de la DRE demandée."""
+    """Un élève avec son profil (spec 017) dans un établissement de la DRE demandée, dans le délai de sa fiche (15
+    jours). Il n'est pas membre d'un club, sauf dans un test marqué `eleves_membres` (spec 053) : son adhésion est
+    alors validée dans le club en constitution de son établissement."""
+    from app.clubs import activation
+    from app.clubs.models import Adhesion, EtatAdhesion
+
+    membres = request.node.get_closest_marker("eleves_membres") is not None
 
     def creer(
         identifiant: str = "eleve1",
@@ -209,6 +216,9 @@ def creer_eleve(
             await db.flush()
             # Spec 040 : comme à l'inscription, l'élève a sa carte membre.
             await delivrer(db, utilisateur.id, TypeCarte.membre)
+            if membres:
+                club = await activation.club_de(db, lieu)
+                db.add(Adhesion(eleve_id=utilisateur.id, club_id=club.id, etat=EtatAdhesion.active))
 
         en_base(inserer)
         return utilisateur
@@ -359,6 +369,21 @@ def creer_club(en_base: Callable[..., Any]) -> Callable[..., Any]:
             eleve = await db.get(Eleve, president.id)
             assert eleve is not None, "le président doit être un élève"
             actif = etat is EtatClub.actif
+            # Le club en constitution d'un test marqué `eleves_membres` devient celui-ci, avec ses membres.
+            existant = await db.scalar(
+                select(Club).where(
+                    Club.etablissement_id == eleve.etablissement_id, Club.etat == EtatClub.en_constitution
+                )
+            )
+            if actif and existant is not None:
+                existant.nom, existant.nom_normalise = nom, nom.lower()
+                existant.etat, existant.actif_le = etat, datetime.now(UTC)
+                existant.demandeur_id = existant.president_id = president.id
+                if not await db.scalar(
+                    select(Adhesion.id).where(Adhesion.eleve_id == president.id, Adhesion.etat == EtatAdhesion.active)
+                ):
+                    db.add(Adhesion(eleve_id=president.id, club_id=existant.id, etat=EtatAdhesion.active))
+                return existant
             club = Club(
                 etablissement_id=eleve.etablissement_id,
                 nom=nom,
