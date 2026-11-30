@@ -1,13 +1,23 @@
 import { ExternalLink } from "lucide-react";
+import type { MouseEvent } from "react";
 
 import logo from "@/assets/logo.webp";
 import mascottesEquipe from "@/assets/mascottes-equipe.webp";
 import { Button } from "@/components/ui/button";
+import { deconnecter } from "@/lib/api/client";
 import { lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 // Page qui remplace la bêta quand l'annonce du site officiel est active (spec 054, preprod seulement).
 export function PageSiteOfficiel({ adresse = "https://clubsante.org" }: { adresse?: string }) {
+  // Un compte ordinaire encore connecté serait renvoyé ici par /connexion : on ferme d'abord sa session.
+  const versConnexion = async (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    const { href } = e.currentTarget;
+    await deconnecter().catch(() => undefined);
+    window.location.assign(href);
+  };
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-carnet px-4 py-10">
       <div className="w-full max-w-lg text-center">
@@ -47,6 +57,7 @@ export function PageSiteOfficiel({ adresse = "https://clubsante.org" }: { adress
 
         <a
           href={lien("/connexion")}
+          onClick={versConnexion}
           className="mt-6 inline-block text-sm font-bold text-logo-blue hover:underline"
         >
           {m.officiel_equipe()}

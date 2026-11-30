@@ -1,7 +1,11 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { deconnecter } from "@/lib/api/client";
 
 import { PageSiteOfficiel } from "./PageSiteOfficiel";
+
+vi.mock("@/lib/api/client", () => ({ deconnecter: vi.fn(() => Promise.reject(new Error())) }));
 
 describe("PageSiteOfficiel", () => {
   it("annonce le site officiel, y mène, et garde la connexion de l'équipe", () => {
@@ -18,5 +22,17 @@ describe("PageSiteOfficiel", () => {
       "href",
       "/connexion",
     );
+  });
+
+  it("ferme la session d'un compte ordinaire avant d'aller à la connexion, même si l'API échoue", async () => {
+    const aller = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign: aller });
+    render(<PageSiteOfficiel />);
+
+    fireEvent.click(screen.getByRole("link", { name: "Connexion de l'équipe" }));
+
+    await waitFor(() => expect(aller).toHaveBeenCalledWith(expect.stringMatching(/\/connexion$/)));
+    expect(deconnecter).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });
