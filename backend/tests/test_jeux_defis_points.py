@@ -227,7 +227,10 @@ def test_la_correction_vue_en_visiteur_ne_sert_pas_a_leleve(
     client: TestClient, creer_eleve: Callable[..., Utilisateur], en_base: Callable[..., Any]
 ) -> None:
     """La faille relevée : répondre en visiteur pour lire la bonne réponse, puis se connecter."""
-    ama = creer_eleve("ama", "Ama")
+    hier = en_base(lambda db: defis.du_jour(db, aujourd_hui() - timedelta(days=1)))
+    # La question publique de la veille reste corrigée : un élève dont c'est la question du jour est écarté.
+    candidats = (creer_eleve(f"ama{i}", f"Ama {i}") for i in range(10))
+    ama = next(e for e in candidats if question_du_jour(en_base, e).id != hier.id)
     sienne = question_du_jour(en_base, ama)
 
     # Sans compte, la question de l'élève n'est pas corrigée : on ne dit même pas qu'elle existe.
@@ -235,7 +238,7 @@ def test_la_correction_vue_en_visiteur_ne_sert_pas_a_leleve(
     assert reponse.status_code == 404
     # La question publique, elle, ne rapporte rien une fois connecté.
     publique = question_du_jour(en_base)
-    connecter(client, "ama")
+    connecter(client, ama.identifiant)
     assert repondre(client, publique, publique.bonne_reponse)["points"] == 0
     assert gains(en_base) == []
 

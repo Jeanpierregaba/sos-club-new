@@ -11,14 +11,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clubs.models import Adhesion, Club, ClubPassation, EtatAdhesion, EtatClub
+from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub
 from app.comptes.models import Utilisateur
 from app.config import settings
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
 from app.points.models import MouvementPoints
 from app.seed_commun import ecrire_fichier
-from app.seed_preprod import ENTETE, PreparationImpossible, PreprodRefusee, semer
+from app.seed_preprod import ENTETE, PreprodRefusee, semer
 
 pytestmark = pytest.mark.usefixtures("annuaire")
 
@@ -195,17 +195,3 @@ def test_l_eleve_de_test_attend_la_confirmation_d_un_encadreur(en_preprod: None,
         return await db.scalar(select(Adhesion.etat).where(Adhesion.eleve_id == eleve.id))
 
     assert en_base(etat) is EtatAdhesion.en_attente_validation
-
-
-def test_refuse_si_une_passation_est_en_attente(en_preprod: None, en_base: Callable[..., Any]) -> None:
-    en_base(semer)
-
-    async def proposer(db: AsyncSession) -> None:
-        club = await db.scalar(select(Club))
-        eleve = await db.scalar(select(Utilisateur).where(Utilisateur.identifiant == "preprod.eleve"))
-        db.add(ClubPassation(club_id=club.id, successeur_id=eleve.id, propose_par=club.president_id))
-
-    en_base(proposer)
-
-    with pytest.raises(PreparationImpossible, match="passation"):
-        en_base(semer)

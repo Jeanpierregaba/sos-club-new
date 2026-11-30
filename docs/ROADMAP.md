@@ -57,6 +57,9 @@ droits au catalogue des permissions.
 | R4   | Clubs et présidence                                     | Un élève demande la création de l'espace de son club ; le président désigné gère ; fiche publique validée ; carte des clubs réelle  | Validation de la création (doublons, établissement, président), code unique, passation de présidence journalisée    | L      | Q5, Q6, Q16, Q19     |
 | R5   | Affiliations des élèves et rattachements des encadreurs | L'élève demande à rejoindre un club ; le président propose ; l'encadreur demande son rattachement (plusieurs clubs possibles)       | Validation des adhésions, retraits et rattachements, en lot pour les cas simples, par un responsable DRE si délégué | M      | Q16, Q18             |
 
+La [spec 053](specs/053-statut-eleves-et-encadreurs/spec.md) (ADR-0016) change R4 et R5 : l'encadreur décide des
+adhésions, du président et du bureau ; l'équipe n'intervient que sans encadreur actif.
+
 À la fin de la phase, l'ADR-0003 est amendé : le club n'a pas de compte, son espace est géré par le
 président, un élève, et chaque encadreur a son propre espace.
 

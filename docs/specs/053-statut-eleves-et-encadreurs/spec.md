@@ -65,40 +65,40 @@ incomplète l'emporte sur toutes les autres lignes. Une suspension par l'équipe
 
 ### Fiche
 
-- [ ] Étant donné un compte existant sans fiche, quand moins de 15 jours ont passé depuis la mise en ligne, alors
+- [x] Étant donné un compte existant sans fiche, quand moins de 15 jours ont passé depuis la mise en ligne, alors
       rien n'est restreint et son espace affiche les jours restants.
-- [ ] Étant donné le délai dépassé sans fiche, alors lancer, reprendre ou répondre à un quiz, au défi du jour ou à la
+- [x] Étant donné le délai dépassé sans fiche, alors lancer, reprendre ou répondre à un quiz, au défi du jour ou à la
       certification est refusé (403) avec un message clair.
-- [ ] Étant donné un élève restreint, quand un contenu de lui est approuvé, alors aucun point n'est écrit, ni pour lui
+- [x] Étant donné un élève restreint, quand un contenu de lui est approuvé, alors aucun point n'est écrit, ni pour lui
       ni pour son club, et son solde ne change pas.
-- [ ] Étant donné un élève restreint, alors il n'est dans aucun classement public ni dans le rang des autres.
-- [ ] Étant donné un élève restreint, quand il complète sa fiche, alors jeux et classement reviennent aussitôt, avec
+- [x] Étant donné un élève restreint, alors il n'est dans aucun classement public ni dans le rang des autres.
+- [x] Étant donné un élève restreint, quand il complète sa fiche, alors jeux et classement reviennent aussitôt, avec
       le même solde.
 
 ### Adhésion, présidence, bureau
 
-- [ ] Un encadreur actif du club valide, refuse ou retire une adhésion ; un encadreur d'un autre club reçoit 404.
-- [ ] L'équipe qui décide d'une adhésion dans un club ayant un encadreur actif est refusée (409). Sans encadreur
+- [x] Un encadreur actif du club valide, refuse ou retire une adhésion ; un encadreur d'un autre club reçoit 404.
+- [x] L'équipe qui décide d'une adhésion dans un club ayant un encadreur actif est refusée (409). Sans encadreur
       actif, sa décision passe, dans son périmètre.
-- [ ] Le président ne peut plus proposer de passation.
-- [ ] Un encadreur désigne un membre : il devient président aussitôt, l'ancien perd la gestion, les contenus du club
+- [x] Le président ne peut plus proposer de passation.
+- [x] Un encadreur désigne un membre : il devient président aussitôt, l'ancien perd la gestion, les contenus du club
       sont transmis et les deux élèves sont notifiés.
-- [ ] Désigner un non-membre, un compte suspendu ou un élève restreint est refusé.
-- [ ] Un encadreur attribue un poste, le remplace et le retire ; deux élèves n'ont jamais le même poste, un élève n'a
+- [x] Désigner un non-membre, un compte suspendu ou un élève restreint est refusé.
+- [x] Un encadreur attribue un poste, le remplace et le retire ; deux élèves n'ont jamais le même poste, un élève n'a
       jamais deux postes, même lors de deux demandes simultanées.
-- [ ] Un membre qui quitte le club perd son poste ; l'historique reste.
-- [ ] Aucun poste n'apparaît sur une page publique.
+- [x] Un membre qui quitte le club perd son poste ; l'historique reste.
+- [x] Aucun poste n'apparaît sur une page publique.
 
 ### Non membre et classement
 
-- [ ] Un élève non membre lance 3 quiz différents ; le 4ᵉ est refusé (403), même lors de deux lancements simultanés.
-- [ ] Un élève non membre qui avait déjà joué 3 quiz ou plus ne peut pas en lancer un nouveau.
-- [ ] Un élève dont l'adhésion est à confirmer, refusée ou retirée est non membre.
-- [ ] Un élève non membre est refusé sur toute la certification, reprise d'une partie comprise.
-- [ ] Quand son adhésion est validée, il joue sans limite de quiz et accède à la certification.
-- [ ] Un membre d'un club en constitution joue et gagne des points, mais n'est pas au classement public.
-- [ ] Quand son club devient actif, il entre au classement avec tous ses points.
-- [ ] Un visiteur confirmé, un joueur sans compte et un encadreur gardent leurs règles actuelles.
+- [x] Un élève non membre lance 3 quiz différents ; le 4ᵉ est refusé (403), même lors de deux lancements simultanés.
+- [x] Un élève non membre qui avait déjà joué 3 quiz ou plus ne peut pas en lancer un nouveau.
+- [x] Un élève dont l'adhésion est à confirmer, refusée ou retirée est non membre.
+- [x] Un élève non membre est refusé sur toute la certification, reprise d'une partie comprise.
+- [x] Quand son adhésion est validée, il joue sans limite de quiz et accède à la certification.
+- [x] Un membre d'un club en constitution joue et gagne des points, mais n'est pas au classement public.
+- [x] Quand son club devient actif, il entre au classement avec tous ses points.
+- [x] Un visiteur confirmé, un joueur sans compte et un encadreur gardent leurs règles actuelles.
 
 ## Cas limites et erreurs
 

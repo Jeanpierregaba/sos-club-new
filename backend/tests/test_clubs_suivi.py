@@ -226,7 +226,7 @@ def test_un_troisieme_encadreur_avant_l_echeance_rend_le_club_actif(
 # Confirmation par l'équipe (décision 2) ---------------------------------------------------------------------
 
 
-def test_l_equipe_confirme_une_affiliation_et_le_club_est_recalcule(
+def test_l_equipe_ne_confirme_pas_une_affiliation_a_la_place_de_lencadreur(
     client: Any, en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any], equipe: list[Any], etab: UUID
 ) -> None:
     ajouter_eleves(en_base, etab, 20)
@@ -239,8 +239,11 @@ def test_l_equipe_confirme_une_affiliation_et_le_club_est_recalcule(
     )
 
     assert reponse.status_code == 200, reponse.text
-    assert reponse.json()["echecs"] == []
-    assert club(en_base, etab).etat is EtatClub.actif
+    [echec] = reponse.json()["echecs"]
+    assert "encadreur actif" in echec["message"]
+    etat = en_base(lambda db: db.scalar(select(Adhesion.etat).where(Adhesion.eleve_id == attente)))
+    assert etat is EtatAdhesion.en_attente_validation
+    assert club(en_base, etab).etat is not EtatClub.actif
 
 
 # Échéances quotidiennes -------------------------------------------------------------------------------------

@@ -8,7 +8,7 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 
 ## En cours
 
-- [ ] [053 — Statut des élèves, rôle des encadreurs et bureau du club](docs/specs/053-statut-eleves-et-encadreurs/spec.md) : validée le 2026-11-30, implémentation en cours ([tâches](docs/specs/053-statut-eleves-et-encadreurs/tasks.md))
+- [ ] [053 — Statut des élèves, rôle des encadreurs et bureau du club](docs/specs/053-statut-eleves-et-encadreurs/spec.md) : implémentée et relue le 2026-11-30, critères d'acceptation vérifiés par les tests ; reste la vérification au navigateur des écrans connectés, et la migration `5e3a9c71d204` à déployer ([tâches](docs/specs/053-statut-eleves-et-encadreurs/tasks.md))
 - [ ] [052 — Site en anglais et en allemand](docs/specs/052-traduction-anglais-allemand/spec.md) : implémentée et relue le 2026-11-24 ; reste la relecture des traductions par l'équipe avant la fusion dans `main`, et plus tard : traduire le test « Quel axe » de l'accueil (élève connecté) et la description d'une 404 sous `/en` ou `/de` ([tâches](docs/specs/052-traduction-anglais-allemand/tasks.md))
 - [ ] [049 — Ouverture au public : banque officielle, remise à zéro, 3 vies, favicon](docs/specs/049-ouverture-banque-officielle/spec.md) : implémentée, relue et fusionnée dans main le 2026-11-23 ; reste à lire le journal du déploiement de la prod ([tâches](docs/specs/049-ouverture-banque-officielle/tasks.md))
 - [ ] [046 — Temps passé sur les quiz et la certification d'un inscrit](docs/specs/046-temps-quiz-certification/spec.md) : implémentée et relue le 2026-11-20 ; reste la vérification au navigateur avec une connexion admin et le déploiement de la migration `e4a7c2d9b6f1` ([tâches](docs/specs/046-temps-quiz-certification/tasks.md))
@@ -33,6 +33,7 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 **Phase 2 — Modération et publications (P0, jalon A)**
 
 - [x] R6 — Centre de modération, articles et notifications internes (spec 023, ADR-0009)
+- [ ] Question du jour : un élève dont la question est la publique de la veille peut en lire la correction sans compte (trouvé par la spec 053)
 - [ ] Purge des notifications lues de plus d'un an (signalée par la spec 023)
 - [ ] Balayage des fichiers orphelins du stockage (signalé par la spec 024)
 

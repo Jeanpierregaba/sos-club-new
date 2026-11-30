@@ -30,7 +30,7 @@ def test_la_question_part_sans_sa_reponse(client: TestClient, banque: None) -> N
     reponse = client.get(DU_JOUR)
 
     assert reponse.status_code == 200
-    assert set(reponse.json()) == {"id", "categorie", "question", "options", "ma_reponse"}
+    assert set(reponse.json()) == {"id", "categorie", "question", "options", "ma_reponse", "points_possibles"}
     assert reponse.json()["ma_reponse"] is None
 
 

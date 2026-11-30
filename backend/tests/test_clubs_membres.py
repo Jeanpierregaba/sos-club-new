@@ -70,7 +70,7 @@ def test_le_president_et_les_membres_voient_la_liste(client: TestClient, avec_me
     membres = reponse.json()["membres"]
     assert [(m["pseudonyme"], m["president"]) for m in membres] == [("Zoé la Présidente", True), ("Ama", False)]
     # Le pseudonyme seulement : ni nom, ni classe.
-    assert set(membres[0]) == {"id", "pseudonyme", "depuis", "president", "version"}
+    assert set(membres[0]) == {"id", "pseudonyme", "depuis", "president", "poste", "version"}
 
 
 def test_un_encadreur_rattache_voit_la_liste(
@@ -153,7 +153,7 @@ def test_un_membre_qui_change_detablissement_quitte_le_club(
     assert nouveau_club.etablissement_id == savanes
 
 
-def test_un_president_ne_change_pas_detablissement_avant_une_passation(
+def test_un_president_ne_change_pas_detablissement_avant_un_successeur(
     client: TestClient, club: Any, en_base: Callable[..., Any]
 ) -> None:
     connecter(client, "president")
@@ -161,7 +161,7 @@ def test_un_president_ne_change_pas_detablissement_avant_une_passation(
     reponse = changer_detablissement(client, "/api/eleves/moi", etablissement_de(en_base, "savanes"))
 
     assert reponse.status_code == 409
-    assert "passation" in reponse.json()["detail"]
+    assert "encadreur d'en désigner un autre" in reponse.json()["detail"]
     president = en_base(lambda db: db.get(Eleve, club.president_id))
     assert president.etablissement_id == club.etablissement_id
 

@@ -294,7 +294,15 @@ def test_une_tentative_inactive_10_minutes_est_close_avec_le_score_acquis(
     fin = client.get(f"{QUIZ}/tentatives/{etat['tentative_id']}").json()
 
     assert fin["question"] is None
-    assert fin["resultat"] == {"score": 12, "total": 15, "seuil": 12, "reussie": True, "points": 50, "erreurs": ANY}
+    assert fin["resultat"] == {
+        "score": 12,
+        "total": 15,
+        "seuil": 12,
+        "reussie": True,
+        "points": 50,
+        "erreurs": ANY,
+        "sans_club": False,
+    }
     assert len(gains(en_base, eleve.id)) == 1
 
 
@@ -336,7 +344,15 @@ def test_onze_bonnes_reponses_sur_quinze_ne_suffisent_pas(
 ) -> None:
     resultat = jouer(client, quiz, 11)["resultat"]
 
-    assert resultat == {"score": 11, "total": 15, "seuil": 12, "reussie": False, "points": 0, "erreurs": ANY}
+    assert resultat == {
+        "score": 11,
+        "total": 15,
+        "seuil": 12,
+        "reussie": False,
+        "points": 0,
+        "erreurs": ANY,
+        "sans_club": False,
+    }
     assert gains(en_base, eleve.id) == []
 
 
@@ -345,7 +361,15 @@ def test_douze_bonnes_reponses_reussissent_et_rapportent_50_points(
 ) -> None:
     resultat = jouer(client, quiz, 12)["resultat"]
 
-    assert resultat == {"score": 12, "total": 15, "seuil": 12, "reussie": True, "points": 50, "erreurs": ANY}
+    assert resultat == {
+        "score": 12,
+        "total": 15,
+        "seuil": 12,
+        "reussie": True,
+        "points": 50,
+        "erreurs": ANY,
+        "sans_club": False,
+    }
     [ligne] = gains(en_base, eleve.id)
     assert (ligne.action, ligne.montant, ligne.cle) == ("eleve.quiz_debutant", 50, f"quiz:{quiz.id}:{eleve.id}")
 
