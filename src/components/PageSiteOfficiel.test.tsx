@@ -9,7 +9,7 @@ vi.mock("@/lib/api/client", () => ({ deconnecter: vi.fn(() => Promise.reject(new
 
 describe("PageSiteOfficiel", () => {
   it("annonce le site officiel, y mène, et garde la connexion de l'équipe", () => {
-    render(<PageSiteOfficiel />);
+    render(<PageSiteOfficiel adresse="https://clubsante.org" />);
 
     expect(
       screen.getByText(/Le site officiel des Clubs Santé est en ligne sur clubsante\.org/),
@@ -27,7 +27,7 @@ describe("PageSiteOfficiel", () => {
   it("ferme la session d'un compte ordinaire avant d'aller à la connexion, même si l'API échoue", async () => {
     const aller = vi.fn();
     vi.stubGlobal("location", { ...window.location, assign: aller });
-    render(<PageSiteOfficiel />);
+    render(<PageSiteOfficiel adresse="https://clubsante.org" />);
 
     fireEvent.click(screen.getByRole("link", { name: "Connexion de l'équipe" }));
 

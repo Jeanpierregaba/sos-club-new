@@ -14,8 +14,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { RetourEnHaut } from "@/components/RetourEnHaut";
 import { endroitDuClic, lienInscription, pageVue, signaler } from "@/lib/activite";
+import { redirectionAnnonce } from "@/lib/annonce";
 import { origineDuSite } from "@/lib/origine";
-import { chargerAdminMoi, chargerEtatSite, PAGES_HORS_ANNONCE } from "@/lib/api/client";
+import { chargerAdminMoi, chargerEtatSite } from "@/lib/api/client";
 import {
   langueCourante,
   langueDeLAdresse,
@@ -98,7 +99,7 @@ export const Route = createRootRouteWithContext<{
     const versLaLangue = redirectionLangue(location.pathname, context.pageExiste);
     if (versLaLangue !== null) throw redirect({ href: versLaLangue + location.searchStr });
 
-    if (["/maintenance", "/connexion", "/activation"].includes(location.pathname)) return;
+    if (["/connexion", "/activation"].includes(location.pathname)) return;
 
     let etat;
     try {
@@ -109,14 +110,11 @@ export const Route = createRootRouteWithContext<{
     }
     // Annonce du site officiel (spec 054, preprod) : l'API dit si elle s'applique à celui qui demande.
     if (!etat.maintenance) {
-      const page = location.pathname.replace(/(.)\/+$/, "$1");
-      if (page === "/site-officiel") {
-        if (!etat.site_officiel) throw redirect({ to: "/" });
-      } else if (etat.site_officiel && !PAGES_HORS_ANNONCE.includes(page)) {
-        throw redirect({ to: "/site-officiel" });
-      }
+      const vers = redirectionAnnonce(location.pathname, etat.site_officiel);
+      if (vers) throw redirect({ to: vers });
       return;
     }
+    if (location.pathname === "/maintenance") return;
 
     // Seul un super-administrateur connecté contourne la maintenance, comme côté API.
     try {

@@ -9,7 +9,7 @@ import { lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 // Page qui remplace la bêta quand l'annonce du site officiel est active (spec 054, preprod seulement).
-export function PageSiteOfficiel({ adresse = "https://clubsante.org" }: { adresse?: string }) {
+export function PageSiteOfficiel({ adresse }: { adresse: string }) {
   // Un compte ordinaire encore connecté serait renvoyé ici par /connexion : on ferme d'abord sa session.
   const versConnexion = async (e: MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();

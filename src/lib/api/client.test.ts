@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  chargerAnnonce,
   chargerMoi,
   connecter,
   deconnecter,
@@ -109,5 +110,46 @@ describe("deconnecter", () => {
     repondre(204);
 
     await expect(deconnecter()).resolves.toBeUndefined();
+  });
+});
+
+describe("annonce du site officiel", () => {
+  const refuser = (raison: string) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 503, headers: { "X-Raison": raison } })),
+    );
+  const surLaPage = (pathname: string) => {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, pathname, replace });
+    return replace;
+  };
+
+  it("conduit à l'annonce une page restée ouverte", async () => {
+    refuser("site_officiel");
+    const replace = surLaPage("/en/jeux");
+
+    await expect(chargerMoi()).rejects.toBeInstanceOf(ErreurApi);
+
+    expect(replace).toHaveBeenCalledWith(expect.stringMatching(/\/site-officiel$/));
+  });
+
+  it("reste sur la connexion, et ne réagit pas à une maintenance", async () => {
+    refuser("site_officiel");
+    const connexion = surLaPage("/de/connexion");
+    await expect(chargerMoi()).rejects.toBeInstanceOf(ErreurApi);
+    expect(connexion).not.toHaveBeenCalled();
+
+    refuser("maintenance");
+    const jeux = surLaPage("/jeux");
+    await expect(chargerMoi()).rejects.toBeInstanceOf(ErreurApi);
+    expect(jeux).not.toHaveBeenCalled();
+  });
+
+  it("n'existe pas hors preprod (404), mais une panne reste une erreur", async () => {
+    repondre(404, "{}");
+    await expect(chargerAnnonce()).resolves.toBeNull();
+    repondre(500, "{}");
+    await expect(chargerAnnonce()).rejects.toBeInstanceOf(ErreurApi);
   });
 });

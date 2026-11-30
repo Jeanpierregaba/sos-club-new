@@ -29,7 +29,10 @@ export const Route = createFileRoute("/_connecte/admin/maintenance")({
     if (!context.admin.super_admin) throw redirect({ to: "/admin" });
   },
   loader: async () => {
-    const [maintenance, annonce] = await Promise.all([chargerMaintenance(), chargerAnnonce()]);
+    const [maintenance, annonce] = await Promise.all([
+      chargerMaintenance(),
+      chargerAnnonce().catch(() => null), // Une panne de l'annonce n'empêche pas de lever la maintenance.
+    ]);
     return { maintenance, annonce };
   },
   gcTime: 0,

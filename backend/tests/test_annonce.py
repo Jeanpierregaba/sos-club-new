@@ -1,5 +1,6 @@
 """Annonce du site officiel (spec 054) : preprod seulement, l'équipe et les comptes de test gardent la bêta."""
 
+import asyncio
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -132,6 +133,34 @@ def test_hors_preprod_rien_nexiste(
     assert client.get("/api/admin/moi").json()["annonce_active"] is False
     journal = select(func.count()).select_from(JournalAudit).where(JournalAudit.action.like("annonce%"))
     assert en_base(lambda db: db.scalar(journal)) == 0
+
+
+def test_des_bascules_simultanees_ne_comptent_quune_fois(
+    client: TestClient, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    creer_collaborateur(super_admin=True, double_auth=True)
+    connecter_admin(client)
+    activer(en_base, annonce_active=False)
+
+    def basculer(chemin: str, corps: dict[str, bool]) -> int:
+        return client.put(chemin, json=corps).status_code
+
+    async def ensemble() -> list[int]:
+        annonces = [asyncio.to_thread(basculer, ANNONCE, {"annonce_active": True}) for _ in range(4)]
+        maintenance = asyncio.to_thread(basculer, "/api/admin/maintenance", {"maintenance_active": True})
+        return await asyncio.gather(*annonces, maintenance)
+
+    assert asyncio.run(ensemble()) == [200] * 5
+
+    actions = en_base(
+        lambda db: db.scalars(
+            select(JournalAudit.action).where(JournalAudit.action.in_(["annonce_activee", "maintenance_activee"]))
+        )
+    )
+    assert sorted(actions) == ["annonce_activee", "maintenance_activee"]
+    # Aucune des deux bascules n'efface l'autre, en base comme en cache.
+    assert Navigateur(client).get(PUBLIC).headers["x-raison"] == "maintenance"
+    assert en_base(service.etat_actuel).annonce_active is True
 
 
 # Garde ---------------------------------------------------------------------------------------------------------

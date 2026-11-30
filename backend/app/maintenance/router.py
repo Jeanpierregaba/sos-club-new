@@ -40,8 +40,8 @@ async def lire_maintenance(_: SuperAdminMaintenance, db: Base) -> EtatMaintenanc
 async def changer_maintenance(
     entree: MiseAJourMaintenance, acces: SuperAdminMaintenance, db: Base, request: Request
 ) -> EtatMaintenance:
-    actuel = await service.etat_actuel(db)
-    if actuel.maintenance_active != entree.maintenance_active:
+    etat = await service.etat_verrouille(db)
+    if etat.maintenance_active != entree.maintenance_active:
         etat = await service.definir_maintenance(db, entree.maintenance_active, acces.utilisateur.id)
         journaliser(
             db,
@@ -52,10 +52,7 @@ async def changer_maintenance(
             adresse_ip=adresse_ip(request),
         )
         await db.commit()
-        service._ecrire_cache(etat)
-    else:
-        etat = actuel
-        service._ecrire_cache(etat)
+    service.invalider_cache()
     return EtatMaintenance.model_validate(etat)
 
 
@@ -73,7 +70,7 @@ async def lire_annonce(_: SuperAdminMaintenance, db: Base) -> EtatAnnonce:
 async def changer_annonce(
     entree: MiseAJourAnnonce, acces: SuperAdminMaintenance, db: Base, request: Request
 ) -> EtatAnnonce:
-    etat = await service.etat_actuel(db)
+    etat = await service.etat_verrouille(db)
     if etat.annonce_active != entree.annonce_active:
         etat = await service.definir_annonce(db, entree.annonce_active, acces.utilisateur.id)
         journaliser(
@@ -85,5 +82,5 @@ async def changer_annonce(
             adresse_ip=adresse_ip(request),
         )
         await db.commit()
-    service._ecrire_cache(etat)
+    service.invalider_cache()
     return EtatAnnonce.model_validate(etat)

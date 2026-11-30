@@ -21,7 +21,7 @@ Migration non destructive : `etat_site.annonce_active` (booléen, faux), `annonc
 ## Fichiers touchés
 
 - `backend/app/maintenance/*`, `backend/app/config.py` (`site_officiel`, par défaut `https://clubsante.org` : aucune
-  variable à ajouter sur le VPS), `backend/app/seed_commun.py` (liste des comptes de test, partagée avec le seed),
+  variable à ajouter sur le VPS), liste des comptes de test dans `dependances.py` (un test la compare à celle du seed),
   une migration, `backend/tests/test_annonce.py`, `openapi.json` et types.
 - `src/components/PageSiteOfficiel.tsx`, `src/routes/site-officiel.tsx`, `src/routes/__root.tsx`,
   `src/routes/_connecte/admin/maintenance.tsx`, bandeau, `src/lib/api/client.ts`, `src/lib/admin.ts`, messages.

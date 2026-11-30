@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { remplaceeParAnnonce } from "@/lib/annonce";
 import { lien, pageSansLangue } from "@/lib/langues";
 import { traduireErreur } from "@/lib/erreurs";
 
@@ -233,20 +234,11 @@ export class ErreurApi extends Error {
 export const estMaintenance = (erreur: unknown): erreur is ErreurApi =>
   erreur instanceof ErreurApi && erreur.statut === 503 && erreur.raison === "maintenance";
 
-// Annonce du site officiel (spec 054) : ces pages restent ouvertes, pour que l'équipe se connecte.
-export const PAGES_HORS_ANNONCE = [
-  "/site-officiel",
-  "/connexion",
-  "/activation",
-  "/mot-de-passe-oublie",
-  "/mot-de-passe/nouveau",
-];
-
 /** Une page restée ouverte quand l'annonce est activée : le premier appel refusé y conduit. */
 const allerAuSiteOfficiel = () => {
   if (typeof window === "undefined") return;
-  const page = pageSansLangue(window.location.pathname).replace(/(.)\/+$/, "$1");
-  if (!PAGES_HORS_ANNONCE.includes(page)) window.location.replace(lien("/site-officiel"));
+  if (remplaceeParAnnonce(pageSansLangue(window.location.pathname)))
+    window.location.replace(lien("/site-officiel"));
 };
 
 // Dans le navigateur, /api passe par le domaine du site (ADR-0006). Pendant le rendu serveur, le site

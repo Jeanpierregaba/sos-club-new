@@ -67,9 +67,12 @@ async def annonce_active(db: AsyncSession) -> bool:
     return annonce_possible() and (await _etat_en_cache(db)).annonce_active
 
 
-async def _a_modifier(db: AsyncSession) -> EtatSite:
+async def etat_verrouille(db: AsyncSession) -> EtatSite:
+    """L'état, verrouillé jusqu'à la fin de la transaction : deux bascules simultanées se suivent."""
+    etat = await db.scalar(
+        select(EtatSite).where(EtatSite.id == 1).with_for_update().execution_options(populate_existing=True)
+    )
     # La ligne singleton peut manquer (base de test vidée, restauration partielle) : on la recrée.
-    etat = await db.get(EtatSite, 1)
     if etat is None:
         etat = EtatSite(id=1, maintenance_active=False, annonce_active=False)
         db.add(etat)
@@ -77,7 +80,7 @@ async def _a_modifier(db: AsyncSession) -> EtatSite:
 
 
 async def definir_annonce(db: AsyncSession, active: bool, utilisateur_id: UUID) -> EtatSite:
-    etat = await _a_modifier(db)
+    etat = await etat_verrouille(db)
     etat.annonce_active = active
     etat.annonce_le = datetime.now(UTC) if active else None
     etat.annonce_par_id = utilisateur_id if active else None
@@ -86,10 +89,9 @@ async def definir_annonce(db: AsyncSession, active: bool, utilisateur_id: UUID) 
 
 
 async def definir_maintenance(db: AsyncSession, active: bool, utilisateur_id: UUID | None) -> EtatSite:
-    etat = await _a_modifier(db)
+    etat = await etat_verrouille(db)
     etat.maintenance_active = active
     etat.active_le = datetime.now(UTC) if active else None
     etat.active_par_id = utilisateur_id if active else None
     await db.flush()
-    _ecrire_cache(etat)
     return etat

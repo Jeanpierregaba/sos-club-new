@@ -18,16 +18,16 @@ envoyer vers le site officiel, tout en gardant elle-même la bêta pour ses essa
 
 ## Critères d'acceptation
 
-- [ ] Hors preprod, l'option n'apparaît pas et sa route répond 404, même à un super-administrateur ; une annonce
+- [x] Hors preprod, l'option n'apparaît pas et sa route répond 404, même à un super-administrateur ; une annonce
       marquée active en base n'y a aucun effet.
-- [ ] Sur la preprod, seul un super-administrateur la bascule ; chaque changement est au journal, une seule fois.
-- [ ] Active, un visiteur, un élève et un encadreur ordinaires voient la page, et l'API leur répond 503, sur toutes
+- [x] Sur la preprod, seul un super-administrateur la bascule ; chaque changement est au journal, une seule fois.
+- [x] Active, un visiteur, un élève et un encadreur ordinaires voient la page, et l'API leur répond 503, sur toutes
       les routes sauf connexion, déconnexion et état du site.
-- [ ] Active, un collaborateur et chacun des quatre comptes de test utilisent la bêta normalement.
-- [ ] Un compte suspendu, ou un collaborateur à l'accès expiré, n'a pas ce passage.
-- [ ] Un collaborateur invité peut encore activer son compte, et choisir un nouveau mot de passe.
-- [ ] Le bouton mène à https://clubsante.org ; la page existe en français, anglais et allemand, lisible à 375 px.
-- [ ] Désactivée, tout le monde retrouve la bêta en 5 secondes au plus.
+- [x] Active, un collaborateur et chacun des quatre comptes de test utilisent la bêta normalement.
+- [x] Un compte suspendu, ou un collaborateur à l'accès expiré, n'a pas ce passage.
+- [x] Un collaborateur invité peut encore activer son compte, et choisir un nouveau mot de passe.
+- [x] Le bouton mène à https://clubsante.org ; la page existe en français, anglais et allemand, lisible à 375 px.
+- [x] Désactivée, tout le monde retrouve la bêta en 5 secondes au plus.
 
 ## Cas limites et erreurs
 
