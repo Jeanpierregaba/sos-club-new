@@ -82,6 +82,7 @@ from app.eleves import administration as administration_eleves
 from app.eleves import fiche as fiche_eleve
 from app.eleves.schemas_fiche import FicheSortie
 from app.encadreurs.verification import compter_en_attente as compter_encadreurs_en_attente
+from app.maintenance.service import annonce_active
 from app.moderation.decisions import compter_en_attente as compter_contenus_en_attente
 from app.moderation.models import EtatContenu
 from app.referentiel.models import Dre
@@ -133,6 +134,7 @@ async def moi(acces: Collaborateur_, db: Base) -> AdminMoi:
         contenus_a_moderer=await compter_contenus_en_attente(db, acces)
         if acces.a("moderation", Action.consulter) and not acces.double_auth_requise
         else None,
+        annonce_active=await annonce_active(db),
     )
 
 

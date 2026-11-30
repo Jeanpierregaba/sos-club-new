@@ -13,7 +13,8 @@ export interface paths {
         };
         /**
          * Etat Site
-         * @description Indique au client si la maintenance est active. Exempté de la garde de maintenance.
+         * @description Indique au client si la maintenance est active, et si l'annonce du site officiel s'applique à lui. Exempté de
+         *     la garde de maintenance.
          */
         get: operations["etat_site_api_etat_site_get"];
         put?: never;
@@ -889,6 +890,24 @@ export interface paths {
         get: operations["lire_maintenance_api_admin_maintenance_get"];
         /** Changer Maintenance */
         put: operations["changer_maintenance_api_admin_maintenance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonce-site-officiel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Annonce */
+        get: operations["lire_annonce_api_admin_annonce_site_officiel_get"];
+        /** Changer Annonce */
+        put: operations["changer_annonce_api_admin_annonce_site_officiel_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4786,6 +4805,11 @@ export interface components {
             clubs_a_valider?: number | null;
             /** Contenus A Moderer */
             contenus_a_moderer?: number | null;
+            /**
+             * Annonce Active
+             * @default false
+             */
+            annonce_active: boolean;
         };
         /**
          * AffiliationAValider
@@ -7413,6 +7437,13 @@ export interface components {
             /** Publie Par */
             publie_par: string | null;
         };
+        /** EtatAnnonce */
+        EtatAnnonce: {
+            /** Annonce Active */
+            annonce_active: boolean;
+            /** Annonce Le */
+            annonce_le: string | null;
+        };
         /**
          * EtatCertificat
          * @enum {string}
@@ -7520,6 +7551,8 @@ export interface components {
         EtatSitePublic: {
             /** Maintenance */
             maintenance: boolean;
+            /** Site Officiel */
+            site_officiel?: string | null;
         };
         /**
          * EtatVerification
@@ -8879,6 +8912,11 @@ export interface components {
             club: components["schemas"]["ClubRapport"] | null;
             /** Modeles */
             modeles: components["schemas"]["ModeleRapport"][];
+        };
+        /** MiseAJourAnnonce */
+        MiseAJourAnnonce: {
+            /** Annonce Active */
+            annonce_active: boolean;
         };
         /** MiseAJourMaintenance */
         MiseAJourMaintenance: {
@@ -12848,6 +12886,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EtatMaintenance"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_annonce_api_admin_annonce_site_officiel_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EtatAnnonce"];
+                };
+            };
+        };
+    };
+    changer_annonce_api_admin_annonce_site_officiel_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MiseAJourAnnonce"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EtatAnnonce"];
                 };
             };
             /** @description Validation Error */

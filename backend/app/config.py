@@ -70,6 +70,8 @@ class Settings(BaseSettings):
     # Environnement de déploiement : « develop » en local, « preprod » ou « prod » sur le VPS (deploy/compose.yaml).
     # Sert à autoriser les comptes de test uniquement en préproduction (docs/RULES.md).
     environnement: Literal["develop", "preprod", "prod"] = "develop"
+    # L'adresse donnée par l'annonce du site officiel (spec 054), qui n'existe que sur la preprod.
+    site_officiel: str = "https://clubsante.org"
 
     # Envoi des e-mails. Sans hôte, hors production, les liens sont seulement écrits dans le terminal.
     smtp_hote: str | None = None

@@ -1,4 +1,5 @@
-"""Lecture et écriture du mode maintenance (spec 047), avec cache mémoire court par processus."""
+"""Lecture et écriture de la maintenance (spec 047) et de l'annonce du site officiel (spec 054, preprod seulement),
+avec cache mémoire court par processus."""
 
 import time
 from dataclasses import dataclass
@@ -8,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.maintenance.models import EtatSite
 
 TTL_CACHE = 5.0
@@ -16,21 +18,23 @@ TTL_CACHE = 5.0
 @dataclass
 class EtatCache:
     maintenance_active: bool
+    annonce_active: bool
     expire_a: float
 
 
 _cache: EtatCache | None = None
 
 
-def _lire_cache() -> bool | None:
+def _lire_cache() -> EtatCache | None:
     if _cache is None or _cache.expire_a <= time.monotonic():
         return None
-    return _cache.maintenance_active
+    return _cache
 
 
-def _ecrire_cache(maintenance_active: bool) -> None:
+def _ecrire_cache(etat: EtatSite) -> EtatCache:
     global _cache
-    _cache = EtatCache(maintenance_active=maintenance_active, expire_a=time.monotonic() + TTL_CACHE)
+    _cache = EtatCache(etat.maintenance_active, etat.annonce_active, time.monotonic() + TTL_CACHE)
+    return _cache
 
 
 def invalider_cache() -> None:
@@ -42,28 +46,50 @@ async def etat_actuel(db: AsyncSession) -> EtatSite:
     etat = await db.scalar(select(EtatSite).where(EtatSite.id == 1))
     if etat is None:
         # Filet de sécurité si la ligne singleton manque (migration incomplète) : on considère le site ouvert.
-        return EtatSite(id=1, maintenance_active=False, active_le=None, active_par_id=None)
+        return EtatSite(id=1, maintenance_active=False, annonce_active=False)
     return etat
 
 
+async def _etat_en_cache(db: AsyncSession) -> EtatCache:
+    return _lire_cache() or _ecrire_cache(await etat_actuel(db))
+
+
 async def maintenance_active(db: AsyncSession) -> bool:
-    en_cache = _lire_cache()
-    if en_cache is not None:
-        return en_cache
-    etat = await etat_actuel(db)
-    _ecrire_cache(etat.maintenance_active)
-    return etat.maintenance_active
+    return (await _etat_en_cache(db)).maintenance_active
 
 
-async def definir_maintenance(db: AsyncSession, active: bool, utilisateur_id: UUID | None) -> EtatSite:
+def annonce_possible() -> bool:
+    """L'annonce n'existe que sur la preprod : ailleurs, ce que dit la base n'a aucun effet."""
+    return settings.environnement == "preprod"
+
+
+async def annonce_active(db: AsyncSession) -> bool:
+    return annonce_possible() and (await _etat_en_cache(db)).annonce_active
+
+
+async def _a_modifier(db: AsyncSession) -> EtatSite:
     # La ligne singleton peut manquer (base de test vidée, restauration partielle) : on la recrée.
     etat = await db.get(EtatSite, 1)
     if etat is None:
-        etat = EtatSite(id=1, maintenance_active=False)
+        etat = EtatSite(id=1, maintenance_active=False, annonce_active=False)
         db.add(etat)
+    return etat
+
+
+async def definir_annonce(db: AsyncSession, active: bool, utilisateur_id: UUID) -> EtatSite:
+    etat = await _a_modifier(db)
+    etat.annonce_active = active
+    etat.annonce_le = datetime.now(UTC) if active else None
+    etat.annonce_par_id = utilisateur_id if active else None
+    await db.flush()
+    return etat
+
+
+async def definir_maintenance(db: AsyncSession, active: bool, utilisateur_id: UUID | None) -> EtatSite:
+    etat = await _a_modifier(db)
     etat.maintenance_active = active
     etat.active_le = datetime.now(UTC) if active else None
     etat.active_par_id = utilisateur_id if active else None
     await db.flush()
-    _ecrire_cache(etat.maintenance_active)
+    _ecrire_cache(etat)
     return etat

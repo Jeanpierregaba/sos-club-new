@@ -68,7 +68,7 @@ def test_etat_site_public_par_defaut(client: TestClient) -> None:
     reponse = client.get(ETAT_SITE)
 
     assert reponse.status_code == 200
-    assert reponse.json() == {"maintenance": False}
+    assert reponse.json() == {"maintenance": False, "site_officiel": None}
 
 
 # Bascule par le super-administrateur ---------------------------------------------------------------------------
@@ -86,7 +86,7 @@ def test_super_admin_active_puis_desactive(
     assert activation.status_code == 200
     assert activation.json()["maintenance_active"] is True
     assert activation.json()["active_le"] is not None
-    assert visiteur.get(ETAT_SITE).json() == {"maintenance": True}
+    assert visiteur.get(ETAT_SITE).json() == {"maintenance": True, "site_officiel": None}
     assert client.get(MAINTENANCE).json()["maintenance_active"] is True
 
     # Un visiteur sans session est bloqué, le super-admin connecté ne l'est pas.
@@ -167,7 +167,7 @@ def test_super_admin_contourne_la_maintenance(
     assert client.get(MOI).status_code == 200
     assert client.get(TABLEAU).status_code == 200
     assert client.get(PUBLIC).status_code == 200
-    assert client.get(ETAT_SITE).json() == {"maintenance": True}
+    assert client.get(ETAT_SITE).json() == {"maintenance": True, "site_officiel": None}
 
 
 def test_collaborateur_non_super_admin_ne_peut_pas_basculer(
@@ -178,7 +178,7 @@ def test_collaborateur_non_super_admin_ne_peut_pas_basculer(
 
     # Maintenance inactive : la route répond 403, sans écrire l'état.
     assert client.put(MAINTENANCE, json={"maintenance_active": True}).status_code == 403
-    assert client.get(ETAT_SITE).json() == {"maintenance": False}
+    assert client.get(ETAT_SITE).json() == {"maintenance": False, "site_officiel": None}
 
     # Maintenance active : le garde bloque avant même la route.
     activer_en_base(en_base)
@@ -240,7 +240,7 @@ def test_etat_persiste_apres_redemarrage(
     # Vider le cache simule un redémarrage : l'état est relu en base.
     service.invalider_cache()
 
-    assert client.get(ETAT_SITE).json() == {"maintenance": True}
+    assert client.get(ETAT_SITE).json() == {"maintenance": True, "site_officiel": None}
     etat = etat_en_base(en_base)
     assert etat is not None
     assert etat.maintenance_active is True

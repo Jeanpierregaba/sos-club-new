@@ -9,6 +9,8 @@ class EtatSitePublic(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     maintenance: bool
+    # L'adresse du site officiel, quand l'annonce s'applique à celui qui demande (spec 054).
+    site_officiel: str | None = None
 
 
 class EtatMaintenance(BaseModel):
@@ -22,3 +24,16 @@ class MiseAJourMaintenance(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     maintenance_active: bool
+
+
+class EtatAnnonce(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    annonce_active: bool
+    annonce_le: datetime | None
+
+
+class MiseAJourAnnonce(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    annonce_active: bool

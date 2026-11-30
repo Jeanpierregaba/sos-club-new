@@ -11,7 +11,7 @@
           "maintenance"
         ],
         "summary": "Etat Site",
-        "description": "Indique au client si la maintenance est active. Exempté de la garde de maintenance.",
+        "description": "Indique au client si la maintenance est active, et si l'annonce du site officiel s'applique à lui. Exempté de\nla garde de maintenance.",
         "operationId": "etat_site_api_etat_site_get",
         "responses": {
           "200": {
@@ -2649,6 +2649,66 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EtatMaintenance"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonce-site-officiel": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire Annonce",
+        "operationId": "lire_annonce_api_admin_annonce_site_officiel_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtatAnnonce"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Changer Annonce",
+        "operationId": "changer_annonce_api_admin_annonce_site_officiel_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MiseAJourAnnonce"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EtatAnnonce"
                 }
               }
             }
@@ -14745,6 +14805,11 @@
               }
             ],
             "title": "Contenus A Moderer"
+          },
+          "annonce_active": {
+            "type": "boolean",
+            "title": "Annonce Active",
+            "default": false
           }
         },
         "type": "object",
@@ -21943,6 +22008,32 @@
         ],
         "title": "EtapesCloture"
       },
+      "EtatAnnonce": {
+        "properties": {
+          "annonce_active": {
+            "type": "boolean",
+            "title": "Annonce Active"
+          },
+          "annonce_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annonce Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annonce_active",
+          "annonce_le"
+        ],
+        "title": "EtatAnnonce"
+      },
       "EtatCertificat": {
         "type": "string",
         "enum": [
@@ -22226,6 +22317,17 @@
           "maintenance": {
             "type": "boolean",
             "title": "Maintenance"
+          },
+          "site_officiel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Site Officiel"
           }
         },
         "additionalProperties": false,
@@ -26596,6 +26698,20 @@
           "modeles"
         ],
         "title": "MesRapports"
+      },
+      "MiseAJourAnnonce": {
+        "properties": {
+          "annonce_active": {
+            "type": "boolean",
+            "title": "Annonce Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "annonce_active"
+        ],
+        "title": "MiseAJourAnnonce"
       },
       "MiseAJourMaintenance": {
         "properties": {
