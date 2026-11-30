@@ -36,6 +36,7 @@ export const PAGES_TRADUITES = [
   "/inscription",
   "/connexion",
   "/activation",
+  "/site-officiel",
   "/mot-de-passe-oublie",
   "/mot-de-passe/nouveau",
   "/certificats/:numero",

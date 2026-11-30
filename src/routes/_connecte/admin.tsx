@@ -33,6 +33,7 @@ import {
 import { useState } from "react";
 
 import logo from "@/assets/logo.webp";
+import { BandeauAnnonce } from "@/components/admin/BandeauAnnonce";
 import { BandeauMaintenance } from "@/components/admin/BandeauMaintenance";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -352,6 +353,7 @@ function EspaceAdmin() {
           </Sheet>
         </header>
         {maintenance && <BandeauMaintenance />}
+        {admin.annonce_active && !maintenance && <BandeauAnnonce superAdmin={admin.super_admin} />}
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </main>

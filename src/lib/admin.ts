@@ -147,6 +147,8 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   // Spec 047.
   maintenance_activee: "Maintenance activée",
   maintenance_desactivee: "Maintenance désactivée",
+  annonce_activee: "Annonce du site officiel activée",
+  annonce_desactivee: "Annonce du site officiel désactivée",
 };
 
 const formatDate = new Intl.DateTimeFormat("fr-FR", {

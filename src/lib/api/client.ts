@@ -1,5 +1,6 @@
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
+import { lien, pageSansLangue } from "@/lib/langues";
 import { traduireErreur } from "@/lib/erreurs";
 
 import type { components } from "./schema.gen";
@@ -202,6 +203,7 @@ export type RessourceEntree = Schemas["RessourceEntree"];
 export type ListeGestion = Schemas["ListeGestion"];
 export type EtatSitePublic = Schemas["EtatSitePublic"];
 export type EtatMaintenance = Schemas["EtatMaintenance"];
+export type EtatAnnonce = Schemas["EtatAnnonce"];
 export type MiseAJourMaintenance = Schemas["MiseAJourMaintenance"];
 
 export const MESSAGE_SAISIE = "Vérifie le formulaire : un champ est vide, trop long ou mal rempli.";
@@ -231,6 +233,22 @@ export class ErreurApi extends Error {
 export const estMaintenance = (erreur: unknown): erreur is ErreurApi =>
   erreur instanceof ErreurApi && erreur.statut === 503 && erreur.raison === "maintenance";
 
+// Annonce du site officiel (spec 054) : ces pages restent ouvertes, pour que l'équipe se connecte.
+export const PAGES_HORS_ANNONCE = [
+  "/site-officiel",
+  "/connexion",
+  "/activation",
+  "/mot-de-passe-oublie",
+  "/mot-de-passe/nouveau",
+];
+
+/** Une page restée ouverte quand l'annonce est activée : le premier appel refusé y conduit. */
+const allerAuSiteOfficiel = () => {
+  if (typeof window === "undefined") return;
+  const page = pageSansLangue(window.location.pathname).replace(/(.)\/+$/, "$1");
+  if (!PAGES_HORS_ANNONCE.includes(page)) window.location.replace(lien("/site-officiel"));
+};
+
 // Dans le navigateur, /api passe par le domaine du site (ADR-0006). Pendant le rendu serveur, le site
 // appelle l'API directement et lui transmet le cookie reçu du navigateur.
 const envoyer = createIsomorphicFn()
@@ -258,6 +276,7 @@ async function requeteApi<T>(chemin: string, init: RequestInit = {}): Promise<T>
 
   const corps: unknown = await reponse.json().catch(() => null);
   if (!reponse.ok) {
+    if (reponse.headers.get("X-Raison") === "site_officiel") allerAuSiteOfficiel();
     const detail = (corps as { detail?: unknown } | null)?.detail;
     // Un refus de validation (422) détaille les champs dans une liste, sans les valeurs saisies.
     const message =
@@ -348,6 +367,19 @@ export const changerMaintenance = (maintenanceActive: boolean) =>
     { maintenance_active: maintenanceActive },
     "PUT",
   );
+
+// Annonce du site officiel (spec 054) : `null` hors preprod, où l'option n'existe pas.
+const ANNONCE = "/api/admin/annonce-site-officiel";
+export const chargerAnnonce = async (): Promise<EtatAnnonce | null> => {
+  try {
+    return await requeteApi<EtatAnnonce>(ANNONCE);
+  } catch (erreur) {
+    if (erreur instanceof ErreurApi && erreur.statut === 404) return null;
+    throw erreur;
+  }
+};
+export const changerAnnonce = (annonceActive: boolean) =>
+  envoyerJson<EtatAnnonce>(ANNONCE, { annonce_active: annonceActive }, "PUT");
 
 export const commencerEnrolement = () =>
   envoyerJson<Enrolement>("/api/admin/double-auth/enrolement");

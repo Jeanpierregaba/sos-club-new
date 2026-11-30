@@ -1907,5 +1907,15 @@
   "enc_email_aide": "Dorthin bekommst du die Antwort des Teams.",
   "enc_region_dre": "Region (DRE)",
   "enc_ville_lycee": "Ort der Schule",
-  "commun_description_defaut": "Club Santé — gesunde junge Menschen"
+  "commun_description_defaut": "Club Santé — gesunde junge Menschen",
+  "officiel_meta": "Offizielle Website — Club Santé SOS Docteur TV",
+  "officiel_sur": "Gute Nachricht",
+  "officiel_titre_1": "Die offizielle Website",
+  "officiel_titre_2": "ist online!",
+  "officiel_texte": "Die offizielle Website der Clubs Santé ist unter clubsante.org online. Diese Beta-Version diente nur zum Testen.",
+  "officiel_compte": "Dein Beta-Konto wird nicht übernommen: Registriere dich auf der offiziellen Website.",
+  "officiel_bouton": "Zu clubsante.org",
+  "officiel_equipe": "Anmeldung für das Team",
+  "officiel_alt": "Die sieben Maskottchen der Clubs Santé",
+  "erreur_site_officiel": "Die offizielle Website der Clubs Santé ist unter clubsante.org online."
 }

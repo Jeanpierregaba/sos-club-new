@@ -1907,5 +1907,15 @@
   "enc_email_aide": "Tu y recevras la réponse de l'équipe.",
   "enc_region_dre": "Région (DRE)",
   "enc_ville_lycee": "Ville du lycée",
-  "commun_description_defaut": "Club Santé — jeunes en bonne santé"
+  "commun_description_defaut": "Club Santé — jeunes en bonne santé",
+  "officiel_meta": "Site officiel — Club Santé SOS Docteur TV",
+  "officiel_sur": "Bonne nouvelle",
+  "officiel_titre_1": "Le site officiel",
+  "officiel_titre_2": "est en ligne !",
+  "officiel_texte": "Le site officiel des Clubs Santé est en ligne sur clubsante.org. Cette version bêta servait aux tests.",
+  "officiel_compte": "Ton compte de la version bêta n'est pas repris : inscris-toi sur le site officiel.",
+  "officiel_bouton": "Aller sur clubsante.org",
+  "officiel_equipe": "Connexion de l'équipe",
+  "officiel_alt": "Les sept mascottes des Clubs Santé",
+  "erreur_site_officiel": "Le site officiel des Clubs Santé est en ligne sur clubsante.org."
 }

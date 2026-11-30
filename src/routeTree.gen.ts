@@ -27,6 +27,7 @@ import { Route as Les7AxesRouteImport } from './routes/les-7-axes'
 import { Route as MagazineRouteImport } from './routes/magazine'
 import { Route as MaintenanceRouteImport } from './routes/maintenance'
 import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oublie'
+import { Route as SiteOfficielRouteImport } from './routes/site-officiel'
 import { Route as TemoignagesRouteImport } from './routes/temoignages'
 import { Route as ConnecteAdminRouteImport } from './routes/_connecte/admin'
 import { Route as ConnecteMaCarteRouteImport } from './routes/_connecte/ma-carte'
@@ -194,6 +195,11 @@ const MaintenanceRoute = MaintenanceRouteImport.update({
 const MotDePasseOublieRoute = MotDePasseOublieRouteImport.update({
   id: '/mot-de-passe-oublie',
   path: '/mot-de-passe-oublie',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SiteOfficielRoute = SiteOfficielRouteImport.update({
+  id: '/site-officiel',
+  path: '/site-officiel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TemoignagesRoute = TemoignagesRouteImport.update({
@@ -649,6 +655,7 @@ export interface FileRoutesByFullPath {
   '/magazine': typeof MagazineRoute
   '/maintenance': typeof MaintenanceRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
   '/admin': typeof ConnecteAdminRouteWithChildren
   '/ma-carte': typeof ConnecteMaCarteRoute
@@ -747,6 +754,7 @@ export interface FileRoutesByTo {
   '/magazine': typeof MagazineRoute
   '/maintenance': typeof MaintenanceRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
   '/ma-carte': typeof ConnecteMaCarteRoute
   '/ma-fiche': typeof ConnecteMaFicheRoute
@@ -841,6 +849,7 @@ export interface FileRoutesById {
   '/magazine': typeof MagazineRoute
   '/maintenance': typeof MaintenanceRoute
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
+  '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
   '/_connecte/admin': typeof ConnecteAdminRouteWithChildren
   '/_connecte/ma-carte': typeof ConnecteMaCarteRoute
@@ -941,6 +950,7 @@ export interface FileRouteTypes {
     | '/magazine'
     | '/maintenance'
     | '/mot-de-passe-oublie'
+    | '/site-officiel'
     | '/temoignages'
     | '/admin'
     | '/ma-carte'
@@ -1039,6 +1049,7 @@ export interface FileRouteTypes {
     | '/magazine'
     | '/maintenance'
     | '/mot-de-passe-oublie'
+    | '/site-officiel'
     | '/temoignages'
     | '/ma-carte'
     | '/ma-fiche'
@@ -1132,6 +1143,7 @@ export interface FileRouteTypes {
     | '/magazine'
     | '/maintenance'
     | '/mot-de-passe-oublie'
+    | '/site-officiel'
     | '/temoignages'
     | '/_connecte/admin'
     | '/_connecte/ma-carte'
@@ -1232,6 +1244,7 @@ export interface RootRouteChildren {
   MagazineRoute: typeof MagazineRoute
   MaintenanceRoute: typeof MaintenanceRoute
   MotDePasseOublieRoute: typeof MotDePasseOublieRoute
+  SiteOfficielRoute: typeof SiteOfficielRoute
   TemoignagesRoute: typeof TemoignagesRoute
   AgendaIdRoute: typeof AgendaIdRoute
   ArticlesAdresseRoute: typeof ArticlesAdresseRoute
@@ -1374,6 +1387,13 @@ declare module '@tanstack/react-router' {
       path: '/mot-de-passe-oublie'
       fullPath: '/mot-de-passe-oublie'
       preLoaderRoute: typeof MotDePasseOublieRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/site-officiel': {
+      id: '/site-officiel'
+      path: '/site-officiel'
+      fullPath: '/site-officiel'
+      preLoaderRoute: typeof SiteOfficielRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/temoignages': {
@@ -2164,6 +2184,7 @@ const rootRouteChildren: RootRouteChildren = {
   MagazineRoute: MagazineRoute,
   MaintenanceRoute: MaintenanceRoute,
   MotDePasseOublieRoute: MotDePasseOublieRoute,
+  SiteOfficielRoute: SiteOfficielRoute,
   TemoignagesRoute: TemoignagesRoute,
   AgendaIdRoute: AgendaIdRoute,
   ArticlesAdresseRoute: ArticlesAdresseRoute,

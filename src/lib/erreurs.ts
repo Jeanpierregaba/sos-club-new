@@ -43,6 +43,7 @@ const CONNUS: Record<string, () => string> = {
     m.erreur_axe_inconnu,
   "Précise ta fonction.": m.erreur_fonction,
   "Tape au moins 2 lettres ou choisis une inspection.": m.erreur_recherche_courte,
+  "Le site officiel des Clubs Santé est en ligne sur clubsante.org.": m.erreur_site_officiel,
   "Le site est en maintenance. Réessaie plus tard.": m.erreur_maintenance,
   "Trop de parties sans compte depuis ce réseau : crée ton compte.": m.erreur_parties_reseau,
   "Les quiz sont réservés aux comptes inscrits.": m.erreur_quiz_inscrits,

@@ -2,6 +2,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { AlertTriangle, Loader2, ShieldCheck, Wrench } from "lucide-react";
 import { useState } from "react";
 
+import { CarteAnnonce } from "@/components/admin/CarteAnnonce";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,6 +17,7 @@ import {
 import { dateHeure } from "@/lib/admin";
 import {
   changerMaintenance,
+  chargerAnnonce,
   chargerMaintenance,
   ErreurApi,
   MESSAGE_INDISPONIBLE,
@@ -26,14 +28,17 @@ export const Route = createFileRoute("/_connecte/admin/maintenance")({
   beforeLoad: ({ context }) => {
     if (!context.admin.super_admin) throw redirect({ to: "/admin" });
   },
-  loader: () => chargerMaintenance(),
+  loader: async () => {
+    const [maintenance, annonce] = await Promise.all([chargerMaintenance(), chargerAnnonce()]);
+    return { maintenance, annonce };
+  },
   gcTime: 0,
   errorComponent: ServiceIndisponible,
   component: Maintenance,
 });
 
 function Maintenance() {
-  const initial = Route.useLoaderData();
+  const { maintenance: initial, annonce } = Route.useLoaderData();
   const router = useRouter();
   const [etat, setEtat] = useState<EtatMaintenance>(initial);
   const [dialogue, setDialogue] = useState<"activer" | "desactiver" | null>(null);
@@ -117,6 +122,8 @@ function Maintenance() {
           </p>
         </div>
       </section>
+
+      {annonce && <CarteAnnonce initial={annonce} />}
 
       <Dialog open={dialogue !== null} onOpenChange={(ouvert) => !ouvert && setDialogue(null)}>
         <DialogContent>

@@ -51,5 +51,6 @@
  "/quiz/$id",
  "/rapports",
  "/rapports/$id",
+ "/site-officiel",
  "/temoignages"
 ]
