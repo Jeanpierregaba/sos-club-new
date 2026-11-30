@@ -24,12 +24,14 @@ from app.points.bareme import (
 from app.points.models import LigneBareme, MouvementPoints, Semestre
 from tests.conftest import moteur_test
 
+pytestmark = pytest.mark.eleves_membres
+
 AUJOURD_HUI = service.aujourd_hui()
 
 
 @pytest.fixture
-def eleve(creer_utilisateur: Callable[..., Utilisateur]) -> Utilisateur:
-    return creer_utilisateur("aya")
+def eleve(creer_eleve: Callable[..., Utilisateur]) -> Utilisateur:
+    return creer_eleve("aya")
 
 
 @pytest.fixture

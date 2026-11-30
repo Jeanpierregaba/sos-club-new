@@ -3,12 +3,14 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import ANY
 from uuid import UUID
 
 import pytest
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub, EtatRattachement, Rattachement
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves.models import Classe, Eleve
@@ -18,8 +20,9 @@ from app.points.bareme import ACTION_CORRECTION, BIENVENUE_ELEVE
 from app.points.models import MouvementPoints, Semestre
 from app.points.service import aujourd_hui
 from app.referentiel.models import Dre, Etablissement, Iesg
+from tests.conftest import quitter_les_clubs
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 
 
 @pytest.fixture
@@ -69,6 +72,7 @@ def point(
 
 def affilier(en_base: Callable[..., Any], eleve_id: UUID, club_id: UUID) -> None:
     async def inserer(db: AsyncSession) -> None:
+        await quitter_les_clubs(db, eleve_id)
         db.add(Adhesion(eleve_id=eleve_id, club_id=club_id, etat=EtatAdhesion.active))
 
     en_base(inserer)
@@ -168,9 +172,9 @@ def test_classement_national_des_eleves_par_points(
     resultat = classement(en_base)
 
     assert [(ligne.rang, ligne.nom, ligne.club, ligne.dre, ligne.points) for ligne in resultat.lignes] == [
-        (1, "Aya", None, "Grand Lomé", 100),
-        (2, "Céline", None, "Grand Lomé", 75),
-        (3, "Ben", None, "Maritime", 50),
+        (1, "Aya", ANY, "Grand Lomé", 100),
+        (2, "Céline", ANY, "Grand Lomé", 75),
+        (3, "Ben", ANY, "Maritime", 50),
     ]
     assert resultat.total == 3
     assert resultat.semestre is not None and resultat.semestre.libelle == "Semestre en cours"
@@ -509,6 +513,8 @@ def test_la_pagination_annonce_le_total_et_la_page_suivante(en_base: Callable[..
             .where(Dre.code == "grand-lome")
             .limit(1)
         )
+        club = await activation.club_de(db, etab)
+        club.etat = EtatClub.actif
         ids = []
         for numero in range(55):
             compte = Utilisateur(
@@ -530,6 +536,7 @@ def test_la_pagination_annonce_le_total_et_la_page_suivante(en_base: Callable[..
                     charte_version="test",
                 )
             )
+            db.add(Adhesion(eleve_id=compte.id, club_id=club.id, etat=EtatAdhesion.active))
             db.add(
                 MouvementPoints(
                     utilisateur_id=compte.id,

@@ -93,10 +93,6 @@ export type ClubPublic = Schemas["ClubPublic"];
 export type ClubFiche = Schemas["ClubFiche"];
 export type ClubResume = Schemas["ClubResume"];
 export type MonClub = Schemas["MonClub"];
-export type FilePassations = Schemas["FilePassations"];
-export type Passation = Schemas["Passation"];
-export type PassationApercu = Schemas["PassationApercu"];
-export type PassationEntree = Schemas["PassationEntree"];
 export type EtatClub = Schemas["EtatClub"];
 export type ClubInscrit = Schemas["ClubInscrit"];
 export type EtablissementRattache = Schemas["EtablissementRattache"];
@@ -104,7 +100,7 @@ export type AdhesionResume = Schemas["AdhesionResume"];
 export type MembreClub = Schemas["MembreClub"];
 export type EncadreurDuClub = Schemas["EncadreurDuClub"];
 export type MembresDuClub = Schemas["MembresDuClub"];
-export type PassationAConfirmer = Schemas["PassationAConfirmer"];
+export type Poste = Schemas["Poste"];
 export type AffiliationAValider = Schemas["AffiliationAValider"];
 export type FileAffiliations = Schemas["FileAffiliations"];
 export type ResultatLot = Schemas["ResultatLot"];
@@ -648,11 +644,6 @@ export const adminRefuserEncadreur = (id: string, version: number, motif: string
 
 export const chargerMonClub = () => requeteApi<MonClub>("/api/clubs/moi");
 export const redemanderAffiliation = () => envoyerJson<MonClub>("/api/clubs/moi/affiliation");
-export const proposerPassation = (pseudonyme: string, version: number) =>
-  envoyerJson<PassationApercu>("/api/clubs/moi/passation", { pseudonyme, version });
-export const annulerPassation = () =>
-  envoyerJson<PassationApercu>("/api/clubs/moi/passation/annuler");
-
 export const chargerClubsPublics = () => requeteApi<ClubPublic[]>("/api/clubs");
 export const chargerCarteClubs = () => requeteApi<Carte>("/api/clubs/carte");
 export const chargerFicheClub = (id: string) => requeteApi<ClubFiche>(`/api/clubs/${id}`);
@@ -664,11 +655,6 @@ export const chargerClubParEtablissement = (etablissementId: string) =>
 const club = (id: string) => `/api/clubs/${id}`;
 export const chargerMembres = (clubId: string) =>
   requeteApi<MembresDuClub>(`${club(clubId)}/membres`);
-export const confirmerPassationEncadreur = (clubId: string, version: number) =>
-  envoyerJson<PassationAConfirmer>(`${club(clubId)}/passation/confirmer`, { version });
-export const refuserPassationEncadreur = (clubId: string, version: number, motif: string) =>
-  envoyerJson<PassationAConfirmer>(`${club(clubId)}/passation/refuser`, { version, motif });
-
 // « Mon Club Santé » de l'encadreur (spec 033).
 const MON_CLUB_SANTE = "/api/clubs/mon-club-sante";
 export const chargerMonClubSante = () => requeteApi<MonClubSante>(MON_CLUB_SANTE);
@@ -689,8 +675,20 @@ export const signalerDesistement = (encadreurId: string, motif: string) =>
     encadreur_id: encadreurId,
     motif,
   });
-export const proposerPresident = (affiliationId: string) =>
-  envoyerJson<MonClubSante>(`${MON_CLUB_SANTE}/president`, { affiliation_id: affiliationId });
+export const designerPresident = (affiliationId: string) =>
+  envoyerJson<MonClubSante>(
+    `${MON_CLUB_SANTE}/president`,
+    { affiliation_id: affiliationId },
+    "PUT",
+  );
+export const attribuerPoste = (poste: Poste, affiliationId: string) =>
+  envoyerJson<MonClubSante>(
+    `${MON_CLUB_SANTE}/bureau/${poste}`,
+    { affiliation_id: affiliationId },
+    "PUT",
+  );
+export const retirerPoste = (poste: Poste) =>
+  requeteApi<MonClubSante>(`${MON_CLUB_SANTE}/bureau/${poste}`, { method: "DELETE" });
 
 // Suivi des clubs par l'équipe (spec 033).
 const CLUBS_ADMIN = "/api/admin/clubs";
@@ -733,11 +731,15 @@ export const adminDeciderDesistement = (
     `${CLUBS_ADMIN}/desistements/${id}/${decision}`,
     decision === "rejeter" ? { version, motif } : { version },
   );
-export const adminFilePassations = () => requeteApi<FilePassations>(`${CLUBS_ADMIN}/passations`);
-export const adminValiderPassation = (id: string, version: number) =>
-  envoyerJson<Passation>(`${CLUBS_ADMIN}/passations/${id}/valider`, { version });
-export const adminRefuserPassation = (id: string, version: number, motif: string) =>
-  envoyerJson<Passation>(`${CLUBS_ADMIN}/passations/${id}/refuser`, { version, motif });
+// En secours, dans un club sans encadreur actif (spec 053).
+export const adminMembresDuClub = (id: string) =>
+  requeteApi<MembresDuClub>(`${CLUBS_ADMIN}/${id}/membres`);
+export const adminDesignerPresident = (id: string, affiliationId: string) =>
+  envoyerJson<FicheSuivi>(
+    `${CLUBS_ADMIN}/${id}/president`,
+    { affiliation_id: affiliationId },
+    "PUT",
+  );
 export const adminFileAffiliations = () =>
   requeteApi<FileAffiliations>(`${CLUBS_ADMIN}/affiliations`);
 export const adminDeciderAffiliations = (

@@ -32,6 +32,8 @@ from tests.quiz import (
     tentatives,
 )
 
+pytestmark = pytest.mark.eleves_membres
+
 CLES_INTERDITES = {"bonne_reponse", "explication", "correcte", "ordre_choix", "question_id"}
 
 

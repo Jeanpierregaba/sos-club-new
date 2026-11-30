@@ -7336,68 +7336,6 @@
         }
       }
     },
-    "/api/clubs/moi/passation": {
-      "post": {
-        "tags": [
-          "clubs"
-        ],
-        "summary": "Proposer Passation",
-        "operationId": "proposer_passation_api_clubs_moi_passation_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PassationEntree"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PassationApercu"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/clubs/moi/passation/annuler": {
-      "post": {
-        "tags": [
-          "clubs"
-        ],
-        "summary": "Annuler Passation",
-        "operationId": "annuler_passation_api_clubs_moi_passation_annuler_post",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PassationApercu"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/clubs/mon-club-sante": {
       "get": {
         "tags": [
@@ -7695,12 +7633,12 @@
       }
     },
     "/api/clubs/mon-club-sante/president": {
-      "post": {
+      "put": {
         "tags": [
           "clubs"
         ],
-        "summary": "Proposer President",
-        "operationId": "proposer_president_api_clubs_mon_club_sante_president_post",
+        "summary": "Designer President",
+        "operationId": "designer_president_api_clubs_mon_club_sante_president_put",
         "requestBody": {
           "content": {
             "application/json": {
@@ -7711,6 +7649,96 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonClubSante"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/mon-club-sante/bureau/{poste}": {
+      "put": {
+        "tags": [
+          "clubs"
+        ],
+        "summary": "Attribuer Poste",
+        "operationId": "attribuer_poste_api_clubs_mon_club_sante_bureau__poste__put",
+        "parameters": [
+          {
+            "name": "poste",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Poste"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PresidentEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonClubSante"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "clubs"
+        ],
+        "summary": "Retirer Poste",
+        "operationId": "retirer_poste_api_clubs_mon_club_sante_bureau__poste__delete",
+        "parameters": [
+          {
+            "name": "poste",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Poste"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -7882,112 +7910,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MembresDuClub"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/clubs/{club_id}/passation/confirmer": {
-      "post": {
-        "tags": [
-          "clubs"
-        ],
-        "summary": "Confirmer Passation",
-        "operationId": "confirmer_passation_api_clubs__club_id__passation_confirmer_post",
-        "parameters": [
-          {
-            "name": "club_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Club Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionEntree"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PassationAConfirmer"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/clubs/{club_id}/passation/refuser": {
-      "post": {
-        "tags": [
-          "clubs"
-        ],
-        "summary": "Refuser Passation Encadreur",
-        "operationId": "refuser_passation_encadreur_api_clubs__club_id__passation_refuser_post",
-        "parameters": [
-          {
-            "name": "club_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Club Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefusDemandeEntree"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PassationAConfirmer"
                 }
               }
             }
@@ -8472,27 +8394,6 @@
         }
       }
     },
-    "/api/admin/clubs/passations": {
-      "get": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "File Passations",
-        "operationId": "file_passations_api_admin_clubs_passations_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FilePassations"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/clubs/affiliations": {
       "get": {
         "tags": [
@@ -8735,82 +8636,23 @@
         }
       }
     },
-    "/api/admin/clubs/passations/{passation_id}/valider": {
-      "post": {
+    "/api/admin/clubs/{club_id}/president": {
+      "put": {
         "tags": [
           "admin"
         ],
-        "summary": "Valider Passation",
-        "operationId": "valider_passation_api_admin_clubs_passations__passation_id__valider_post",
+        "summary": "Designer President Admin",
+        "description": "En secours, dans un club sans encadreur actif (spec 053).",
+        "operationId": "designer_president_admin_api_admin_clubs__club_id__president_put",
         "parameters": [
           {
-            "name": "passation_id",
+            "name": "club_id",
             "in": "path",
             "required": true,
             "schema": {
               "type": "string",
               "format": "uuid",
-              "title": "Passation Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/app__clubs__schemas__ActivationEntree"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Entree"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Passation"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/clubs/passations/{passation_id}/refuser": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Refuser Passation",
-        "operationId": "refuser_passation_api_admin_clubs_passations__passation_id__refuser_post",
-        "parameters": [
-          {
-            "name": "passation_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Passation Id"
+              "title": "Club Id"
             }
           }
         ],
@@ -8819,7 +8661,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RefusEntree"
+                "$ref": "#/components/schemas/PresidentEntree"
               }
             }
           }
@@ -8830,7 +8672,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Passation"
+                  "$ref": "#/components/schemas/FicheSuivi"
                 }
               }
             }
@@ -14983,6 +14825,16 @@
           "president": {
             "type": "boolean",
             "title": "President"
+          },
+          "poste": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Poste"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -21231,6 +21083,28 @@
             "type": "boolean",
             "title": "Fiche Complete",
             "default": false
+          },
+          "fiche_avant_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fiche Avant Le"
+          },
+          "restreint": {
+            "type": "boolean",
+            "title": "Restreint",
+            "default": false
+          },
+          "membre": {
+            "type": "boolean",
+            "title": "Membre",
+            "default": false
           }
         },
         "type": "object",
@@ -23840,6 +23714,10 @@
             "type": "array",
             "title": "Signalements"
           },
+          "sans_encadreur": {
+            "type": "boolean",
+            "title": "Sans Encadreur"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -23855,6 +23733,7 @@
           "eleves",
           "journal",
           "signalements",
+          "sans_encadreur",
           "version"
         ],
         "title": "FicheSuivi"
@@ -23942,27 +23821,6 @@
           "contenus"
         ],
         "title": "FileModeration"
-      },
-      "FilePassations": {
-        "properties": {
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "passations": {
-            "items": {
-              "$ref": "#/components/schemas/Passation"
-            },
-            "type": "array",
-            "title": "Passations"
-          }
-        },
-        "type": "object",
-        "required": [
-          "total",
-          "passations"
-        ],
-        "title": "FilePassations"
       },
       "FiltresCandidats": {
         "properties": {
@@ -26265,6 +26123,17 @@
               }
             ]
           },
+          "quiz_restants": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiz Restants"
+          },
           "quiz": {
             "items": {
               "$ref": "#/components/schemas/QuizJoueur"
@@ -26501,6 +26370,16 @@
           "president": {
             "type": "boolean",
             "title": "President"
+          },
+          "poste": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Poste"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -26950,16 +26829,6 @@
                 "type": "null"
               }
             ]
-          },
-          "passation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PassationApercu"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
@@ -27053,23 +26922,12 @@
             ],
             "title": "President Pseudonyme"
           },
-          "president_propose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "President Propose"
-          },
-          "passations_a_confirmer": {
+          "bureau": {
             "items": {
-              "$ref": "#/components/schemas/PassationAConfirmer"
+              "$ref": "#/components/schemas/PosteAttribue"
             },
             "type": "array",
-            "title": "Passations A Confirmer"
+            "title": "Bureau"
           },
           "mes_signalements": {
             "items": {
@@ -27094,8 +26952,7 @@
           "a_confirmer",
           "equipe",
           "president_pseudonyme",
-          "president_propose",
-          "passations_a_confirmer",
+          "bureau",
           "mes_signalements"
         ],
         "title": "MonClubSante"
@@ -28137,227 +27994,6 @@
         "title": "PartieQuelAxe",
         "description": "Une partie de l'élève (spec 032) : ses réponses enregistrées, et son résultat une fois terminée."
       },
-      "Passation": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "club_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Club Id"
-          },
-          "club_nom": {
-            "type": "string",
-            "title": "Club Nom"
-          },
-          "etablissement": {
-            "$ref": "#/components/schemas/EtablissementRattache"
-          },
-          "successeur_pseudonyme": {
-            "type": "string",
-            "title": "Successeur Pseudonyme"
-          },
-          "president_sortant_pseudonyme": {
-            "type": "string",
-            "title": "President Sortant Pseudonyme"
-          },
-          "etat": {
-            "type": "string",
-            "title": "Etat"
-          },
-          "propose_le": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Propose Le"
-          },
-          "decide_le": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decide Le"
-          },
-          "motif_refus": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Motif Refus"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "club_id",
-          "club_nom",
-          "etablissement",
-          "successeur_pseudonyme",
-          "president_sortant_pseudonyme",
-          "etat",
-          "propose_le",
-          "decide_le",
-          "motif_refus",
-          "version"
-        ],
-        "title": "Passation"
-      },
-      "PassationAConfirmer": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "club_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Club Id"
-          },
-          "club_nom": {
-            "type": "string",
-            "title": "Club Nom"
-          },
-          "successeur_pseudonyme": {
-            "type": "string",
-            "title": "Successeur Pseudonyme"
-          },
-          "president_sortant_pseudonyme": {
-            "type": "string",
-            "title": "President Sortant Pseudonyme"
-          },
-          "propose_le": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Propose Le"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "club_id",
-          "club_nom",
-          "successeur_pseudonyme",
-          "president_sortant_pseudonyme",
-          "propose_le",
-          "version"
-        ],
-        "title": "PassationAConfirmer",
-        "description": "Une passation qu'un encadreur rattaché au club doit confirmer (Q19)."
-      },
-      "PassationApercu": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "etat": {
-            "type": "string",
-            "title": "Etat"
-          },
-          "successeur_pseudonyme": {
-            "type": "string",
-            "title": "Successeur Pseudonyme"
-          },
-          "propose_le": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Propose Le"
-          },
-          "confirmee_le": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Confirmee Le"
-          },
-          "decide_le": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decide Le"
-          },
-          "motif_refus": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Motif Refus"
-          },
-          "version": {
-            "type": "integer",
-            "title": "Version"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "etat",
-          "successeur_pseudonyme",
-          "propose_le",
-          "decide_le",
-          "motif_refus",
-          "version"
-        ],
-        "title": "PassationApercu"
-      },
-      "PassationEntree": {
-        "properties": {
-          "pseudonyme": {
-            "type": "string",
-            "maxLength": 60,
-            "minLength": 1,
-            "title": "Pseudonyme"
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "pseudonyme",
-          "version"
-        ],
-        "title": "PassationEntree"
-      },
       "Periode": {
         "type": "string",
         "enum": [
@@ -28852,6 +28488,42 @@
         ],
         "title": "PointsInscrit"
       },
+      "Poste": {
+        "type": "string",
+        "enum": [
+          "vice_president",
+          "secretaire",
+          "secretaire_adjoint",
+          "tresorier",
+          "tresorier_adjoint",
+          "communication",
+          "organisation"
+        ],
+        "title": "Poste"
+      },
+      "PosteAttribue": {
+        "properties": {
+          "poste": {
+            "$ref": "#/components/schemas/Poste"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          },
+          "affiliation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Affiliation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "poste",
+          "pseudonyme",
+          "affiliation_id"
+        ],
+        "title": "PosteAttribue"
+      },
       "PresencesEntree": {
         "properties": {
           "presences": {
@@ -28886,7 +28558,7 @@
           "affiliation_id"
         ],
         "title": "PresidentEntree",
-        "description": "L'élève proposé comme président, désigné par son affiliation confirmée."
+        "description": "L'élève choisi comme président ou pour un poste, désigné par son affiliation confirmée."
       },
       "ProfilEleveAdmin": {
         "properties": {
@@ -33635,25 +33307,6 @@
           "version"
         ],
         "title": "VersionEntree"
-      },
-      "app__clubs__schemas__ActivationEntree": {
-        "properties": {
-          "version": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "title": "ActivationEntree"
       },
       "app__encadreurs__schemas__ActivationEntree": {
         "properties": {

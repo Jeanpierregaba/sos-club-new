@@ -45,9 +45,10 @@ def banque_049(en_base: Callable[..., Any], creer_eleve: Callable[..., Utilisate
     """Une base passée par la spec 049 (ses 80 quiz Jeux), où un élève a réussi un quiz et en a un en cours."""
     defi = creer_quiz(en_base, titre="Défi 1", niveau="debutant", numero=1)
     en_base(lambda db: db.execute(update(Quiz).where(Quiz.id == defi.id).values(validateur_nom=AIMES)))
+    # Le compte avant le retour arrière : le modèle actuel ne s'insère pas dans les tables d'alors.
+    eleve = creer_eleve("ama")
     command.downgrade(configuration(), AVANT)
     command.upgrade(configuration(), BANQUE_049)
-    eleve = creer_eleve("ama")
     jeux = sorted(_publies(en_base, "jeux"), key=lambda q: q.numero or 0)
     assert len(jeux) == 80
 

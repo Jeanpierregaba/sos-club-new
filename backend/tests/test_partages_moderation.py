@@ -22,7 +22,7 @@ from tests.commentaires import (
 )
 from tests.partages import PARTAGES_MOI, declare, moderateur_partages
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
 
 
 @pytest.fixture

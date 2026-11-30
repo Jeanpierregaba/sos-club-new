@@ -1,5 +1,5 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { Check, Crown, MapPin, Search, X } from "lucide-react";
+import { Check, MapPin, Search, X } from "lucide-react";
 import { useState } from "react";
 
 import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
@@ -14,21 +14,17 @@ import {
   adminDeciderDesistement,
   adminFileAffiliations,
   adminFileDesistements,
-  adminFilePassations,
-  adminRefuserPassation,
   adminSeuilsClubs,
   adminSuiviClubs,
-  adminValiderPassation,
   type FileDesistements,
-  type Passation,
   type RegionScolaire,
   type SignalementAdmin,
   type StatutClub,
 } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
 
-type Onglet = "suivi" | "desistements" | "affiliations" | "passations";
-const AUTRES_ONGLETS: Onglet[] = ["desistements", "affiliations", "passations"];
+type Onglet = "suivi" | "desistements" | "affiliations";
+const AUTRES_ONGLETS: Onglet[] = ["desistements", "affiliations"];
 const STATUTS: StatutClub[] = ["en_constitution", "actif", "en_regularisation", "suspendu"];
 const REGIONS: RegionScolaire[] = ["maritime", "plateaux", "centrale", "kara", "savanes"];
 
@@ -63,7 +59,6 @@ export const Route = createFileRoute("/_connecte/admin/clubs")({
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
     const etat = deps.etat ?? "suivi";
-    if (etat === "passations") return { passations: await adminFilePassations() };
     if (etat === "affiliations") return { affiliations: await adminFileAffiliations() };
     if (etat === "desistements") return { desistements: await adminFileDesistements() };
     const [page, seuils] = await Promise.all([
@@ -86,7 +81,6 @@ const ONGLETS: { etat: Onglet; libelle: string }[] = [
   { etat: "suivi", libelle: "Suivi des clubs" },
   { etat: "desistements", libelle: "Désistements" },
   { etat: "affiliations", libelle: "Affiliations" },
-  { etat: "passations", libelle: "Présidents" },
 ];
 
 function Clubs() {
@@ -95,26 +89,22 @@ function Clubs() {
   const recherche = Route.useSearch();
   const etat = recherche.etat ?? "suivi";
   const decideur = peut(admin, "clubs", "approuver");
-  const [validation, setValidation] = useState<Passation | null>(null);
-  const [refusPassation, setRefusPassation] = useState<Passation | null>(null);
   const router = useRouter();
 
   const total =
-    "passations" in donnees
-      ? donnees.passations.total
-      : "affiliations" in donnees
-        ? donnees.affiliations.total
-        : "desistements" in donnees
-          ? donnees.desistements.total
-          : donnees.suivi.page.total;
+    "affiliations" in donnees
+      ? donnees.affiliations.total
+      : "desistements" in donnees
+        ? donnees.desistements.total
+        : donnees.suivi.page.total;
 
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Clubs Santé" bleu="Suivi" vert="des clubs">
         Un club s'active tout seul dès qu'il réunit 3 encadreurs et 21 élèves confirmés, et passe en
         régularisation pour 15 jours s'il descend sous ce seuil. Ici, tu suis les statuts, tu
-        confirmes les désistements signalés par les encadreurs, tu confirmes les élèves sans
-        encadreur et tu valides les présidents.
+        confirmes les désistements signalés par les encadreurs et, seulement dans un club sans
+        encadreur actif, tu confirmes les élèves et désignes le président.
         {admin.perimetre_dre &&
           ` Tu vois les clubs de la DRE ${catalogue.dre[admin.perimetre_dre]}.`}
       </EnTeteAdmin>
@@ -150,54 +140,13 @@ function Clubs() {
           decideur={decideur}
           onRafraichir={() => router.invalidate()}
         />
-      ) : "desistements" in donnees ? (
+      ) : (
         <Desistements
           file={donnees.desistements}
           decideur={decideur}
           onRafraichir={() => router.invalidate()}
         />
-      ) : (
-        <Passations
-          passations={donnees.passations}
-          decideur={decideur}
-          onValider={setValidation}
-          onRefuser={setRefusPassation}
-        />
       )}
-
-      <DialogueFormulaire
-        ouvert={validation !== null}
-        onOuvert={(o) => !o && setValidation(null)}
-        titre="Valider ce président ?"
-        description={
-          validation &&
-          (validation.president_sortant_pseudonyme
-            ? `${validation.successeur_pseudonyme} devient président de « ${validation.club_nom} ». ${validation.president_sortant_pseudonyme} perd la gestion du club.`
-            : `${validation.successeur_pseudonyme} devient le premier président de « ${validation.club_nom} ».`)
-        }
-        bouton="Valider"
-        onEnvoie={async () => {
-          if (!validation) return;
-          await adminValiderPassation(validation.id, validation.version);
-          await router.invalidate();
-        }}
-      />
-      <DialogueMotif
-        ouvert={refusPassation !== null}
-        onOuvert={(o) => !o && setRefusPassation(null)}
-        titre="Refuser cette proposition ?"
-        description={
-          refusPassation &&
-          `La présidence de « ${refusPassation.club_nom} » ne change pas ; l'auteur de la proposition lira ce motif.`
-        }
-        bouton="Refuser"
-        danger
-        onConfirme={async (motif) => {
-          if (!refusPassation) return;
-          await adminRefuserPassation(refusPassation.id, refusPassation.version, motif);
-          await router.invalidate();
-        }}
-      />
     </div>
   );
 }
@@ -290,86 +239,6 @@ function Desistements({
           await onRafraichir();
         }}
       />
-    </>
-  );
-}
-
-function Passations({
-  passations,
-  decideur,
-  onValider,
-  onRefuser,
-}: {
-  passations: Awaited<ReturnType<typeof adminFilePassations>>;
-  decideur: boolean;
-  onValider: (passation: Passation) => void;
-  onRefuser: (passation: Passation) => void;
-}) {
-  if (passations.passations.length === 0) {
-    return (
-      <p className="rounded-3xl bg-white p-6 font-medium text-muted-foreground ring-1 ring-border">
-        Aucune passation en attente.
-      </p>
-    );
-  }
-
-  return (
-    <>
-      {passations.total > passations.passations.length && (
-        <p className="text-sm font-semibold text-muted-foreground">
-          Les {passations.passations.length} passations les plus anciennes sont affichées sur{" "}
-          {passations.total}.
-        </p>
-      )}
-      <ul className="grid gap-3">
-        {passations.passations.map((p) => (
-          <li key={p.id} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-border">
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="flex items-center gap-2 text-lg font-extrabold text-logo-blue">
-                  <Crown aria-hidden className="size-5" /> {p.club_nom}
-                </p>
-                <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
-                  <MapPin aria-hidden className="size-4" /> {p.etablissement.nom}
-                  <span className="font-medium text-muted-foreground">
-                    · {p.etablissement.iesg} · {p.etablissement.dre}
-                  </span>
-                </p>
-                <p className="text-sm font-semibold text-ink">
-                  {p.president_sortant_pseudonyme ? (
-                    <>
-                      De <strong>{p.president_sortant_pseudonyme}</strong> vers{" "}
-                    </>
-                  ) : (
-                    "Premier président, proposé par un encadreur : "
-                  )}
-                  <strong>{p.successeur_pseudonyme}</strong>
-                  <span className="block text-xs font-medium text-muted-foreground">
-                    Proposée le {dateCourte(p.propose_le)}
-                  </span>
-                </p>
-              </div>
-              {decideur && p.etat === "en_attente" && (
-                <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                  <Button
-                    onClick={() => onValider(p)}
-                    className="flex-1 rounded-full font-bold sm:flex-none"
-                  >
-                    <Check className="size-4" /> Valider
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => onRefuser(p)}
-                    className="flex-1 rounded-full font-bold sm:flex-none"
-                  >
-                    <X className="size-4" /> Refuser
-                  </Button>
-                </div>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
     </>
   );
 }

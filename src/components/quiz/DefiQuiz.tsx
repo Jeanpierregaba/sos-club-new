@@ -120,6 +120,8 @@ export function DefiQuiz({
         if (numero !== ouverture.current) return;
         if (e instanceof ErreurApi && e.statut === 403) {
           setInterdit(true);
+          // Un élève restreint (spec 053) lit la vraie raison, pas celle d'un compte à activer.
+          if (e.raison === "fiche-incomplete") setErreur(e.message);
         }
       })
       .finally(() => {
@@ -178,7 +180,7 @@ export function DefiQuiz({
                 <FinDEssai />
               ) : interdit ? (
                 <p className="rounded-2xl bg-sun/20 p-4 text-center font-semibold text-ink">
-                  {moi?.role === "admin" ? m.quiz_equipe() : m.quiz_a_activer()}
+                  {erreur ?? (moi?.role === "admin" ? m.quiz_equipe() : m.quiz_a_activer())}
                 </p>
               ) : partie ? (
                 <PartieQuiz

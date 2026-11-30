@@ -24,7 +24,7 @@ from tests.commentaires import (
     publier_article,
 )
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
 
 
 @pytest.fixture

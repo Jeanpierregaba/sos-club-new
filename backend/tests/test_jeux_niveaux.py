@@ -19,10 +19,11 @@ from app.jeux.models import EtoileObtenue
 from app.points.models import MouvementPoints
 from app.quiz import parametres
 from app.quiz.models import EtatQuiz, EtatTentative, Quiz, TentativeQuiz
+from tests.conftest import quitter_les_clubs
 from tests.quiz import DEBUT, Horloge, connecter, figer_horloge, jouer
 from tests.quiz import creer_quiz as creer_quiz_brut
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
 CATALOGUE = "/api/jeux/quiz"
 _numeros = itertools.count(1)
 
@@ -52,6 +53,7 @@ def affilier(en_base: Callable[..., Any], eleve: Utilisateur) -> UUID:
         assert profil is not None
         club = await activation.club_de(db, profil.etablissement_id)
         await db.execute(update(Club).where(Club.id == club.id).values(etat=EtatClub.actif))
+        await quitter_les_clubs(db, eleve.id)
         db.add(Adhesion(eleve_id=eleve.id, club_id=club.id, etat=EtatAdhesion.active))
         return club.id
 

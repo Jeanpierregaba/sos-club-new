@@ -17,6 +17,8 @@ from app.points.models import LigneBareme, MouvementPoints
 from app.points.service import aujourd_hui
 from tests.conftest import MOT_DE_PASSE, connecter_admin
 
+pytestmark = pytest.mark.eleves_membres
+
 DU_JOUR = "/api/jeux/defi-du-jour"
 
 

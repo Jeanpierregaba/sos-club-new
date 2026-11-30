@@ -6,7 +6,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import ANY, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -25,7 +25,7 @@ from tests.conftest import Navigateur, connecter_admin
 from tests.espace_club import connecter
 from tests.test_clotures import DEBUT, gain, termine  # noqa: F401
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 
 CLOTURES = "/api/admin/points/clotures"
 PALMARES = "/api/palmares"
@@ -133,9 +133,9 @@ def test_le_gel_photographie_le_classement(
     assert corps["semestre"]["libelle"] == "Semestre 1 2026"
     assert [(c["rang"], c["pseudonyme"], c["club"], c["dre"], c["points"]) for c in corps["candidats"]] == [
         (1, "Ama", "Club Santé Tokoin", "Grand Lomé", 300),
-        (2, "Kofi", None, "Maritime", 200),
-        (3, "Yao", None, "Kara", 100),
-        (4, "Afi", None, "Grand Lomé", 50),
+        (2, "Kofi", ANY, "Maritime", 200),
+        (3, "Yao", ANY, "Kara", 100),
+        (4, "Afi", ANY, "Grand Lomé", 50),
     ]
     assert [l["pseudonyme"] for l in corps["top3"]] == ["Ama", "Kofi", "Yao"]
     assert corps["etapes"]["gele_par"] == "equipe"
@@ -360,8 +360,8 @@ def test_publier_rend_le_palmares_public_et_notifie(
         (l["place"], l["distinction"], l["pseudonyme"], l["club"], l["dre"], l["points"]) for l in semestre["laureats"]
     ] == [
         (1, "Grand Champion", "Ama", "Club Santé Tokoin", "Grand Lomé", 300),
-        (2, "Vice-Champion", "Kofi", None, "Maritime", 200),
-        (3, "Jeune Talent", "Yao", None, "Kara", 100),
+        (2, "Vice-Champion", "Kofi", ANY, "Maritime", 200),
+        (3, "Jeune Talent", "Yao", ANY, "Kara", 100),
     ]
     notifications = en_base(
         lambda db: db.scalars(select(Notification).where(Notification.type == "distinction_semestre"))

@@ -12,13 +12,15 @@ réponse dit lesquelles ont réussi et pourquoi les autres ont échoué.
 from collections.abc import Awaitable, Callable
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.dependances import Acces
+from app.clubs import activation
 from app.clubs.adhesions import DEJA_TRAITEE, liste_membres
 from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion
+from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
     AffiliationAValider,
     EchecLot,
@@ -33,9 +35,10 @@ from app.referentiel.models import Dre, Etablissement, Iesg
 
 LIMITE_FILE = 200
 INTROUVABLE = "Cette demande est introuvable."
+A_UN_ENCADREUR = "Ce club a un encadreur actif : c'est à lui de décider."
 
 
-def _dans_le_perimetre[T: Select](requete: T, acces: Acces) -> T:
+def dans_le_perimetre[T: Select](requete: T, acces: Acces) -> T:
     """Joint le club à sa DRE et filtre sur le périmètre du collaborateur."""
     requete = (
         requete.join(Etablissement, Etablissement.id == Club.etablissement_id)
@@ -47,14 +50,33 @@ def _dans_le_perimetre[T: Select](requete: T, acces: Acces) -> T:
     return requete
 
 
+def sans_encadreur_sql() -> ColumnElement[bool]:
+    """Le club n'a aucun encadreur actif : l'équipe décide à sa place (spec 053)."""
+    return ~encadreurs_actifs(Club.id).correlate(Club).exists()
+
+
+async def club_sans_encadreur(db: AsyncSession, acces: Acces, club_id: UUID) -> Club:
+    """Le club, verrouillé, où l'équipe peut agir : dans son périmètre, et sans encadreur actif."""
+    club = await db.scalar(
+        dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces)
+        .with_for_update(of=Club)
+        .execution_options(populate_existing=True)
+    )
+    if club is None:
+        raise Refus("Ce club est introuvable.", 404)
+    if await db.scalar(encadreurs_actifs(club.id).limit(1)) is not None:
+        raise Refus(A_UN_ENCADREUR, 409)
+    return club
+
+
 async def compter_a_valider(db: AsyncSession, acces: Acces) -> int:
     """Affiliations que ce collaborateur peut confirmer (tableau de bord)."""
     adhesions = await db.scalar(
-        _dans_le_perimetre(
+        dans_le_perimetre(
             select(func.count())
             .select_from(Adhesion)
             .join(Club, Club.id == Adhesion.club_id)
-            .where(Adhesion.etat == EtatAdhesion.en_attente_validation),
+            .where(Adhesion.etat == EtatAdhesion.en_attente_validation, sans_encadreur_sql()),
             acces,
         )
     )
@@ -65,11 +87,11 @@ async def compter_a_valider(db: AsyncSession, acces: Acces) -> int:
 
 
 async def file_affiliations(db: AsyncSession, acces: Acces) -> FileAffiliations:
-    requete = _dans_le_perimetre(
+    requete = dans_le_perimetre(
         select(Adhesion, Eleve, Club, Etablissement.nom, Dre.nom)
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
         .join(Club, Club.id == Adhesion.club_id)
-        .where(Adhesion.etat == EtatAdhesion.en_attente_validation),
+        .where(Adhesion.etat == EtatAdhesion.en_attente_validation, sans_encadreur_sql()),
         acces,
     )
     total = await db.scalar(select(func.count()).select_from(requete.with_only_columns(Adhesion.id).subquery()))
@@ -115,22 +137,27 @@ async def _en_lot(
 
 
 async def _adhesion_a_decider(db: AsyncSession, acces: Acces, element: ElementLot) -> tuple[Adhesion, Club, str]:
-    ligne = (
-        await db.execute(
-            _dans_le_perimetre(
-                select(Adhesion, Club, Dre.code)
-                .join(Club, Club.id == Adhesion.club_id)
-                .where(Adhesion.id == element.id),
-                acces,
-            ).with_for_update(of=Adhesion)
-        )
-    ).first()
-    if ligne is None:
+    """Le club d'abord, l'adhésion ensuite, comme les encadreurs : les décisions simultanées se suivent."""
+    club_id = await db.scalar(select(Adhesion.club_id).where(Adhesion.id == element.id))
+    if club_id is None:
         raise Refus(INTROUVABLE, 404)
-    adhesion, club, dre = ligne
-    if adhesion.etat is not EtatAdhesion.en_attente_validation or adhesion.version != element.version:
+    try:
+        club = await club_sans_encadreur(db, acces, club_id)
+    except Refus as refus:
+        raise (Refus(INTROUVABLE, 404) if refus.statut == 404 else refus) from None
+    adhesion = await db.scalar(
+        select(Adhesion)
+        .where(Adhesion.id == element.id, Adhesion.club_id == club.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if (
+        adhesion is None
+        or adhesion.etat is not EtatAdhesion.en_attente_validation
+        or adhesion.version != element.version
+    ):
         raise Refus(DEJA_TRAITEE, 409)
-    return adhesion, club, dre
+    return adhesion, club, await activation.dre_du_club(db, club.id) or ""
 
 
 async def valider_affiliations(db: AsyncSession, acces: Acces, elements: list[ElementLot], ip: str) -> ResultatLot:
@@ -153,9 +180,7 @@ async def refuser_affiliations(
 
 async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> MembresDuClub:
     """La liste des membres pour un collaborateur habilité, dans son périmètre ; hors périmètre, 404."""
-    club = await db.scalar(
-        _dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces)
-    )
+    club = await db.scalar(dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces))
     if club is None:
         raise Refus("Ce club est introuvable.", 404)
     return await liste_membres(db, club)

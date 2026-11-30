@@ -6,12 +6,15 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clubs.membres_admin import A_UN_ENCADREUR
 from app.clubs.models import Adhesion, EtatAdhesion
 from app.comptes.models import Utilisateur
 from app.eleves.models import Eleve
 from tests.conftest import VERIFICATION_CLUBS, connecter_admin, etablissement_de
+from tests.espace_club import rattacher
 
 pytestmark = pytest.mark.usefixtures("annuaire")
 
@@ -167,13 +170,37 @@ def test_il_faut_le_droit_dapprouver_les_clubs(
     assert client.post("/api/admin/clubs/affiliations/valider", json=lot(kofi)).status_code == 403
 
 
-# Rattachements ----------------------------------------------------------------------------------------------
+# Secours : seulement sans encadreur actif (spec 053) -----------------------------------------------------------
+
+
+def test_lequipe_ne_decide_pas_dans_un_club_qui_a_un_encadreur(
+    verificateur_clubs: TestClient,
+    club: Any,
+    creer_eleve: Callable[..., Utilisateur],
+    creer_encadreur: Callable[..., Utilisateur],
+    en_base: Callable[..., Any],
+) -> None:
+    kofi = confirmee(en_base, creer_eleve("kofi", "Kofi", etablissement_id=club.etablissement_id), club)
+    prof = creer_encadreur("prof", etablissement_id=club.etablissement_id)
+    rattacher(en_base, prof, club)
+
+    assert verificateur_clubs.get("/api/admin/clubs/affiliations").json()["total"] == 0
+    assert verificateur_clubs.get("/api/admin/moi").json()["clubs_a_valider"] == 0
+    for decision, corps in (("valider", lot(kofi)), ("refuser", {**lot(kofi), "motif": "Élève inconnu."})):
+        reponse = verificateur_clubs.post(f"/api/admin/clubs/affiliations/{decision}", json=corps)
+        assert [e["message"] for e in reponse.json()["echecs"]] == [A_UN_ENCADREUR]
+
+    # Suspendu, l'encadreur ne compte plus : l'équipe reprend la main.
+    en_base(lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == prof.id).values(statut="suspendu")))
+    assert verificateur_clubs.get("/api/admin/clubs/affiliations").json()["total"] == 1
+    reponse = verificateur_clubs.post("/api/admin/clubs/affiliations/valider", json=lot(kofi))
+    assert reponse.json()["reussies"] == [str(kofi.id)]
 
 
 # Compteur ---------------------------------------------------------------------------------------------------
 
 
-def test_le_compteur_additionne_affiliations_passations_et_desistements(
+def test_le_compteur_additionne_affiliations_et_desistements(
     collaborateur_dre: Callable[[str], TestClient],
     club: Any,
     autre_club: Any,

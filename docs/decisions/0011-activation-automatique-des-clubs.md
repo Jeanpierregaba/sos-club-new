@@ -37,3 +37,7 @@ part (`declare_terrain`), posée par l'équipe, sans effet sur les droits.
   d'acceptation de la spec 033 couvrent chaque événement.
 - Les seuils (3, 21, 15 jours) sont des constantes du code : les changer passe par une revue.
 - Sans la commande quotidienne, l'affichage reste juste mais les rappels ne partent pas.
+
+## Note du 2026-11-30 : spec 053
+
+Amendé par l'[ADR-0016](0016-statut-des-eleves-et-role-des-encadreurs.md) : statut des élèves et rôle des encadreurs.

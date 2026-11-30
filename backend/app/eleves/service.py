@@ -32,7 +32,7 @@ from app.comptes.service import (
 )
 from app.comptes.service import normaliser as normaliser_identifiant
 from app.config import settings
-from app.eleves import fiche, pseudonyme
+from app.eleves import fiche, pseudonyme, statut
 from app.eleves.models import Eleve
 from app.eleves.schemas import EspaceEleve, InscriptionEntree, ProfilModification
 from app.points import service as points
@@ -129,6 +129,7 @@ async def espace(db: AsyncSession, utilisateur: Utilisateur) -> EspaceEleve:
     from app.clubs.adhesions import mon_adhesion
     from app.clubs.service import club_lie
 
+    droits = await statut.droits(db, utilisateur)
     return EspaceEleve(
         pseudonyme=eleve.pseudonyme,
         classe=eleve.classe,
@@ -139,6 +140,9 @@ async def espace(db: AsyncSession, utilisateur: Utilisateur) -> EspaceEleve:
         club=await club_lie(db, utilisateur),
         adhesion=await mon_adhesion(db, utilisateur),
         fiche_complete=await fiche.est_complete(db, utilisateur.id),
+        fiche_avant_le=droits.fiche_avant_le,
+        restreint=droits.restreint,
+        membre=droits.membre,
     )
 
 

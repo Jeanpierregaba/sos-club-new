@@ -18,6 +18,8 @@ from tests.conftest import Navigateur, connecter_admin
 from tests.quiz import connecter, gains
 from tests.test_quiz_banque import PUBLICATION
 
+pytestmark = pytest.mark.eleves_membres
+
 GESTION = "/api/admin/certification"
 PUBLIC = "/api/certificats"
 REGLES = {"noms": ["Cuivre", "Argent", "Or", "Platine", "Diamant Imhotep"], "paliers": [4, 8, 12, 16, 20]}

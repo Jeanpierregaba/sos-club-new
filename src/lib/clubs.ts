@@ -3,6 +3,7 @@ import type {
   AxePublic,
   CarteEtablissement,
   ClubPublic,
+  Poste,
   RegionScolaire,
   StatutClub,
 } from "@/lib/api/client";
@@ -66,3 +67,16 @@ export const REGIONS_SCOLAIRES: { code: RegionScolaire; nom: string }[] = [
 
 export const nomRegion = (code: RegionScolaire) =>
   REGIONS_SCOLAIRES.find((r) => r.code === code)?.nom ?? code;
+
+// Les postes du bureau (spec 053), dans l'ordre d'affichage. Espaces connectés seulement : en français.
+export const POSTES: { code: Poste; nom: string }[] = [
+  { code: "vice_president", nom: "Vice-président" },
+  { code: "secretaire", nom: "Secrétaire" },
+  { code: "secretaire_adjoint", nom: "Secrétaire adjoint" },
+  { code: "tresorier", nom: "Trésorier" },
+  { code: "tresorier_adjoint", nom: "Trésorier adjoint" },
+  { code: "communication", nom: "Chargé de communication" },
+  { code: "organisation", nom: "Chargé de l'organisation" },
+];
+
+export const nomPoste = (code: Poste) => POSTES.find((p) => p.code === code)?.nom ?? code;

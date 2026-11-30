@@ -14,6 +14,7 @@ import {
   Info,
   MotDePasseChange,
 } from "@/components/espace/commun";
+import { BandeauFiche } from "@/components/espace/BandeauFiche";
 import { BandeauMotDePasse } from "@/components/espace/BandeauMotDePasse";
 import { CarteMembre } from "@/components/espace/CarteMembre";
 import { ClassementDuClub, RangsPersonnels } from "@/components/espace/MesClassements";
@@ -26,7 +27,6 @@ import { MonAxe } from "@/components/MonAxe";
 import { Button } from "@/components/ui/button";
 import { useDeconnexion } from "@/hooks/use-deconnexion";
 import {
-  chargerMembres,
   chargerEspaceEleve,
   chargerMaGamification,
   chargerPointsDuClub,
@@ -44,7 +44,6 @@ import {
   type MaCarte,
   type EspaceEleve,
   type EspaceVisiteur,
-  type MembresDuClub,
   type MonClub,
   type PointsDuClub,
   type TableauGamification,
@@ -84,14 +83,9 @@ export const Route = createFileRoute("/_connecte/mon-espace")({
           // Spec 040 : le numéro et le statut de la carte, sur la carte de membre.
           chargerMaCarte().catch(() => null),
         ]);
-        // Le président choisit son successeur dans la liste des membres confirmés (spec 019).
-        const membres = club.club?.president
-          ? await chargerMembres(club.club.id).catch(() => null)
-          : null;
         return {
           eleve: espace,
           club,
-          membres,
           gamification,
           pointsClub,
           classement,
@@ -164,7 +158,6 @@ function MonEspace() {
       <EspaceDeLEleve
         espace={donnees.eleve}
         club={donnees.club}
-        membres={"membres" in donnees ? donnees.membres : null}
         gamification={"gamification" in donnees ? donnees.gamification : null}
         pointsClub={"pointsClub" in donnees ? donnees.pointsClub : null}
         classement={"classement" in donnees ? donnees.classement : null}
@@ -283,7 +276,6 @@ function EspaceSimple({ message }: { message?: string | undefined }) {
 function EspaceDeLEleve({
   espace,
   club,
-  membres,
   gamification,
   pointsClub,
   classement,
@@ -291,7 +283,6 @@ function EspaceDeLEleve({
 }: {
   espace: EspaceEleve;
   club: MonClub;
-  membres: MembresDuClub | null;
   gamification: TableauGamification | null;
   pointsClub: PointsDuClub | null;
   classement: ClassementPersonnel | null;
@@ -337,18 +328,7 @@ function EspaceDeLEleve({
           </div>
         )}
 
-        {!espace.fiche_complete && (
-          <div className="mt-6 flex flex-col gap-4 rounded-3xl bg-sun/25 p-5 ring-1 ring-sun sm:flex-row sm:items-center">
-            <ClipboardList aria-hidden className="size-7 shrink-0 text-tangerine" />
-            <p className="flex-1 font-semibold text-ink">
-              Complète ta fiche d'adhésion au Club Santé : elle aide l'équipe à soutenir les membres
-              actifs.
-            </p>
-            <Button asChild className="btn-fx rounded-full font-bold">
-              <Link to="/ma-fiche">Compléter ma fiche</Link>
-            </Button>
-          </div>
-        )}
+        <BandeauFiche espace={espace} />
 
         <CartesPoints points={points} />
         {classement && <RangsPersonnels classement={classement} />}
@@ -369,8 +349,6 @@ function EspaceDeLEleve({
         <BlocClub
           club={club.club}
           affiliation={club.affiliation ?? null}
-          passation={club.passation ?? null}
-          membres={membres}
           onRafraichir={async () => {
             await router.invalidate();
           }}

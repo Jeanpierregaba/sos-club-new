@@ -14,7 +14,9 @@ import type { AffiliationsDuClub, MonClubSante } from "@/lib/api/client";
 const api = vi.hoisted(() => ({
   deciderAffiliation: vi.fn(),
   signalerDesistement: vi.fn(),
-  proposerPresident: vi.fn(),
+  designerPresident: vi.fn(),
+  attribuerPoste: vi.fn(),
+  retirerPoste: vi.fn(),
 }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
@@ -60,8 +62,7 @@ const club = (changements: Partial<MonClubSante> = {}): MonClubSante => ({
     },
   ],
   president_pseudonyme: null,
-  president_propose: null,
-  passations_a_confirmer: [],
+  bureau: [],
   mes_signalements: [],
   ...changements,
 });
@@ -76,6 +77,7 @@ const affiliations: AffiliationsDuClub = {
       demande_le: "2026-11-10T08:00:00Z",
       depuis: null,
       president: false,
+      poste: null,
       version: 1,
     },
   ],
@@ -88,6 +90,7 @@ const affiliations: AffiliationsDuClub = {
       demande_le: "2026-11-01T08:00:00Z",
       depuis: "2026-11-02T08:00:00Z",
       president: false,
+      poste: null,
       version: 2,
     },
   ],
@@ -147,16 +150,16 @@ describe("EspaceClubSante", () => {
     expect(api.signalerDesistement).toHaveBeenCalledWith("kossi", "Muté à Kara.");
   });
 
-  it("ne propose un président que si le club est actif", async () => {
+  it("ne désigne un premier président que si le club est actif", async () => {
     await afficher(
       <EspaceClubSante club={club()} affiliations={affiliations} onRafraichir={rafraichir} />,
     );
-    expect(screen.queryByRole("button", { name: /Proposer un président/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /un président/ })).not.toBeInTheDocument();
     expect(screen.getByText(/dès que le club sera actif/)).toBeInTheDocument();
   });
 
-  it("propose un élève confirmé comme président d'un club actif", async () => {
-    api.proposerPresident.mockResolvedValue(club());
+  it("désigne un élève confirmé comme président d'un club actif", async () => {
+    api.designerPresident.mockResolvedValue(club());
     await afficher(
       <EspaceClubSante
         club={club({ statut: "actif", nb_encadreurs: 3, nb_eleves: 21 })}
@@ -165,10 +168,44 @@ describe("EspaceClubSante", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Proposer un président/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Désigner un président" }));
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "a-2" } });
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Proposer" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Désigner" })));
 
-    expect(api.proposerPresident).toHaveBeenCalledWith("a-2");
+    expect(api.designerPresident).toHaveBeenCalledWith("a-2");
+    expect(rafraichir).toHaveBeenCalled();
+  });
+
+  it("attribue et retire un poste, sans proposer le président ni un élève déjà en poste", async () => {
+    const eleve = affiliations.confirmees[0]!;
+    await afficher(
+      <EspaceClubSante
+        club={club({
+          statut: "actif",
+          president_pseudonyme: "Zoé",
+          bureau: [{ poste: "tresorier", pseudonyme: "Yao", affiliation_id: "a-3" }],
+        })}
+        affiliations={{
+          a_confirmer: [],
+          confirmees: [
+            { ...eleve, id: "a-1", pseudonyme: "Zoé", president: true },
+            eleve,
+            { ...eleve, id: "a-3", pseudonyme: "Yao", poste: "tresorier" },
+          ],
+        }}
+        onRafraichir={rafraichir}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Attribuer : Secrétaire" }));
+    expect(screen.getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "a-2"]);
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "a-2" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Attribuer" })));
+    expect(api.attribuerPoste).toHaveBeenCalledWith("secretaire", "a-2");
+
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Retirer : Trésorier" })),
+    );
+    expect(api.retirerPoste).toHaveBeenCalledWith("tresorier");
   });
 });

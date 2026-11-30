@@ -2309,40 +2309,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/clubs/moi/passation": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Proposer Passation */
-        post: operations["proposer_passation_api_clubs_moi_passation_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clubs/moi/passation/annuler": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Annuler Passation */
-        post: operations["annuler_passation_api_clubs_moi_passation_annuler_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/clubs/mon-club-sante": {
         parameters: {
             query?: never;
@@ -2473,10 +2439,28 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Proposer President */
-        post: operations["proposer_president_api_clubs_mon_club_sante_president_post"];
+        /** Designer President */
+        put: operations["designer_president_api_clubs_mon_club_sante_president_put"];
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/mon-club-sante/bureau/{poste}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Attribuer Poste */
+        put: operations["attribuer_poste_api_clubs_mon_club_sante_bureau__poste__put"];
+        post?: never;
+        /** Retirer Poste */
+        delete: operations["retirer_poste_api_clubs_mon_club_sante_bureau__poste__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2547,40 +2531,6 @@ export interface paths {
         get: operations["membres_api_clubs__club_id__membres_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clubs/{club_id}/passation/confirmer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Confirmer Passation */
-        post: operations["confirmer_passation_api_clubs__club_id__passation_confirmer_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/clubs/{club_id}/passation/refuser": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refuser Passation Encadreur */
-        post: operations["refuser_passation_encadreur_api_clubs__club_id__passation_refuser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2766,23 +2716,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/clubs/passations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** File Passations */
-        get: operations["file_passations_api_admin_clubs_passations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/clubs/affiliations": {
         parameters: {
             query?: never;
@@ -2885,7 +2818,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/clubs/passations/{passation_id}/valider": {
+    "/api/admin/clubs/{club_id}/president": {
         parameters: {
             query?: never;
             header?: never;
@@ -2893,26 +2826,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** Valider Passation */
-        post: operations["valider_passation_api_admin_clubs_passations__passation_id__valider_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/clubs/passations/{passation_id}/refuser": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refuser Passation */
-        post: operations["refuser_passation_api_admin_clubs_passations__passation_id__refuser_post"];
+        /**
+         * Designer President Admin
+         * @description En secours, dans un club sans encadreur actif (spec 053).
+         */
+        put: operations["designer_president_admin_api_admin_clubs__club_id__president_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4904,6 +4823,7 @@ export interface components {
             depuis: string | null;
             /** President */
             president: boolean;
+            poste?: components["schemas"]["Poste"] | null;
             /** Version */
             version: number;
         };
@@ -7204,6 +7124,18 @@ export interface components {
              * @default false
              */
             fiche_complete: boolean;
+            /** Fiche Avant Le */
+            fiche_avant_le?: string | null;
+            /**
+             * Restreint
+             * @default false
+             */
+            restreint: boolean;
+            /**
+             * Membre
+             * @default false
+             */
+            membre: boolean;
         };
         /** EspaceEncadreur */
         EspaceEncadreur: {
@@ -8021,6 +7953,8 @@ export interface components {
             journal: components["schemas"]["LigneJournalClub"][];
             /** Signalements */
             signalements: components["schemas"]["SignalementAdmin"][];
+            /** Sans Encadreur */
+            sans_encadreur: boolean;
             /** Version */
             version: number;
         };
@@ -8051,13 +7985,6 @@ export interface components {
             total: number;
             /** Contenus */
             contenus: components["schemas"]["ElementFile"][];
-        };
-        /** FilePassations */
-        FilePassations: {
-            /** Total */
-            total: number;
-            /** Passations */
-            passations: components["schemas"]["Passation"][];
         };
         /** FiltresCandidats */
         FiltresCandidats: {
@@ -8783,6 +8710,8 @@ export interface components {
             /** Seuil */
             seuil: number;
             vies?: components["schemas"]["Vies"] | null;
+            /** Quiz Restants */
+            quiz_restants?: number | null;
             /** Quiz */
             quiz: components["schemas"]["QuizJoueur"][];
         };
@@ -8866,6 +8795,7 @@ export interface components {
             depuis: string;
             /** President */
             president: boolean;
+            poste?: components["schemas"]["Poste"] | null;
             /** Version */
             version: number;
         };
@@ -9011,7 +8941,6 @@ export interface components {
         MonClub: {
             club: components["schemas"]["ClubResume"] | null;
             affiliation?: components["schemas"]["AdhesionResume"] | null;
-            passation?: components["schemas"]["PassationApercu"] | null;
         };
         /** MonClubSante */
         MonClubSante: {
@@ -9045,10 +8974,8 @@ export interface components {
             equipe: components["schemas"]["MembreEquipe"][];
             /** President Pseudonyme */
             president_pseudonyme: string | null;
-            /** President Propose */
-            president_propose: string | null;
-            /** Passations A Confirmer */
-            passations_a_confirmer: components["schemas"]["PassationAConfirmer"][];
+            /** Bureau */
+            bureau: components["schemas"]["PosteAttribue"][];
             /** Mes Signalements */
             mes_signalements: components["schemas"]["SignalementResume"][];
         };
@@ -9414,100 +9341,6 @@ export interface components {
             terminee_le: string | null;
             resultat: components["schemas"]["ResultatQuelAxe"] | null;
         };
-        /** Passation */
-        Passation: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Club Id
-             * Format: uuid
-             */
-            club_id: string;
-            /** Club Nom */
-            club_nom: string;
-            etablissement: components["schemas"]["EtablissementRattache"];
-            /** Successeur Pseudonyme */
-            successeur_pseudonyme: string;
-            /** President Sortant Pseudonyme */
-            president_sortant_pseudonyme: string;
-            /** Etat */
-            etat: string;
-            /**
-             * Propose Le
-             * Format: date-time
-             */
-            propose_le: string;
-            /** Decide Le */
-            decide_le: string | null;
-            /** Motif Refus */
-            motif_refus: string | null;
-            /** Version */
-            version: number;
-        };
-        /**
-         * PassationAConfirmer
-         * @description Une passation qu'un encadreur rattaché au club doit confirmer (Q19).
-         */
-        PassationAConfirmer: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Club Id
-             * Format: uuid
-             */
-            club_id: string;
-            /** Club Nom */
-            club_nom: string;
-            /** Successeur Pseudonyme */
-            successeur_pseudonyme: string;
-            /** President Sortant Pseudonyme */
-            president_sortant_pseudonyme: string;
-            /**
-             * Propose Le
-             * Format: date-time
-             */
-            propose_le: string;
-            /** Version */
-            version: number;
-        };
-        /** PassationApercu */
-        PassationApercu: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Etat */
-            etat: string;
-            /** Successeur Pseudonyme */
-            successeur_pseudonyme: string;
-            /**
-             * Propose Le
-             * Format: date-time
-             */
-            propose_le: string;
-            /** Confirmee Le */
-            confirmee_le?: string | null;
-            /** Decide Le */
-            decide_le: string | null;
-            /** Motif Refus */
-            motif_refus: string | null;
-            /** Version */
-            version: number;
-        };
-        /** PassationEntree */
-        PassationEntree: {
-            /** Pseudonyme */
-            pseudonyme: string;
-            /** Version */
-            version: number;
-        };
         /**
          * Periode
          * @enum {string}
@@ -9670,6 +9503,22 @@ export interface components {
             semestres: components["schemas"]["SemestreInscrit"][];
             registre: components["schemas"]["PageRegistre"];
         };
+        /**
+         * Poste
+         * @enum {string}
+         */
+        Poste: "vice_president" | "secretaire" | "secretaire_adjoint" | "tresorier" | "tresorier_adjoint" | "communication" | "organisation";
+        /** PosteAttribue */
+        PosteAttribue: {
+            poste: components["schemas"]["Poste"];
+            /** Pseudonyme */
+            pseudonyme: string;
+            /**
+             * Affiliation Id
+             * Format: uuid
+             */
+            affiliation_id: string;
+        };
         /** PresencesEntree */
         PresencesEntree: {
             /** Presences */
@@ -9679,7 +9528,7 @@ export interface components {
         };
         /**
          * PresidentEntree
-         * @description L'élève proposé comme président, désigné par son affiliation confirmée.
+         * @description L'élève choisi comme président ou pour un poste, désigné par son affiliation confirmée.
          */
         PresidentEntree: {
             /**
@@ -11257,11 +11106,6 @@ export interface components {
         app__articles__schemas__VersionEntree: {
             /** Version */
             version: number;
-        };
-        /** ActivationEntree */
-        app__clubs__schemas__ActivationEntree: {
-            /** Version */
-            version?: number | null;
         };
         /** ActivationEntree */
         app__encadreurs__schemas__ActivationEntree: {
@@ -15941,59 +15785,6 @@ export interface operations {
             };
         };
     };
-    proposer_passation_api_clubs_moi_passation_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PassationEntree"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassationApercu"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    annuler_passation_api_clubs_moi_passation_annuler_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassationApercu"];
-                };
-            };
-        };
-    };
     mon_club_sante_api_clubs_mon_club_sante_get: {
         parameters: {
             query?: never;
@@ -16207,7 +15998,7 @@ export interface operations {
             };
         };
     };
-    proposer_president_api_clubs_mon_club_sante_president_post: {
+    designer_president_api_clubs_mon_club_sante_president_put: {
         parameters: {
             query?: never;
             header?: never;
@@ -16219,6 +16010,72 @@ export interface operations {
                 "application/json": components["schemas"]["PresidentEntree"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonClubSante"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attribuer_poste_api_clubs_mon_club_sante_bureau__poste__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poste: components["schemas"]["Poste"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PresidentEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonClubSante"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_poste_api_clubs_mon_club_sante_bureau__poste__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                poste: components["schemas"]["Poste"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -16351,76 +16208,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembresDuClub"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    confirmer_passation_api_clubs__club_id__passation_confirmer_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionEntree"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassationAConfirmer"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    refuser_passation_encadreur_api_clubs__club_id__passation_refuser_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                club_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RefusDemandeEntree"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PassationAConfirmer"];
                 };
             };
             /** @description Validation Error */
@@ -16704,26 +16491,6 @@ export interface operations {
             };
         };
     };
-    file_passations_api_admin_clubs_passations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FilePassations"];
-                };
-            };
-        };
-    };
     file_affiliations_api_admin_clubs_affiliations_get: {
         parameters: {
             query?: never;
@@ -16907,53 +16674,18 @@ export interface operations {
             };
         };
     };
-    valider_passation_api_admin_clubs_passations__passation_id__valider_post: {
+    designer_president_admin_api_admin_clubs__club_id__president_put: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                passation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["app__clubs__schemas__ActivationEntree"] | null;
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Passation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    refuser_passation_api_admin_clubs_passations__passation_id__refuser_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                passation_id: string;
+                club_id: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RefusEntree"];
+                "application/json": components["schemas"]["PresidentEntree"];
             };
         };
         responses: {
@@ -16963,7 +16695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Passation"];
+                    "application/json": components["schemas"]["FicheSuivi"];
                 };
             };
             /** @description Validation Error */

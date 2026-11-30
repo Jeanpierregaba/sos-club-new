@@ -1,4 +1,4 @@
-"""« Mon Club Santé » de l'encadreur (spec 033) : fiche, affiliations à confirmer, retrait, désistement, président."""
+"""« Mon Club Santé » de l'encadreur (spec 033) : fiche, affiliations à confirmer, retrait, désistement. La présidence et le bureau : `test_clubs_bureau.py`."""
 
 from collections.abc import Callable
 from typing import Any
@@ -11,7 +11,7 @@ from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub, Signalement
 from app.encadreurs.models import EtatVerification
 from app.notifications.models import Notification
 from tests.activation import affilier, ajouter_eleves, rattacher
-from tests.conftest import VERIFICATION_CLUBS, Navigateur, connecter_admin, etablissement_de
+from tests.conftest import etablissement_de
 from tests.espace_club import connecter
 
 MON_CLUB = "/api/clubs/mon-club-sante"
@@ -222,40 +222,3 @@ def test_on_ne_signale_ni_soi_meme_ni_un_encadreur_d_ailleurs(
 
 
 # Président --------------------------------------------------------------------------------------------------
-
-
-def test_un_club_en_constitution_ne_recoit_pas_de_president(
-    client: Any, en_base: Callable[..., Any], creer_eleve: Callable[..., Any], equipe: list[Any], etab: UUID
-) -> None:
-    eleves = ajouter_eleves(en_base, etab, 1)
-    adhesion = en_base(lambda db: db.scalar(select(Adhesion.id).where(Adhesion.eleve_id == eleves[0])))
-
-    reponse = connecter(client, "encadreur1").post(f"{MON_CLUB}/president", json={"affiliation_id": str(adhesion)})
-
-    assert reponse.status_code == 409
-
-
-def test_l_encadreur_propose_un_president_que_l_equipe_valide(
-    client: Any,
-    en_base: Callable[..., Any],
-    creer_collaborateur: Callable[..., Any],
-    equipe: list[Any],
-    etab: UUID,
-) -> None:
-    eleves = ajouter_eleves(en_base, etab, 21)
-    rattacher(en_base, equipe[0].id, etab)
-    adhesion = en_base(lambda db: db.scalar(select(Adhesion.id).where(Adhesion.eleve_id == eleves[3])))
-    navigateur = connecter(client, "encadreur1")
-
-    reponse = navigateur.post(f"{MON_CLUB}/president", json={"affiliation_id": str(adhesion)})
-
-    assert reponse.status_code == 200, reponse.text
-    assert reponse.json()["president_propose"] is not None
-    assert navigateur.post(f"{MON_CLUB}/president", json={"affiliation_id": str(adhesion)}).status_code == 409
-
-    creer_collaborateur("verif.clubs", droits=VERIFICATION_CLUBS, double_auth=True)
-    admin = Navigateur(client)
-    connecter_admin(admin, "verif.clubs")  # type: ignore[arg-type]
-    passation = admin.get("/api/admin/clubs/passations").json()["passations"][0]
-    assert admin.post(f"/api/admin/clubs/passations/{passation['id']}/valider", json={}).status_code == 200
-    assert club(en_base, etab).president_id == eleves[3]

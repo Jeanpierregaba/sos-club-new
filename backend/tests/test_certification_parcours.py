@@ -19,6 +19,8 @@ from tests.certification import CERTIFICATION, acquerir, certificats, creer_parc
 from tests.conftest import connecter_admin
 from tests.quiz import Horloge, connecter, creer_quiz, figer_horloge, lancer
 
+pytestmark = pytest.mark.eleves_membres
+
 PDF = f"{CERTIFICATION}/certificat.pdf"
 
 

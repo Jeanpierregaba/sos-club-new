@@ -2,6 +2,7 @@ import { Crown, UserMinus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import type { EncadreurDuClub, Fonction, MembreClub, MembresDuClub } from "@/lib/api/client";
+import { nomPoste } from "@/lib/clubs";
 import { dateCourte } from "@/lib/dates";
 import { libelleFonction } from "@/lib/fonctions";
 
@@ -31,6 +32,11 @@ export function ListeMembres({
                   {m.president && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-sun/30 px-2 py-0.5 text-xs font-extrabold text-ink">
                       <Crown aria-hidden className="size-3.5" /> Président
+                    </span>
+                  )}
+                  {m.poste && (
+                    <span className="rounded-full bg-mist px-2 py-0.5 text-xs font-extrabold text-logo-blue">
+                      {nomPoste(m.poste)}
                     </span>
                   )}
                 </span>

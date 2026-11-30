@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -54,6 +55,10 @@ class EspaceEleve(BaseModel):
     adhesion: AdhesionResume | None = None
     # Fiche d'adhésion remplie (spec 030) : sinon, l'espace invite à la compléter.
     fiche_complete: bool = False
+    # Spec 053 : la date limite de la fiche, le compte restreint une fois passée, et l'adhésion validée.
+    fiche_avant_le: datetime | None = None
+    restreint: bool = False
+    membre: bool = False
 
 
 class ProfilModification(BaseModel):

@@ -15,7 +15,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.journal import journaliser
 from app.clubs import activation
-from app.clubs.adhesions import annuler_passation_du_successeur
 from app.clubs.models import (
     ADHESION_EN_COURS,
     CLUB_VIVANT,
@@ -27,7 +26,7 @@ from app.clubs.models import (
     EtatRattachement,
     Rattachement,
 )
-from app.clubs.rattachements import liberer_passation
+from app.clubs.requetes import liberer_poste
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
@@ -122,7 +121,7 @@ async def retirer_affiliation(
 ) -> None:
     """Un élève confirmé quitte le club (encadreur du club ou équipe, spec 033) ; le club est recalculé."""
     if adhesion.eleve_id == club.president_id:
-        raise Refus("Le président ne peut pas être retiré : une passation d'abord.", 409)
+        raise Refus("Le président ne peut pas être retiré : désigne d'abord un autre président.", 409)
     adhesion.etat = EtatAdhesion.retiree
     adhesion.retire_le = datetime.now(UTC)
     adhesion.retire_par = auteur.id
@@ -138,7 +137,7 @@ async def retirer_affiliation(
         details={"club_id": str(club.id), "par": par, "motif": motif},
         adresse_ip=adresse_ip,
     )
-    await annuler_passation_du_successeur(db, adhesion)
+    await liberer_poste(db, adhesion.id, auteur.id)
     await db.flush()
     await activation.recalculer(db, club.id, "affiliation_retiree", auteur.id)
 
@@ -167,7 +166,7 @@ async def _clore_adhesion(
         details={"club_id": str(adhesion.club_id), "par": "changement_etablissement"},
         adresse_ip=adresse_ip,
     )
-    await annuler_passation_du_successeur(db, adhesion)
+    await liberer_poste(db, adhesion.id, utilisateur.id)
     return adhesion.club_id
 
 
@@ -176,8 +175,17 @@ async def changer_etablissement_eleve(
 ) -> None:
     """Avant que l'élève change d'établissement : un président passe d'abord la main ; son affiliation prend fin et
     une nouvelle, à confirmer, s'ouvre dans le club du nouvel établissement."""
+    # Le club d'abord, l'adhésion ensuite, comme `bureau.py` : il ne peut pas être désigné président pendant son départ.
+    await db.execute(
+        select(Club.id)
+        .join(Adhesion, Adhesion.club_id == Club.id)
+        .where(Adhesion.eleve_id == utilisateur.id, Adhesion.etat.in_(ADHESION_EN_COURS))
+        .with_for_update(of=Club)
+    )
     if await db.scalar(select(Club.id).where(Club.president_id == utilisateur.id)):
-        raise Refus("Tu présides le club de ton établissement : propose d'abord une passation à un autre membre.", 409)
+        raise Refus(
+            "Tu présides le club de ton établissement : demande d'abord à un encadreur d'en désigner un autre.", 409
+        )
     ancien_club = await _clore_adhesion(db, utilisateur, CHANGEMENT, adresse_ip)
     await db.flush()
     await affilier_eleve(db, utilisateur.id, nouvel_etablissement_id)
@@ -210,8 +218,6 @@ async def _clore_rattachements(
         )
         clubs.append(rattachement.club_id)
     await db.flush()
-    for club_id in clubs:
-        await liberer_passation(db, club_id)
     return clubs
 
 
@@ -336,6 +342,8 @@ async def _verser(
             .with_for_update()
         )
     ).all():
+        # Un poste du bureau ne suit pas son titulaire dans un autre club (spec 053).
+        await liberer_poste(db, adhesion.id, par.id)
         adhesion.club_id = cible.id
     deja = {
         r.encadreur_id: r

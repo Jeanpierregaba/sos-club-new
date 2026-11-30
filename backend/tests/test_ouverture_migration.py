@@ -30,6 +30,8 @@ from app.quiz.models import EtatQuiz, EtatTentative, NiveauQuiz, ParametresQuiz,
 from tests.certification import acquerir, badges, certificats, creer_parcours, mettre_a_jour, places
 from tests.quiz import DEBUT, creer_quiz, gains
 
+pytestmark = pytest.mark.eleves_membres
+
 AVANT = "9aa1a0ded79b"
 AIMES = "AIMES-AFRIQUE — Clubs Santé SOS Docteur TV"
 DONNEES = json.loads(

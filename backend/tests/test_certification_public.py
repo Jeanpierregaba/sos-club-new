@@ -4,12 +4,15 @@ identifiant ni son établissement (RULES)."""
 from collections.abc import Callable
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from app.certification.models import Certificat, EtatCertificat
 from app.comptes.models import Utilisateur
 from tests.certification import acquerir, certificats, creer_parcours, mettre_a_jour
+
+pytestmark = pytest.mark.eleves_membres
 
 PUBLIC = "/api/certificats"
 

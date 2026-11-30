@@ -1,7 +1,8 @@
 """Clubs : espace de l'élève et du président sous /clubs, lecture publique, suivi sous /admin/clubs.
 
 Depuis la spec 033, un club naît et s'active seul (ADR-0011) : plus de demande de création ni de rattachement manuel ;
-l'affiliation d'un élève est confirmée par un encadreur du club ou par l'équipe."""
+l'affiliation d'un élève est confirmée par un encadreur du club, qui désigne aussi le président et le bureau ; l'équipe
+n'agit que dans un club sans encadreur actif (spec 053)."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -14,12 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.catalogue import Action
 from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.articles.router import routes_de_redaction
-from app.clubs import adhesions, espace, membres_admin, rattachements, service, suivi, verification
+from app.clubs import adhesions, bureau, espace, membres_admin, service, suivi
 from app.clubs import affiliations as affiliations_
 from app.clubs import carte as carte_
 from app.clubs import mon_club_sante as mon_club_sante_
+from app.clubs.models import Poste
 from app.clubs.schemas import (
-    ActivationEntree,
     AffiliationsDuClub,
     Carte,
     ClubFiche,
@@ -32,7 +33,6 @@ from app.clubs.schemas import (
     FicheSuivi,
     FileAffiliations,
     FileDesistements,
-    FilePassations,
     LotEntree,
     LotRefusEntree,
     MembresDuClub,
@@ -41,15 +41,10 @@ from app.clubs.schemas import (
     MotDePasseProvisoire,
     MotifReinitialisation,
     PageSuivi,
-    Passation,
-    PassationAConfirmer,
-    PassationApercu,
-    PassationEntree,
     PresidentEntree,
     PropositionFiche,
     PropositionFicheEntree,
     RefusDemandeEntree,
-    RefusEntree,
     RejetSignalementEntree,
     ResultatLot,
     Seuils,
@@ -77,8 +72,6 @@ Decideur = Annotated[Acces, Depends(exiger_permission("clubs", Action.approuver)
 def _traduire_refus() -> Iterator[None]:
     try:
         yield
-    except verification.Introuvable:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce club est introuvable.") from None
     except Refus as refus:
         raise HTTPException(refus.statut, str(refus)) from None
     except service.PasUnEleve:
@@ -104,20 +97,6 @@ async def redemander_affiliation(request: Request, utilisateur: Connecte, db: Ba
     with _traduire_refus():
         await affiliations_.redemander(db, utilisateur, _adresse(request))
         return await service.mon_club(db, utilisateur)
-
-
-@router.post("/moi/passation", status_code=status.HTTP_201_CREATED)
-async def proposer_passation(
-    entree: PassationEntree, request: Request, utilisateur: Connecte, db: Base
-) -> PassationApercu:
-    with _traduire_refus():
-        return await service.proposer_passation(db, utilisateur, entree, _adresse(request))
-
-
-@router.post("/moi/passation/annuler")
-async def annuler_passation(request: Request, utilisateur: Connecte, db: Base) -> PassationApercu:
-    with _traduire_refus():
-        return await service.annuler_passation(db, utilisateur, _adresse(request))
 
 
 # « Mon Club Santé » de l'encadreur (spec 033) : déclaré avant les routes /{club_id}/…
@@ -191,12 +170,26 @@ async def signaler_desistement(
         )
 
 
-@router.post("/mon-club-sante/president")
-async def proposer_president(
+@router.put("/mon-club-sante/president")
+async def designer_president(
     entree: PresidentEntree, request: Request, utilisateur: Connecte, db: Base
 ) -> MonClubSante:
     with _traduire_refus():
-        return await mon_club_sante_.proposer_president(db, utilisateur, entree.affiliation_id, _adresse(request))
+        return await mon_club_sante_.designer_president(db, utilisateur, entree.affiliation_id, _adresse(request))
+
+
+@router.put("/mon-club-sante/bureau/{poste}")
+async def attribuer_poste(
+    poste: Poste, entree: PresidentEntree, request: Request, utilisateur: Connecte, db: Base
+) -> MonClubSante:
+    with _traduire_refus():
+        return await mon_club_sante_.attribuer_poste(db, utilisateur, poste, entree.affiliation_id, _adresse(request))
+
+
+@router.delete("/mon-club-sante/bureau/{poste}")
+async def retirer_poste(poste: Poste, request: Request, utilisateur: Connecte, db: Base) -> MonClubSante:
+    with _traduire_refus():
+        return await mon_club_sante_.retirer_poste(db, utilisateur, poste, _adresse(request))
 
 
 # Espace du président (spec 026) : « Mon club », propositions de fiche ; les actualités sont dans `router_actualites`.
@@ -228,27 +221,6 @@ async def membres(club_id: UUID, utilisateur: Connecte, db: Base) -> MembresDuCl
     """Les membres du club : visibles du président, des membres et des encadreurs rattachés seulement."""
     with _traduire_refus():
         return await adhesions.membres_du_club(db, utilisateur, club_id)
-
-
-# Passation confirmée par un encadreur rattaché (Q19, spec 020) ------------------------------------------------
-
-
-@router.post("/{club_id}/passation/confirmer")
-async def confirmer_passation(
-    club_id: UUID, entree: DecisionEntree, request: Request, utilisateur: Connecte, db: Base
-) -> PassationAConfirmer:
-    with _traduire_refus():
-        return await rattachements.confirmer_passation(db, utilisateur, club_id, entree.version, _adresse(request))
-
-
-@router.post("/{club_id}/passation/refuser")
-async def refuser_passation_encadreur(
-    club_id: UUID, entree: RefusDemandeEntree, request: Request, utilisateur: Connecte, db: Base
-) -> PassationAConfirmer:
-    with _traduire_refus():
-        return await rattachements.refuser_passation(
-            db, utilisateur, club_id, entree.motif, entree.version, _adresse(request)
-        )
 
 
 # Public -----------------------------------------------------------------------------------------------------
@@ -338,11 +310,6 @@ async def rejeter_desistement(
         )
 
 
-@router_admin.get("/passations")
-async def file_passations(acces: Lecteur, db: Base) -> FilePassations:
-    return await verification.file_passations(db, acces)
-
-
 # Affiliations et rattachements à valider (spec 020) : déclarées avant les routes /{club_id}/… -----------
 
 
@@ -383,24 +350,14 @@ async def membres_admin_du_club(club_id: UUID, acces: Lecteur, db: Base) -> Memb
         return await membres_admin.membres_du_club(db, acces, club_id)
 
 
-@router_admin.post("/passations/{passation_id}/valider")
-async def valider_passation(
-    passation_id: UUID, request: Request, acces: Decideur, db: Base, entree: ActivationEntree | None = None
-) -> Passation:
+@router_admin.put("/{club_id}/president")
+async def designer_president_admin(
+    club_id: UUID, entree: PresidentEntree, request: Request, acces: Decideur, db: Base
+) -> FicheSuivi:
+    """En secours, dans un club sans encadreur actif (spec 053)."""
     with _traduire_refus():
-        return await verification.valider_passation(
-            db, acces, passation_id, adresse_ip(request), entree.version if entree else None
-        )
-
-
-@router_admin.post("/passations/{passation_id}/refuser")
-async def refuser_passation(
-    passation_id: UUID, entree: RefusEntree, request: Request, acces: Decideur, db: Base
-) -> Passation:
-    with _traduire_refus():
-        return await verification.refuser_passation(
-            db, acces, passation_id, entree.motif, adresse_ip(request), entree.version
-        )
+        await bureau.designer_par_lequipe(db, acces, club_id, entree.affiliation_id, adresse_ip(request))
+        return await suivi.fiche(db, acces, club_id)
 
 
 # Actualités du club (spec 026) : les routes de rédaction des articles, pour le président en place.

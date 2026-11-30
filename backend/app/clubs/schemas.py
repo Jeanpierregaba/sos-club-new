@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from app.articles.schemas import ResumeArticle, ResumeArticleAuteur
+from app.clubs.models import Poste
 from app.eleves.models import Classe
 from app.encadreurs.models import Fonction
 from app.moderation.models import EtatContenu
@@ -24,19 +25,6 @@ Motif = Annotated[str, Field(max_length=500), AfterValidator(_motif)]
 
 
 # Vues côté élève -------------------------------------------------------------------------------------------
-
-
-class PassationApercu(BaseModel):
-    id: UUID
-    # en_attente_encadreur (Q19, spec 020), en_attente (l'admin), validee, refusee.
-    etat: str
-    successeur_pseudonyme: str
-    propose_le: datetime
-    # La confirmation par un encadreur rattaché, s'il y en a un.
-    confirmee_le: datetime | None = None
-    decide_le: datetime | None
-    motif_refus: str | None
-    version: int
 
 
 # Statut d'un club tel qu'on le montre (spec 033) : l'échéance passée d'une régularisation se lit « suspendu ».
@@ -82,51 +70,10 @@ class ClubFiche(BaseModel):
 # Passation --------------------------------------------------------------------------------------------------
 
 
-class PassationEntree(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    pseudonyme: str = Field(min_length=1, max_length=60)
-    version: int = Field(ge=1)
-
-
 class MonClub(BaseModel):
     club: ClubResume | None
     # L'affiliation en cours de l'élève, sinon la dernière terminée (motif lisible).
     affiliation: AdhesionResume | None = None
-    # La proposition de passation en attente, visible par le président sortant.
-    passation: PassationApercu | None = None
-
-
-class ActivationEntree(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    version: int | None = Field(default=None, ge=1)
-
-
-class RefusEntree(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    motif: Motif
-    version: int | None = Field(default=None, ge=1)
-
-
-class Passation(BaseModel):
-    id: UUID
-    club_id: UUID
-    club_nom: str
-    etablissement: EtablissementRattache
-    successeur_pseudonyme: str
-    president_sortant_pseudonyme: str
-    etat: str
-    propose_le: datetime
-    decide_le: datetime | None
-    motif_refus: str | None
-    version: int
-
-
-class FilePassations(BaseModel):
-    total: int
-    passations: list[Passation]
 
 
 # Affiliations et rattachements (spec 020) --------------------------------------------------------------------
@@ -156,18 +103,6 @@ class RefusDemandeEntree(BaseModel):
 
     motif: Motif
     version: int = Field(ge=1)
-
-
-class PassationAConfirmer(BaseModel):
-    """Une passation qu'un encadreur rattaché au club doit confirmer (Q19)."""
-
-    id: UUID
-    club_id: UUID
-    club_nom: str
-    successeur_pseudonyme: str
-    president_sortant_pseudonyme: str
-    propose_le: datetime
-    version: int
 
 
 class AffiliationAValider(BaseModel):
@@ -230,6 +165,7 @@ class MembreClub(BaseModel):
     pseudonyme: str
     depuis: datetime
     president: bool
+    poste: Poste | None = None
     version: int
 
 
@@ -357,6 +293,12 @@ class SignalementResume(BaseModel):
     motif_decision: str | None
 
 
+class PosteAttribue(BaseModel):
+    poste: Poste
+    pseudonyme: str
+    affiliation_id: UUID
+
+
 class MonClubSante(BaseModel):
     id: UUID
     nom: str
@@ -371,9 +313,8 @@ class MonClubSante(BaseModel):
     a_confirmer: int
     equipe: list[MembreEquipe]
     president_pseudonyme: str | None
-    # La proposition de président (ou passation) en attente de l'équipe, s'il y en a une.
-    president_propose: str | None
-    passations_a_confirmer: list[PassationAConfirmer]
+    # Les postes du bureau attribués (spec 053) ; les autres sont libres.
+    bureau: list[PosteAttribue]
     mes_signalements: list[SignalementResume]
 
 
@@ -387,6 +328,7 @@ class AffiliationDuClub(BaseModel):
     demande_le: datetime
     depuis: datetime | None
     president: bool
+    poste: Poste | None = None
     version: int
 
 
@@ -403,7 +345,7 @@ class DesistementEntree(BaseModel):
 
 
 class PresidentEntree(BaseModel):
-    """L'élève proposé comme président, désigné par son affiliation confirmée."""
+    """L'élève choisi comme président ou pour un poste, désigné par son affiliation confirmée."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -482,6 +424,8 @@ class FicheSuivi(BaseModel):
     eleves: list[EleveDuClub]
     journal: list[LigneJournalClub]
     signalements: list[SignalementAdmin]
+    # Sans encadreur actif, l'équipe confirme les élèves et désigne le président (spec 053).
+    sans_encadreur: bool
     version: int
 
 

@@ -1,0 +1,281 @@
+"""Présidence et bureau du club (spec 053) : décidés par un encadreur du club, ou par l'équipe s'il n'y en a pas."""
+
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import uuid7
+
+import pytest
+from sqlalchemy import select, update
+
+from app.admin.models import JournalAudit
+from app.clubs.models import Club, ClubPassation, EtatClub, EtatPassation, PosteBureau, Rattachement
+from app.comptes.models import Utilisateur
+from app.eleves.models import Eleve
+from app.moderation.models import Contenu
+from app.notifications.models import Notification
+from tests.conftest import etablissement_de
+from tests.espace_club import ACTUALITES, adherer, champs_actualite, connecter, rattacher, scene
+
+MON_CLUB = "/api/clubs/mon-club-sante"
+
+
+@pytest.fixture
+def s(
+    client: Any, creer_eleve: Any, creer_club: Any, creer_encadreur: Any, creer_collaborateur: Any, en_base: Any
+) -> dict[str, Any]:
+    """Un club actif : Zoé (présidente), Ama et Kofi (membres), un encadreur."""
+    resultat = scene(client, creer_eleve, creer_club, creer_encadreur, creer_collaborateur, en_base)
+    kofi = creer_eleve("kofi", "Kofi", etablissement_id=resultat["club"].etablissement_id)
+    return resultat | {
+        "kofi": kofi,
+        "a_kofi": adherer(en_base, kofi, resultat["club"]).id,
+        "a_ama": en_base(lambda db: _adhesion(db, resultat["membre"])),
+        "a_zoe": en_base(lambda db: _adhesion(db, resultat["president"])),
+    }
+
+
+async def _adhesion(db: Any, eleve: Utilisateur) -> Any:
+    from app.clubs.models import Adhesion
+
+    return await db.scalar(select(Adhesion.id).where(Adhesion.eleve_id == eleve.id))
+
+
+def president(s: dict[str, Any], affiliation: Any, nav: str = "nav_encadreur") -> Any:
+    return s[nav].put(f"{MON_CLUB}/president", json={"affiliation_id": str(affiliation)})
+
+
+def poste(s: dict[str, Any], code: str, affiliation: Any, nav: str = "nav_encadreur") -> Any:
+    return s[nav].put(f"{MON_CLUB}/bureau/{code}", json={"affiliation_id": str(affiliation)})
+
+
+def president_id(en_base: Callable[..., Any], s: dict[str, Any]) -> Any:
+    return en_base(lambda db: db.scalar(select(Club.president_id).where(Club.id == s["club"].id)))
+
+
+def sans_encadreur(en_base: Callable[..., Any]) -> None:
+    en_base(lambda db: db.execute(update(Rattachement).values(etat="retire")))
+
+
+# Présidence -----------------------------------------------------------------------------------------------------
+
+
+def test_lencadreur_designe_le_president_aussitot(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    contenu = s["nav_president"].post(ACTUALITES, json=champs_actualite()).json()["id"]
+
+    reponse = president(s, s["a_ama"])
+
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["president_pseudonyme"] == "Ama du Golfe"
+    assert president_id(en_base, s) == s["membre"].id
+    # L'ancienne présidente perd la gestion, la nouvelle l'a ; les contenus du club suivent.
+    assert s["nav_president"].post(ACTUALITES, json=champs_actualite()).status_code == 403
+    assert s["nav_membre"].post(ACTUALITES, json=champs_actualite()).status_code == 201
+    auteur = en_base(lambda db: db.scalar(select(Contenu.auteur_id).where(Contenu.id == contenu)))
+    assert auteur == s["membre"].id
+    # L'historique, le journal et les deux élèves prévenus.
+    passation = en_base(lambda db: db.scalar(select(ClubPassation)))
+    assert (passation.etat, passation.successeur_id) == (EtatPassation.validee, s["membre"].id)
+    journal = en_base(lambda db: db.scalar(select(JournalAudit).where(JournalAudit.action == "club_passation")))
+    assert journal.auteur_id == s["encadreur"].id
+    assert (journal.details["avant"], journal.details["par"]) == (str(s["president"].id), "encadreur")
+    prevenus = en_base(
+        lambda db: db.scalars(select(Notification.utilisateur_id).where(Notification.type == "club_president"))
+    ).all()
+    assert set(prevenus) == {s["president"].id, s["membre"].id}
+
+
+def test_un_premier_president_exige_un_club_en_service(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    en_base(lambda db: db.execute(update(Club).values(president_id=None, etat=EtatClub.en_constitution)))
+    assert president(s, s["a_ama"]).status_code == 409
+    en_base(lambda db: db.execute(update(Club).values(etat=EtatClub.actif)))
+    assert president(s, s["a_ama"]).status_code == 200
+
+
+@pytest.mark.parametrize("cible", ["president", "poste"])
+def test_le_choix_doit_etre_un_membre_actif_et_a_jour(
+    s: dict[str, Any], en_base: Callable[..., Any], creer_eleve: Callable[..., Utilisateur], cible: str
+) -> None:
+    def choisir(affiliation: Any) -> int:
+        reponse = president(s, affiliation) if cible == "president" else poste(s, "tresorier", affiliation)
+        return reponse.status_code
+
+    assert choisir(uuid7()) == 404
+    attente = creer_eleve("attente", "Attente", etablissement_id=s["club"].etablissement_id)
+    assert choisir(adherer(en_base, attente, s["club"], "en_attente_validation").id) == 409
+
+    en_base(lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == s["kofi"].id).values(statut="suspendu")))
+    assert choisir(s["a_kofi"]) == 409
+
+    hier = datetime.now(UTC) - timedelta(days=1)
+    en_base(
+        lambda db: db.execute(update(Eleve).where(Eleve.utilisateur_id == s["membre"].id).values(fiche_avant_le=hier))
+    )
+    reponse = president(s, s["a_ama"]) if cible == "president" else poste(s, "tresorier", s["a_ama"])
+    assert reponse.status_code == 409 and "fiche" in reponse.json()["detail"]
+
+
+def test_redesigner_la_presidente_en_place_est_refuse(s: dict[str, Any]) -> None:
+    assert president(s, s["a_zoe"]).status_code == 409
+
+
+def test_seul_un_encadreur_du_club_decide(
+    s: dict[str, Any], client: Any, en_base: Callable[..., Any], creer_encadreur: Callable[..., Utilisateur]
+) -> None:
+    ailleurs = creer_encadreur("prof.kara", dre="kara")
+    lieu = etablissement_de(en_base, "kara")
+
+    async def autre_club(db: Any) -> Club:
+        from app.clubs import activation
+
+        return await activation.club_de(db, lieu)
+
+    rattacher(en_base, ailleurs, en_base(autre_club))
+    s["nav_ailleurs"] = connecter(client, "prof.kara")
+    for nav, code in (("nav_ailleurs", 404), ("nav_president", 403), ("nav_membre", 403)):
+        assert president(s, s["a_ama"], nav).status_code == code
+        assert poste(s, "tresorier", s["a_ama"], nav).status_code == code
+    assert s["nav_president"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 403
+    assert president_id(en_base, s) == s["president"].id
+
+
+@pytest.mark.parametrize(
+    "route",
+    ["/api/clubs/moi/passation", "/api/clubs/moi/passation/annuler", "/api/admin/clubs/passations/x/valider"],
+)
+def test_lancien_circuit_nexiste_plus(s: dict[str, Any], route: str) -> None:
+    assert s["nav_president"].post(route, json={}).status_code in (404, 405)
+
+
+def test_le_president_ne_se_retire_pas_et_ne_demenage_pas(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    version = s["nav_president"].get("/api/eleves/moi").json()["version"]
+    ailleurs = str(etablissement_de(en_base, "kara"))
+    corps = {"version": version, "etablissement_id": ailleurs}
+    assert s["nav_president"].patch("/api/eleves/moi", json=corps).status_code == 409
+    assert president(s, s["a_ama"]).status_code == 200
+    assert s["nav_president"].patch("/api/eleves/moi", json=corps).status_code == 200
+
+
+# Équipe, en secours -----------------------------------------------------------------------------------------------
+
+
+def test_lequipe_designe_seulement_sans_encadreur_actif(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    adresse = f"/api/admin/clubs/{s['club'].id}"
+    corps = {"affiliation_id": str(s["a_ama"])}
+    assert s["admin"].get(f"{adresse}/suivi").json()["sans_encadreur"] is False
+    assert s["admin"].put(f"{adresse}/president", json=corps).status_code == 409
+
+    sans_encadreur(en_base)
+    assert s["admin"].get(f"{adresse}/suivi").json()["sans_encadreur"] is True
+    assert s["admin"].put(f"{adresse}/president", json=corps).status_code == 200
+    assert president_id(en_base, s) == s["membre"].id
+
+
+def test_lequipe_reste_dans_sa_dre_et_dans_ses_droits(
+    s: dict[str, Any], client: Any, en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any]
+) -> None:
+    from tests.espace_club import moderateur
+
+    sans_encadreur(en_base)
+    adresse = f"/api/admin/clubs/{s['club'].id}/president"
+    corps = {"affiliation_id": str(s["a_ama"])}
+    kara = moderateur(client, creer_collaborateur, "kara", perimetre_dre="kara")
+    assert kara.put(adresse, json=corps).status_code == 404
+    assert s["nav_encadreur"].put(adresse, json=corps).status_code == 403
+    assert president_id(en_base, s) == s["president"].id
+
+
+# Bureau -----------------------------------------------------------------------------------------------------------
+
+
+def test_un_poste_sattribue_se_remplace_et_se_retire(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    reponse = poste(s, "tresorier", s["a_ama"])
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["bureau"] == [
+        {"poste": "tresorier", "pseudonyme": "Ama du Golfe", "affiliation_id": str(s["a_ama"])}
+    ]
+    assert [p["pseudonyme"] for p in poste(s, "tresorier", s["a_kofi"]).json()["bureau"]] == ["Kofi"]
+    # Ama, remplacée, peut prendre un autre poste ; l'ordre est celui du bureau.
+    bureau = poste(s, "vice_president", s["a_ama"]).json()["bureau"]
+    assert [p["poste"] for p in bureau] == ["vice_president", "tresorier"]
+
+    retrait = s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier")
+    assert [p["poste"] for p in retrait.json()["bureau"]] == ["vice_president"]
+    assert s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 409
+    # L'historique reste, et chaque décision est journalisée.
+    assert len(en_base(lambda db: db.scalars(select(PosteBureau))).all()) == 3
+    actions = en_base(
+        lambda db: db.scalars(select(JournalAudit.action).where(JournalAudit.action.like("club_poste%")))
+    ).all()
+    assert sorted(actions) == ["club_poste_attribue"] * 3 + ["club_poste_retire"]
+
+
+def test_un_eleve_na_quun_poste(s: dict[str, Any]) -> None:
+    assert poste(s, "tresorier", s["a_zoe"]).status_code == 409  # la présidente
+    assert poste(s, "tresorier", s["a_ama"]).status_code == 200
+    assert poste(s, "tresorier", s["a_ama"]).status_code == 409
+    assert poste(s, "secretaire", s["a_ama"]).status_code == 409
+    assert poste(s, "chef", s["a_ama"]).status_code == 422
+    # Devenue présidente, elle rend son poste.
+    assert president(s, s["a_ama"]).json()["bureau"] == []
+
+
+def test_deux_attributions_simultanees(client: Any, s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    """Le même poste pour deux élèves, puis deux postes pour le même élève : jamais de doublon."""
+    import asyncio
+
+    from app.clubs import mon_club_sante
+    from app.clubs.models import Poste
+    from app.comptes.inscription import Refus
+    from tests.conftest import AsyncSession, moteur_test
+
+    async def attribuer(code: Poste, affiliation: Any) -> bool:
+        async with AsyncSession(moteur_test, expire_on_commit=False) as db:
+            auteur = await db.get_one(Utilisateur, s["encadreur"].id)
+            try:
+                await mon_club_sante.attribuer_poste(db, auteur, code, affiliation, "test")
+            except Refus:
+                return False
+            return True
+
+    async def ensemble(*paires: tuple[Poste, Any]) -> list[bool]:
+        return list(await asyncio.gather(*(attribuer(*paire) for paire in paires)))
+
+    def en_cours() -> list[PosteBureau]:
+        return en_base(lambda db: db.scalars(select(PosteBureau).where(PosteBureau.retire_le.is_(None)))).all()
+
+    asyncio.run(ensemble((Poste.tresorier, s["a_ama"]), (Poste.tresorier, s["a_kofi"])))
+    assert len(en_cours()) == 1
+    en_base(lambda db: db.execute(update(PosteBureau).values(retire_le=datetime.now(UTC))))
+    reussites = asyncio.run(ensemble((Poste.tresorier, s["a_ama"]), (Poste.secretaire, s["a_ama"])))
+    assert sorted(reussites) == [False, True]
+    assert len(en_cours()) == 1
+
+
+def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    poste(s, "tresorier", s["a_ama"])
+    poste(s, "secretaire", s["a_kofi"])
+    affiliations = s["nav_encadreur"].get(f"{MON_CLUB}/affiliations").json()["confirmees"]
+    ama = next(a for a in affiliations if a["id"] == str(s["a_ama"]))
+    assert ama["poste"] == "tresorier"
+    corps = {"motif": "A quitté le lycée.", "version": ama["version"]}
+    assert s["nav_encadreur"].post(f"{MON_CLUB}/affiliations/{ama['id']}/retirer", json=corps).status_code == 200
+    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["secretaire"]
+
+    nav = connecter(s["nav_encadreur"].client, "kofi")
+    version = nav.get("/api/eleves/moi").json()["version"]
+    ailleurs = str(etablissement_de(en_base, "kara"))
+    assert nav.patch("/api/eleves/moi", json={"version": version, "etablissement_id": ailleurs}).status_code == 200
+    assert s["nav_encadreur"].get(MON_CLUB).json()["bureau"] == []
+    assert len(en_base(lambda db: db.scalars(select(PosteBureau))).all()) == 2
+
+
+def test_les_postes_se_voient_dans_le_club_et_jamais_en_public(s: dict[str, Any], client: Any) -> None:
+    poste(s, "tresorier", s["a_ama"])
+    adresse = f"/api/clubs/{s['club'].id}"
+    membres = s["nav_membre"].get(f"{adresse}/membres").json()["membres"]
+    assert {m["pseudonyme"]: m["poste"] for m in membres}["Ama du Golfe"] == "tresorier"
+    assert s["nav_exterieur"].get(f"{adresse}/membres").status_code == 404
+    for route in (adresse, "/api/clubs", "/api/clubs/carte", "/api/clubs/podium"):
+        texte = client.get(route).text
+        assert "tresorier" not in texte and '"poste"' not in texte and '"bureau"' not in texte

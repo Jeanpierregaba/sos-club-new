@@ -59,9 +59,7 @@ const rafraichir = vi.fn().mockResolvedValue(undefined);
 
 describe("BlocClub (spec 033)", () => {
   it("n'offre plus de demande de création : le club s'ouvre tout seul", async () => {
-    await afficher(
-      <BlocClub club={null} affiliation={null} passation={null} onRafraichir={rafraichir} />,
-    );
+    await afficher(<BlocClub club={null} affiliation={null} onRafraichir={rafraichir} />);
     expect(screen.getByText(/Il s'ouvre tout seul/)).toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
@@ -71,13 +69,14 @@ describe("BlocClub (spec 033)", () => {
       <BlocClub
         club={club()}
         affiliation={affiliation()}
-        passation={null}
+
         onRafraichir={rafraichir}
       />,
     );
     expect(screen.getByText("En constitution")).toBeInTheDocument();
     expect(screen.getByText(/3 encadreurs et 21 élèves/)).toBeInTheDocument();
     expect(screen.getByText(/attend la confirmation d'un encadreur/)).toBeInTheDocument();
+    expect(screen.getByText(/tu peux jouer à 3 quiz/)).toBeInTheDocument();
   });
 
   it("annonce l'échéance d'une régularisation", async () => {
@@ -89,7 +88,7 @@ describe("BlocClub (spec 033)", () => {
           regularisation_jusquau: "2026-11-25T08:00:00Z",
         })}
         affiliation={affiliation({ etat: "active" })}
-        passation={null}
+
         onRafraichir={rafraichir}
       />,
     );
@@ -103,7 +102,7 @@ describe("BlocClub (spec 033)", () => {
       <BlocClub
         club={club({ statut: "suspendu", actif_le: "2026-10-01T08:00:00Z" })}
         affiliation={affiliation({ etat: "active" })}
-        passation={null}
+
         onRafraichir={rafraichir}
       />,
     );
@@ -115,7 +114,7 @@ describe("BlocClub (spec 033)", () => {
       <BlocClub
         club={club()}
         affiliation={affiliation({ etat: "refusee", motif_refus: "Pas inscrit ici." })}
-        passation={null}
+
         onRafraichir={rafraichir}
       />,
     );
@@ -124,16 +123,17 @@ describe("BlocClub (spec 033)", () => {
     expect(screen.getByRole("button", { name: "Redemander mon affiliation" })).toBeInTheDocument();
   });
 
-  it("laisse le président d'un club actif passer la main et gérer son club", async () => {
+  it("laisse le président gérer son club, sans passation : les encadreurs décident", async () => {
     await afficher(
       <BlocClub
         club={club({ statut: "actif", actif_le: "2026-10-01T08:00:00Z", president: true })}
         affiliation={affiliation({ etat: "active" })}
-        passation={null}
+
         onRafraichir={rafraichir}
       />,
     );
-    expect(screen.getByRole("button", { name: /Passer la présidence/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText(/encadreurs de ton club désignent/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Gérer mon club/ })).toBeInTheDocument();
   });
 });

@@ -15,10 +15,11 @@ from sqlalchemy import func, select, update
 from app.comptes.models import Role, Utilisateur
 from app.points.carte_classement import CarteClassement, Vue, textes
 from app.points.models import MouvementPoints, Semestre
+from tests.conftest import quitter_les_clubs
 from tests.espace_club import connecter
 from tests.test_classements import affilier, point, rattacher, renommer, semestre  # noqa: F401
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 
 CARTE = "/api/classements/moi/carte.png"
 
@@ -181,7 +182,8 @@ def test_une_personne_sans_point_nest_pas_classee(
     assert connecter(client, "nouveau").get(CARTE).status_code == 404
 
 
-def test_la_vue_club_exige_un_club(client: TestClient, reseau: dict[str, Any]) -> None:
+def test_la_vue_club_exige_un_club(client: TestClient, reseau: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    en_base(lambda db: quitter_les_clubs(db, reseau["yao"].id))
     assert connecter(client, "yao").get(CARTE, params={"niveau": "club"}).status_code == 422
 
 

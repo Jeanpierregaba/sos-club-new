@@ -1,12 +1,15 @@
 """Aides communes aux tests de l'espace du président (spec 026) : un club actif avec son président, un membre, un
-encadreur rattaché, un élève extérieur, et un modérateur qui valide aussi les passations."""
+encadreur rattaché, un élève extérieur, et un modérateur."""
 
 from collections.abc import Callable
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.clubs.models import Adhesion, ClubPassation, EtatAdhesion, EtatPassation, EtatRattachement, Rattachement
+from app.clubs.bureau import designer_president
+from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
+from app.comptes.models import Utilisateur
 from tests.conftest import MOT_DE_PASSE, VERIFICATION_CLUBS, Navigateur, connecter_admin
 
 FILE = "/api/admin/moderation"
@@ -48,7 +51,7 @@ def rattacher(en_base: Callable[..., Any], encadreur: Any, club: Any) -> Rattach
 def moderateur(
     client: Any, creer_collaborateur: Callable[..., Any], identifiant: str = "moderateur", **options: Any
 ) -> Navigateur:
-    """Un collaborateur qui modère les contenus et valide les passations."""
+    """Un collaborateur qui modère les contenus et décide pour les clubs sans encadreur."""
     creer_collaborateur(identifiant, droits=MODERATION | VERIFICATION_CLUBS, double_auth=True, **options)
     navigateur = Navigateur(client)
     connecter_admin(navigateur, identifiant)  # type: ignore[arg-type]
@@ -65,18 +68,17 @@ def decider(navigateur: Any, contenu_id: str, decision: str, motif: str | None =
 
 
 def passer_la_main(en_base: Callable[..., Any], admin: Any, club: Any, successeur: Any) -> None:
-    """Une passation en attente de l'admin, validée par lui (spec 019)."""
+    """Le successeur, membre du club, devient président (spec 053)."""
 
-    async def inserer(db: AsyncSession) -> ClubPassation:
-        ligne = ClubPassation(
-            club_id=club.id, successeur_id=successeur.id, propose_par=club.president_id, etat=EtatPassation.en_attente
+    async def designer(db: AsyncSession) -> None:
+        a_jour = await db.get_one(Club, club.id, with_for_update=True)
+        adhesion = await db.scalar(
+            select(Adhesion.id).where(Adhesion.eleve_id == successeur.id, Adhesion.etat == EtatAdhesion.active)
         )
-        db.add(ligne)
-        return ligne
+        auteur = await db.get_one(Utilisateur, club.president_id)
+        await designer_president(db, a_jour, adhesion, auteur, "encadreur", "test")
 
-    passation = en_base(inserer)
-    reponse = admin.post(f"/api/admin/clubs/passations/{passation.id}/valider", json={})
-    assert reponse.status_code == 200, reponse.text
+    en_base(designer)
 
 
 def champs_actualite(**autres: Any) -> dict[str, Any]:

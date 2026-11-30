@@ -141,6 +141,9 @@ async def preparer_eleve(
         )  # fmt: skip
         utilisateur.consentement_le = datetime.now(UTC)
         await db.flush()
+    # Comptes de test, la plupart sans fiche : jamais restreints (spec 053), même relancés bien plus tard.
+    eleve = await db.get_one(Eleve, utilisateur.id)
+    eleve.fiche_avant_le = datetime.now(UTC) + timedelta(days=3650)
     await points.crediter(db, BIENVENUE_ELEVE, utilisateur.id, f"bienvenue:{utilisateur.id}")
     await affilier(db, utilisateur.id, confirmer=confirmer)
     await delivrer(db, utilisateur.id, TypeCarte.membre)

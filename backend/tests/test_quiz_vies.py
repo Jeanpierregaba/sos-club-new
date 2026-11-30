@@ -15,6 +15,8 @@ from app.quiz.vies import VIES_PAR_JOUR
 from tests.certification import creer_parcours
 from tests.quiz import DEBUT, QUIZ, Horloge, connecter, creer_quiz, figer_horloge, jouer, lancer
 
+pytestmark = pytest.mark.eleves_membres
+
 MESSAGE = "Tu as utilisé tes 3 vies aujourd'hui. Reviens demain, elles se rechargent à minuit."
 
 

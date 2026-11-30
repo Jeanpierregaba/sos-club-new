@@ -49,3 +49,7 @@ par l'admin, journalisée comme `club_passation`. Les rattachements d'élèves e
 
 Le club n'a toujours pas de compte, mais il ne naît plus d'une demande du président : il est créé à la première
 affiliation sur son établissement et activé au seuil de 3 encadreurs et 21 élèves. Voir l'[ADR-0011](0011-activation-automatique-des-clubs.md).
+
+## Note du 2026-11-30 : spec 053
+
+Amendé par l'[ADR-0016](0016-statut-des-eleves-et-role-des-encadreurs.md) : statut des élèves et rôle des encadreurs.

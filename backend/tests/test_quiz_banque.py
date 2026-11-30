@@ -20,6 +20,8 @@ from app.quiz.schemas_banque import Approbation
 from tests.conftest import MOT_DE_PASSE, Navigateur, connecter_admin, moteur_test
 from tests.quiz import Horloge, bon_choix, connecter, creer_quiz, figer_horloge, gains, regler, tentatives
 
+pytestmark = pytest.mark.eleves_membres
+
 BANQUE = "/api/admin/quiz"
 PREPARATION = {("quiz", "consulter"), ("quiz", "creer"), ("quiz", "modifier"), ("quiz", "soumettre")}
 PUBLICATION = {("quiz", "consulter"), ("quiz", "approuver"), ("quiz", "depublier")}

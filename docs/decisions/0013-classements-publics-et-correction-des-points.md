@@ -66,3 +66,7 @@ immuable (ADR-0004) : une erreur doit pouvoir être corrigée sans réécrire l'
   n'est pas classé.
 - Le retour de la migration refuse de s'exécuter si des motifs ou des corrections existent : ces données
   n'existaient pas avant R13 et ne peuvent pas être représentées par l'ancien schéma.
+
+## Note du 2026-11-30 : spec 053
+
+Amendé par l'[ADR-0016](0016-statut-des-eleves-et-role-des-encadreurs.md) : statut des élèves et rôle des encadreurs.

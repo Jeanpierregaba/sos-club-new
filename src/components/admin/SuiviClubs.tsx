@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CalendarClock, Flag, Loader2, Search } from "lucide-react";
+import { CalendarClock, Crown, Flag, Loader2, Search } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Champ, CHAMP_ADMIN, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
@@ -8,11 +8,14 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   adminDeclarerTerrain,
+  adminDesignerPresident,
+  adminMembresDuClub,
   adminFicheSuivi,
   ErreurApi,
   MESSAGE_INDISPONIBLE,
   type ClubSuivi,
   type FicheSuivi,
+  type MembreClub,
   type PageSuivi,
   type RegionScolaire,
   type Seuils,
@@ -206,11 +209,24 @@ function FicheClub({
   const [erreur, setErreur] = useState<string | null>(null);
   const [terrain, setTerrain] = useState(false);
   const [note, setNote] = useState("");
+  const [membres, setMembres] = useState<MembreClub[] | null>(null);
+  const [choix, setChoix] = useState("");
+
+  const ouvrirPresident = async (clubId: string) => {
+    setErreur(null);
+    setChoix("");
+    try {
+      setMembres((await adminMembresDuClub(clubId)).membres);
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    }
+  };
 
   useEffect(() => {
     let actif = true;
     setFiche(null);
     setErreur(null);
+    setMembres(null);
     if (!club) return;
     adminFicheSuivi(club.id)
       .then((f) => actif && setFiche(f))
@@ -298,6 +314,16 @@ function FicheClub({
                     Président : {fiche.president_pseudonyme}
                   </p>
                 )}
+                {decideur && fiche.sans_encadreur && (
+                  <Button
+                    variant="outline"
+                    onClick={() => void ouvrirPresident(fiche.club.id)}
+                    className="mt-2 rounded-full font-bold"
+                  >
+                    <Crown className="size-4" />{" "}
+                    {fiche.president_pseudonyme ? "Changer de président" : "Désigner un président"}
+                  </Button>
+                )}
               </div>
               <div>
                 <p className="font-extrabold text-ink">
@@ -373,6 +399,37 @@ function FicheClub({
                 />
               </Champ>
             )}
+          </DialogueFormulaire>
+        )}
+        {fiche && (
+          <DialogueFormulaire
+            ouvert={membres !== null}
+            onOuvert={(o) => !o && setMembres(null)}
+            titre="Désigner le président"
+            description="Ce club n'a aucun encadreur actif : tu décides à leur place. L'effet est immédiat."
+            bouton="Désigner"
+            onEnvoie={async () => {
+              if (!choix) throw new ErreurApi(422, "Choisis un élève confirmé.");
+              setFiche(await adminDesignerPresident(fiche.club.id, choix));
+              setMembres(null);
+            }}
+          >
+            <Champ libelle="Élève choisi">
+              <select
+                value={choix}
+                onChange={(e) => setChoix(e.target.value)}
+                className={CHAMP_ADMIN}
+              >
+                <option value="">Choisis un élève</option>
+                {membres
+                  ?.filter((m) => !m.president)
+                  .map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.pseudonyme}
+                    </option>
+                  ))}
+              </select>
+            </Champ>
           </DialogueFormulaire>
         )}
       </DialogContent>

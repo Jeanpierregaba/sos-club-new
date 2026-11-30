@@ -1,7 +1,8 @@
 """« Mon Club Santé » : l'espace partagé des encadreurs d'un club (spec 033).
 
 Un encadreur vérifié, rattaché au club de son établissement, y suit le statut et les effectifs, confirme ou refuse
-les affiliations des élèves, retire un élève, signale le désistement d'un autre encadreur et propose un président.
+les affiliations des élèves, retire un élève, signale le désistement d'un autre encadreur, désigne le président
+et attribue les postes du bureau (spec 053).
 Il ne voit des élèves que le pseudonyme et la classe (décision 4). Pour tout autre compte, le club n'existe pas.
 """
 
@@ -14,29 +15,29 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.journal import journaliser
 from app.admin.models import JournalAudit
-from app.clubs import activation
-from app.clubs.adhesions import DEJA_TRAITEE, VIOLATION_UNICITE
+from app.clubs import activation, bureau
+from app.clubs.adhesions import DEJA_TRAITEE, VIOLATION_UNICITE, postes_du_club
 from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation, retirer_affiliation
 from app.clubs.models import (
     CLUB_VIVANT,
-    PASSATION_EN_ATTENTE,
     Adhesion,
     Club,
-    ClubPassation,
     EtatAdhesion,
-    EtatPassation,
     EtatRattachement,
     EtatSignalement,
+    Poste,
+    PosteBureau,
     Rattachement,
     SignalementDesistement,
 )
-from app.clubs.rattachements import encadreur_actif, passations_a_confirmer
+from app.clubs.rattachements import encadreur_actif
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
     AffiliationDuClub,
     AffiliationsDuClub,
     MembreEquipe,
     MonClubSante,
+    PosteAttribue,
     Seuils,
     SignalementResume,
 )
@@ -130,16 +131,24 @@ async def _pseudonyme(db: AsyncSession, utilisateur_id: UUID | None) -> str | No
     return await db.scalar(select(Eleve.pseudonyme).where(Eleve.utilisateur_id == utilisateur_id))
 
 
+async def _bureau(db: AsyncSession, club: Club) -> list[PosteAttribue]:
+    """Les postes attribués, dans l'ordre du bureau."""
+    lignes = await db.execute(
+        select(PosteBureau.poste, Eleve.pseudonyme, PosteBureau.adhesion_id)
+        .join(Adhesion, Adhesion.id == PosteBureau.adhesion_id)
+        .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
+        .where(PosteBureau.club_id == club.id, PosteBureau.retire_le.is_(None))
+    )
+    postes = [PosteAttribue(poste=p, pseudonyme=nom, affiliation_id=a) for p, nom, a in lignes.all()]
+    ordre = list(Poste)
+    return sorted(postes, key=lambda ligne: ordre.index(ligne.poste))
+
+
 async def fiche(db: AsyncSession, utilisateur: Utilisateur) -> MonClubSante:
     club = await club_de_l_encadreur(db, utilisateur)
     statut = activation.statut_effectif(club, activation.maintenant())
     nb_encadreurs, nb_eleves = await activation.effectifs(db, club.id)
     a_confirmer = await db.scalar(activation.a_confirmer_sql(club.id))
-    propose = await db.scalar(
-        select(ClubPassation.successeur_id).where(
-            ClubPassation.club_id == club.id, ClubPassation.etat.in_(PASSATION_EN_ATTENTE)
-        )
-    )
     return MonClubSante(
         id=club.id,
         nom=club.nom,
@@ -158,8 +167,7 @@ async def fiche(db: AsyncSession, utilisateur: Utilisateur) -> MonClubSante:
         a_confirmer=a_confirmer or 0,
         equipe=await _equipe(db, club, utilisateur),
         president_pseudonyme=await _pseudonyme(db, club.president_id),
-        president_propose=await _pseudonyme(db, propose),
-        passations_a_confirmer=await passations_a_confirmer(db, utilisateur),
+        bureau=await _bureau(db, club),
         mes_signalements=await _signalements(db, club, utilisateur),
     )
 
@@ -177,6 +185,7 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
         )
         .order_by(Adhesion.demande_le, Adhesion.id)
     )
+    postes = await postes_du_club(db, club.id)
     a_confirmer, confirmees = [], []
     for adhesion, eleve in lignes.all():
         ligne = AffiliationDuClub(
@@ -187,6 +196,7 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
             demande_le=adhesion.demande_le,
             depuis=adhesion.decide_le,
             president=adhesion.eleve_id == club.president_id,
+            poste=postes.get(adhesion.id),
             version=adhesion.version,
         )
         (confirmees if adhesion.etat is EtatAdhesion.active else a_confirmer).append(ligne)
@@ -213,7 +223,7 @@ async def _affiliation(
 async def confirmer(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, version: int, adresse_ip: str
 ) -> AffiliationsDuClub:
-    club = await club_de_l_encadreur(db, utilisateur)
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
     adhesion = await _affiliation(db, club, affiliation_id, version, EtatAdhesion.en_attente_validation)
     await confirmer_affiliation(db, adhesion, club, utilisateur, "encadreur", adresse_ip)
     await db.commit()
@@ -223,7 +233,7 @@ async def confirmer(
 async def refuser(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, motif: str, version: int, adresse_ip: str
 ) -> AffiliationsDuClub:
-    club = await club_de_l_encadreur(db, utilisateur)
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
     adhesion = await _affiliation(db, club, affiliation_id, version, EtatAdhesion.en_attente_validation)
     await refuser_affiliation(db, adhesion, club, utilisateur, "encadreur", motif, adresse_ip)
     await db.commit()
@@ -233,7 +243,7 @@ async def refuser(
 async def retirer(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, motif: str, version: int, adresse_ip: str
 ) -> AffiliationsDuClub:
-    club = await club_de_l_encadreur(db, utilisateur)
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
     adhesion = await _affiliation(db, club, affiliation_id, version, EtatAdhesion.active)
     await retirer_affiliation(db, adhesion, club, utilisateur, "encadreur", motif, adresse_ip)
     await db.commit()
@@ -281,48 +291,27 @@ async def signaler_desistement(
     return resume_signalement(signalement, compte)
 
 
-async def proposer_president(
+async def designer_president(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, adresse_ip: str
 ) -> MonClubSante:
-    """Un club en service sans président en reçoit un : l'encadreur propose, l'équipe valide (Q19 amendé)."""
     club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
-    if not activation.est_en_service(club):
-        raise Refus("Le club doit être actif pour recevoir un président.", 409)
-    if club.president_id is not None:
-        raise Refus("Le club a déjà un président : il lui revient de proposer une passation.", 409)
-    if await db.scalar(
-        select(ClubPassation.id).where(ClubPassation.club_id == club.id, ClubPassation.etat.in_(PASSATION_EN_ATTENTE))
-    ):
-        raise Refus("Une proposition attend déjà l'équipe.", 409)
-    adhesion = await db.scalar(
-        select(Adhesion).where(
-            Adhesion.id == affiliation_id, Adhesion.club_id == club.id, Adhesion.etat == EtatAdhesion.active
-        )
-    )
-    eleve = await db.get(Utilisateur, adhesion.eleve_id) if adhesion else None
-    if adhesion is None or eleve is None or eleve.statut is not StatutCompte.actif:
-        raise Refus("Choisis un élève confirmé du club, dont le compte est actif.", 409)
-    passation = ClubPassation(
-        club_id=club.id, successeur_id=adhesion.eleve_id, propose_par=utilisateur.id, etat=EtatPassation.en_attente
-    )
-    db.add(passation)
-    try:
-        await db.flush()
-    except IntegrityError as erreur:
-        await db.rollback()
-        if getattr(erreur.orig, "sqlstate", None) != VIOLATION_UNICITE:
-            raise
-        raise Refus("Une proposition attend déjà l'équipe.", 409) from None
-    journaliser(
-        db,
-        "club_president_propose",
-        utilisateur,
-        cible_type="club",
-        cible_id=club.id,
-        perimetre=await activation.dre_du_club(db, club.id),
-        details={"passation_id": str(passation.id)},
-        adresse_ip=adresse_ip,
-    )
+    await bureau.designer_president(db, club, affiliation_id, utilisateur, "encadreur", adresse_ip)
+    await db.commit()
+    return await fiche(db, utilisateur)
+
+
+async def attribuer_poste(
+    db: AsyncSession, utilisateur: Utilisateur, poste: Poste, affiliation_id: UUID, adresse_ip: str
+) -> MonClubSante:
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
+    await bureau.attribuer(db, club, poste, affiliation_id, utilisateur, adresse_ip)
+    await db.commit()
+    return await fiche(db, utilisateur)
+
+
+async def retirer_poste(db: AsyncSession, utilisateur: Utilisateur, poste: Poste, adresse_ip: str) -> MonClubSante:
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
+    await bureau.retirer(db, club, poste, utilisateur, adresse_ip)
     await db.commit()
     return await fiche(db, utilisateur)
 

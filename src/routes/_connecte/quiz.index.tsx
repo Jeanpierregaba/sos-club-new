@@ -102,6 +102,14 @@ function PageQuiz() {
                 </section>
               )}
 
+              {typeof liste.quiz_restants === "number" && (
+                <p className="rounded-3xl bg-sun/25 p-5 font-semibold text-ink ring-1 ring-sun">
+                  {liste.quiz_restants > 0
+                    ? `Ton adhésion n'est pas encore validée : il te reste ${liste.quiz_restants} quiz à découvrir, sans points.`
+                    : "Tu as joué tes 3 quiz. Demande à un encadreur de ton club de valider ton adhésion pour continuer."}
+                </p>
+              )}
+
               {joues.length > 0 && (
                 <section className="rounded-3xl bg-card p-5 shadow-card sm:p-7">
                   <h2 className="font-display text-xl text-ink">Mes quiz</h2>
@@ -161,7 +169,11 @@ function PageQuiz() {
                         </span>
                         {/* Spec 048 : sans vie, seule une partie en cours se reprend. */}
                         {(q.tentatives_restantes === null || q.tentatives_restantes > 0) &&
-                        (!plusDeVies(liste.vies) || q.tentative_en_cours) ? (
+                        (!plusDeVies(liste.vies) || q.tentative_en_cours) &&
+                        // Spec 053 : sans adhésion validée, seuls les quiz déjà commencés restent ouverts.
+                        (liste.quiz_restants !== 0 ||
+                          q.meilleur_score !== null ||
+                          q.tentative_en_cours) ? (
                           <Link
                             to="/quiz/$id"
                             params={{ id: q.id }}
@@ -171,7 +183,11 @@ function PageQuiz() {
                           </Link>
                         ) : (
                           <span className="text-sm font-semibold text-muted-foreground">
-                            Reviens demain
+                            {liste.quiz_restants === 0 &&
+                            !q.tentative_en_cours &&
+                            q.meilleur_score === null
+                              ? "Réservé aux membres"
+                              : "Reviens demain"}
                           </span>
                         )}
                       </div>

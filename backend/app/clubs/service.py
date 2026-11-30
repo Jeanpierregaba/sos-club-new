@@ -1,44 +1,32 @@
-"""Demande de création d'un club, sa lecture publique et la passation de présidence (spec 019).
+"""Le club vu par l'élève et par le public (spec 019, 033). La présidence et le bureau sont dans `bureau.py`.
 
 Le club n'a pas de compte : il est rattaché à l'établissement de son demandeur, qui est un élève. Aucune
-ligne de points n'est écrite ici. Les décisions (activation, refus, passation) vivent dans `verification.py`.
+ligne de points n'est écrite ici.
 """
 
 import logging
-from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import case, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.journal import journaliser
 from app.articles.public import actualites_du_club
 from app.clubs import activation
 from app.clubs.models import (
     CLUB_VIVANT,
-    PASSATION_EN_ATTENTE,
-    Adhesion,
     Club,
     ClubAxe,
-    ClubPassation,
-    EtatAdhesion,
     EtatClub,
-    EtatPassation,
 )
-from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
     ClubFiche,
     ClubPodium,
     ClubPublic,
     ClubResume,
     MonClub,
-    PassationApercu,
-    PassationEntree,
 )
-from app.comptes.inscription import Refus, etablissement_rattache
-from app.comptes.models import Role, StatutCompte, Utilisateur
-from app.eleves import pseudonyme
+from app.comptes.inscription import etablissement_rattache
+from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.points import service as points
 from app.referentiel.models import Dre, Etablissement, Iesg
@@ -100,24 +88,7 @@ async def mon_club(db: AsyncSession, utilisateur: Utilisateur) -> MonClub:
     from app.clubs.adhesions import mon_adhesion
 
     club = await club_lie(db, utilisateur)
-    passation = await _derniere_passation(db, club.id) if club is not None and club.president else None
-    return MonClub(club=club, affiliation=await mon_adhesion(db, utilisateur), passation=passation)
-
-
-async def _derniere_passation(db: AsyncSession, club_id: UUID) -> PassationApercu | None:
-    """La proposition en attente, sinon la dernière décidée : son motif de refus reste lisible par le président."""
-    passation = await db.scalar(
-        select(ClubPassation)
-        .where(ClubPassation.club_id == club_id)
-        .order_by(
-            case((ClubPassation.etat.in_(PASSATION_EN_ATTENTE), 0), else_=1),
-            ClubPassation.propose_le.desc(),
-        )
-        .limit(1)
-    )
-    if passation is None:
-        return None
-    return await _appercu_passation(db, passation)
+    return MonClub(club=club, affiliation=await mon_adhesion(db, utilisateur))
 
 
 def normaliser_nom(nom: str) -> str:
@@ -194,122 +165,10 @@ async def club_par_etablissement(db: AsyncSession, etablissement_id: UUID) -> Cl
     return await _club_public(db, club)
 
 
-# Passation --------------------------------------------------------------------------------------------------
+# Président --------------------------------------------------------------------------------------------------
 
 
 async def club_preside(db: AsyncSession, utilisateur: Utilisateur) -> Club | None:
-    """Le club dont cet utilisateur est le président, ou None. Un club suspendu garde son président, qui peut
-    passer la main (spec 033)."""
+    """Le club dont cet utilisateur est le président, ou None. Un club suspendu garde son président
+    (spec 033)."""
     return await db.scalar(select(Club).where(Club.president_id == utilisateur.id, Club.etat.in_(CLUB_VIVANT)))
-
-
-async def proposer_passation(
-    db: AsyncSession, utilisateur: Utilisateur, entree: PassationEntree, adresse_ip: str
-) -> PassationApercu:
-    """Le président sortant désigne un successeur parmi les membres du club (spec 020). Si le club a un encadreur
-    rattaché, celui-ci confirme d'abord le successeur (Q19) ; l'admin valide ou refuse ensuite."""
-    club = await club_preside(db, utilisateur)
-    if club is None:
-        raise Refus("Tu n'es pas président d'un club.", 403)
-    if club.version != entree.version:
-        raise Refus(MESSAGE_CONFLIT, 409)
-    cle = pseudonyme.cle(entree.pseudonyme)
-    eleve_succ = await db.scalar(
-        select(Eleve).where(Eleve.pseudonyme_normalise == cle, Eleve.etablissement_id == club.etablissement_id)
-    )
-    if eleve_succ is None:
-        raise Refus("Ce pseudonyme n'existe pas dans ton établissement.")
-    if eleve_succ.utilisateur_id == utilisateur.id:
-        raise Refus("Tu ne peux pas te proposer toi-même.")
-    successeur = await db.get(Utilisateur, eleve_succ.utilisateur_id)
-    if successeur.statut is not StatutCompte.actif:
-        raise Refus("Cet élève n'est pas actif. Choisis un élève dont le compte est actif.", 409)
-    membre = await db.scalar(
-        select(Adhesion.id).where(
-            Adhesion.club_id == club.id,
-            Adhesion.eleve_id == eleve_succ.utilisateur_id,
-            Adhesion.etat == EtatAdhesion.active,
-        )
-    )
-    if membre is None:
-        raise Refus("Cet élève n'est pas membre de ton club : il doit d'abord le rejoindre.", 409)
-    if await db.scalar(
-        select(ClubPassation).where(ClubPassation.club_id == club.id, ClubPassation.etat.in_(PASSATION_EN_ATTENTE))
-    ):
-        raise Refus("Une passation est déjà en attente pour ce club.", 409)
-    # Verrou du club : un rattachement qui se termine en même temps ne laisse pas la passation attendre un
-    # encadreur qui n'existe plus (`rattachements.liberer_passation` prend le même verrou).
-    await db.execute(select(Club.id).where(Club.id == club.id).with_for_update())
-    encadre = await db.scalar(encadreurs_actifs(club.id).limit(1))
-    passation = ClubPassation(
-        club_id=club.id,
-        successeur_id=eleve_succ.utilisateur_id,
-        propose_par=utilisateur.id,
-        etat=EtatPassation.en_attente_encadreur if encadre else EtatPassation.en_attente,
-    )
-    db.add(passation)
-    try:
-        await db.flush()
-    except IntegrityError as erreur:
-        await db.rollback()
-        if getattr(erreur.orig, "sqlstate", None) != VIOLATION_UNICITE:
-            raise
-        raise Refus("Une passation est déjà en attente pour ce club.", 409) from None
-    journaliser(
-        db,
-        "club_passation_proposee",
-        utilisateur,
-        cible_type="club",
-        cible_id=club.id,
-        details={"successeur_pseudonyme": eleve_succ.pseudonyme, "passation_id": str(passation.id)},
-        adresse_ip=adresse_ip,
-    )
-    await db.commit()
-    return await _appercu_passation(db, passation)
-
-
-async def annuler_passation(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> PassationApercu:
-    """Le président sortant annule sa propre proposition avant sa décision."""
-    club = await club_preside(db, utilisateur)
-    if club is None:
-        raise Refus("Tu n'es pas président d'un club.", 403)
-    passation = await db.scalar(
-        select(ClubPassation)
-        .where(
-            ClubPassation.club_id == club.id,
-            ClubPassation.propose_par == utilisateur.id,
-            ClubPassation.etat.in_(PASSATION_EN_ATTENTE),
-        )
-        .with_for_update()
-    )
-    if passation is None:
-        raise Refus("Aucune passation en attente à annuler.", 409)
-    passation.etat = EtatPassation.refusee
-    passation.motif_refus = "Annulée par le président."
-    passation.decide_le = datetime.now(UTC)
-    passation.decide_par = utilisateur.id
-    journaliser(
-        db,
-        "club_passation_annulee",
-        utilisateur,
-        cible_type="club",
-        cible_id=club.id,
-        details={"passation_id": str(passation.id)},
-        adresse_ip=adresse_ip,
-    )
-    await db.commit()
-    return await _appercu_passation(db, passation)
-
-
-async def _appercu_passation(db: AsyncSession, passation: ClubPassation) -> PassationApercu:
-    successeur = await db.scalar(select(Eleve.pseudonyme).where(Eleve.utilisateur_id == passation.successeur_id))
-    return PassationApercu(
-        id=passation.id,
-        etat=passation.etat.value,
-        successeur_pseudonyme=successeur or "",
-        propose_le=passation.propose_le,
-        confirmee_le=passation.confirmee_le,
-        decide_le=passation.decide_le,
-        motif_refus=passation.motif_refus,
-        version=passation.version,
-    )

@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.journal import journaliser
 from app.clubs import activation
-from app.clubs.models import CLUB_EN_SERVICE, PASSATION_EN_ATTENTE, Club, ClubAxe, ClubPassation
+from app.clubs.models import CLUB_EN_SERVICE, Club, ClubAxe
 from app.comptes.models import Role, Utilisateur
 from app.config import settings
 from app.db import SessionLocal, engine
@@ -101,10 +101,6 @@ async def _preparer_club(db: AsyncSession, president: Utilisateur, etablissement
     la présidence a changé pendant les tests."""
     await preparer_figurants(db, "figurant.preprod", etablissement_id, encadreurs=2, eleves=20)
     club = await activation.club_de(db, etablissement_id)
-    if await db.scalar(
-        select(ClubPassation.id).where(ClubPassation.club_id == club.id, ClubPassation.etat.in_(PASSATION_EN_ATTENTE))
-    ):
-        raise PreparationImpossible("Une passation du club de test est en attente : décide-la d'abord.")
     club.nom = NOM_CLUB
     club.nom_normalise = normaliser(NOM_CLUB)
     club.description = club.description or "Club de test de la préproduction."

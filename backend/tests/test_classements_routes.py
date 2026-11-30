@@ -11,11 +11,11 @@ from fastapi.testclient import TestClient
 from app.clubs.models import EtatClub
 from app.comptes.models import Role, Utilisateur
 from app.points.models import Semestre
-from tests.conftest import Navigateur, connecter_admin
+from tests.conftest import Navigateur, connecter_admin, quitter_les_clubs
 from tests.espace_club import connecter
 from tests.test_classements import affilier, etat_club, point, rattacher, renommer, semestre  # noqa: F401
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 
 PUBLIC = "/api/classements"
 MOI = "/api/classements/moi"
@@ -164,7 +164,10 @@ def test_la_presidente_voit_le_classement_de_son_club(client: TestClient, reseau
     assert corps["lignes"][0]["est_moi"] is True
 
 
-def test_un_eleve_hors_du_club_ne_le_voit_pas(client: TestClient, reseau: dict[str, Any]) -> None:
+def test_un_eleve_hors_du_club_ne_le_voit_pas(
+    client: TestClient, reseau: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    en_base(lambda db: quitter_les_clubs(db, reseau["yao"].id))
     reponse = connecter(client, "yao").get(MON_CLUB)
 
     assert reponse.status_code == 404
@@ -202,7 +205,10 @@ def test_un_club_suspendu_na_plus_de_rang(
     assert (corps["rang_dre"], corps["rang_national"]) == (None, None)
 
 
-def test_le_rang_du_club_exige_un_club_et_une_connexion(client: TestClient, reseau: dict[str, Any]) -> None:
+def test_le_rang_du_club_exige_un_club_et_une_connexion(
+    client: TestClient, reseau: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    en_base(lambda db: quitter_les_clubs(db, reseau["yao"].id))
     assert client.get(RANG_CLUB).status_code == 401
     assert connecter(client, "yao").get(RANG_CLUB).status_code == 404
 
@@ -219,13 +225,21 @@ def test_les_rangs_personnels_dun_eleve(client: TestClient, reseau: dict[str, An
     assert corps["historique"]["rang_national"] == 3
 
 
-def test_un_eleve_sans_club_garde_ses_rangs_dre_et_national(client: TestClient, reseau: dict[str, Any]) -> None:
+def test_un_eleve_sans_club_na_aucun_rang(
+    client: TestClient, reseau: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    en_base(lambda db: quitter_les_clubs(db, reseau["yao"].id))
     corps = connecter(client, "yao").get(MOI).json()
 
     assert corps["club"] is None
     assert corps["semestre"]["rang_club"] is None
-    assert corps["semestre"]["rang_dre"] == 1
-    assert corps["semestre"]["rang_national"] == 2
+    assert corps["semestre"] == {
+        "points": 200,
+        "rang_club": None,
+        "rang_dre": None,
+        "rang_national": None,
+        "classe": False,
+    }
 
 
 def test_un_eleve_sans_point_nest_pas_classe(
@@ -314,5 +328,5 @@ def test_les_chiffres_de_laccueil_sont_des_totaux_sans_donnee_personnelle(
 ) -> None:
     corps = client.get("/api/classements/chiffres").json()
 
-    # Trois élèves actifs ; les points des personnes (300 + 100 + 200 + 50), sans la part du club.
-    assert corps == {"eleves": 3, "clubs": 1, "quiz": 0, "points": 650}
+    # Trois élèves actifs dans deux clubs ; les points des personnes (300 + 100 + 200 + 50), sans la part du club.
+    assert corps == {"eleves": 3, "clubs": 2, "quiz": 0, "points": 650}

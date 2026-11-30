@@ -18,6 +18,8 @@ from tests.certification import acquerir, creer_parcours, mettre_a_jour
 from tests.conftest import connecter_admin
 from tests.quiz import DEBUT
 
+pytestmark = pytest.mark.eleves_membres
+
 SUIVI = "/api/admin/certification/suivi"
 LECTURE = {("quiz", "consulter")}
 EXPORT = {("quiz", "consulter"), ("inscrits", "exporter")}
@@ -148,7 +150,7 @@ def test_le_filtre_par_club(
     ama = creer_eleve("ama")
     club = creer_club(ama, nom="Club Santé du Golfe")
     jouer(en_base, ama, parcours[1])
-    jouer(en_base, creer_eleve("kofi", "Kofi"), parcours[1])
+    jouer(en_base, creer_eleve("kofi", "Kofi", dre="maritime"), parcours[1])
 
     page = lire(national, club_id=str(club.id))
     assert [c["id"] for c in page["candidats"]] == [str(ama.id)]

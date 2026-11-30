@@ -19,10 +19,10 @@ from app.eleves.models import Eleve
 from app.points import service
 from app.points.bareme import BIENVENUE_ELEVE, COMMENTAIRE_ELEVE, ETOILE_NIVEAU, QUIZ_CERTIFICATION_ELEVE
 from app.points.models import AnneeAcademique, ClassementAnnuel, MouvementPoints
-from tests.conftest import connecter_admin
+from tests.conftest import connecter_admin, quitter_les_clubs
 from tests.quiz import connecter
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 TABLEAU = "/api/eleves/moi/gamification"
 ANNEES = "/api/admin/points/annees"
 AUJOURD_HUI = service.aujourd_hui()
@@ -54,6 +54,7 @@ def affilier(en_base: Callable[..., Any], eleve: Utilisateur) -> UUID:
         assert profil is not None
         club = await activation.club_de(db, profil.etablissement_id)
         await db.execute(update(Club).where(Club.id == club.id).values(etat=EtatClub.actif))
+        await quitter_les_clubs(db, eleve.id)
         db.add(Adhesion(eleve_id=eleve.id, club_id=club.id, etat=EtatAdhesion.active))
         return club.id
 
@@ -299,7 +300,7 @@ def test_la_cloture_fige_le_classement_regional_une_seule_fois(
     assert classement(en_base) == [("Kofi", 100, 1), ("Ama", 5, 2)]
     clubs = en_base(lambda db: db.execute(select(ClassementAnnuel.pseudonyme, ClassementAnnuel.club))).all()
     nom = en_base(lambda db: db.scalar(select(Club.nom).where(Club.id == club_id)))
-    assert dict(clubs) == {"Kofi": nom, "Ama": None}
+    assert dict(clubs) == {"Kofi": nom, "Ama": nom}
 
 
 def classement(en_base: Callable[..., Any]) -> list[tuple[str, int, int]]:
@@ -447,7 +448,8 @@ def test_le_club_voit_son_total_annuel_par_parcours(
     assert (corps["jeux_quiz"], corps["jeux_etoiles"]) == (0, 250)
 
 
-def test_hors_d_un_club_pas_de_total(client: TestClient, eleve: Utilisateur) -> None:
+def test_hors_d_un_club_pas_de_total(client: TestClient, eleve: Utilisateur, en_base: Callable[..., Any]) -> None:
+    en_base(lambda db: quitter_les_clubs(db, eleve.id))
     assert client.get("/api/points/mon-club").status_code == 404
 
 

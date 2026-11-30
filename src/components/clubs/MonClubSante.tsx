@@ -5,7 +5,6 @@ import {
   Check,
   Crown,
   HeartPulse,
-  Hourglass,
   MapPin,
   UserMinus,
   UserX,
@@ -18,19 +17,19 @@ import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { ReinitialiserMembre } from "@/components/clubs/ReinitialiserMembre";
 import { Button } from "@/components/ui/button";
 import {
-  confirmerPassationEncadreur,
+  attribuerPoste,
   deciderAffiliation,
   ErreurApi,
-  proposerPresident,
-  refuserPassationEncadreur,
+  designerPresident,
+  retirerPoste,
   signalerDesistement,
   type AffiliationDuClub,
   type AffiliationsDuClub,
   type MembreEquipe,
   type MonClubSante,
-  type PassationAConfirmer,
+  type Poste,
 } from "@/lib/api/client";
-import { STATUTS_CLUB } from "@/lib/clubs";
+import { nomPoste, POSTES, STATUTS_CLUB } from "@/lib/clubs";
 import { dateCourte } from "@/lib/dates";
 import { libelleClasse } from "@/lib/classes";
 import { libelleFonction } from "@/lib/fonctions";
@@ -167,10 +166,8 @@ export function EspaceClubSante({
   const [aRefuser, setARefuser] = useState<AffiliationDuClub | null>(null);
   const [aRetirer, setARetirer] = useState<AffiliationDuClub | null>(null);
   const [desistement, setDesistement] = useState<MembreEquipe | null>(null);
-  const [presidentOuvert, setPresidentOuvert] = useState(false);
-  const [choixPresident, setChoixPresident] = useState("");
-  const [passationAConfirmer, setPassationAConfirmer] = useState<PassationAConfirmer | null>(null);
-  const [passationARefuser, setPassationARefuser] = useState<PassationAConfirmer | null>(null);
+  const [aPourvoir, setAPourvoir] = useState<Poste | "president" | null>(null);
+  const [choix, setChoix] = useState("");
   const [erreur, setErreur] = useState<string | null>(null);
   const statut = STATUTS_CLUB[club.statut];
   const enService = club.statut === "actif" || club.statut === "en_regularisation";
@@ -185,6 +182,25 @@ export function EspaceClubSante({
       setErreur(e instanceof ErreurApi ? e.message : "La confirmation n'a pas abouti : réessaie.");
     }
   };
+
+  const choisir = (poste: Poste | "president") => {
+    setErreur(null);
+    setChoix("");
+    setAPourvoir(poste);
+  };
+  const liberer = async (poste: Poste) => {
+    setErreur(null);
+    try {
+      await retirerPoste(poste);
+      await onRafraichir();
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : "Le retrait n'a pas abouti : réessaie.");
+    }
+  };
+  // Un poste va à un élève qui n'en a pas ; la présidence, à tout autre membre.
+  const candidats = affiliations.confirmees.filter(
+    (a) => !a.president && (aPourvoir === "president" || !a.poste),
+  );
 
   return (
     <div className="mt-6 space-y-6">
@@ -221,40 +237,6 @@ export function EspaceClubSante({
         <p role="alert" className="rounded-2xl bg-logo-red/10 px-4 py-3 font-semibold text-ink">
           {erreur}
         </p>
-      )}
-
-      {club.passations_a_confirmer.length > 0 && (
-        <Carte titre={["Président", "à confirmer"]}>
-          <ul className="space-y-3">
-            {club.passations_a_confirmer.map((p) => (
-              <li key={p.id} className="rounded-2xl bg-sun/20 p-4">
-                <p className="flex items-start gap-2 font-semibold text-ink">
-                  <Crown aria-hidden className="mt-0.5 size-5 shrink-0" />
-                  <span>
-                    {p.president_sortant_pseudonyme} propose{" "}
-                    <strong>{p.successeur_pseudonyme}</strong> comme président. Confirme ce choix
-                    avant la validation de l'équipe nationale.
-                  </span>
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <Button
-                    onClick={() => setPassationAConfirmer(p)}
-                    className="rounded-full font-bold"
-                  >
-                    Confirmer
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setPassationARefuser(p)}
-                    className="rounded-full font-bold"
-                  >
-                    Refuser
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Carte>
       )}
 
       <Carte titre={["Élèves", "à confirmer"]}>
@@ -351,37 +333,67 @@ export function EspaceClubSante({
           )}
         </Carte>
 
-        <Carte titre={["Le", "président"]}>
-          {club.president_pseudonyme ? (
+        <Carte titre={["Le", "bureau"]}>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary/5 p-3">
             <p className="flex items-center gap-2 font-bold text-ink">
-              <Crown aria-hidden className="size-5 text-primary" /> {club.president_pseudonyme}
+              <Crown aria-hidden className="size-5 text-primary" />
+              <span>
+                <span className="block text-xs font-semibold text-muted-foreground">Président</span>
+                {club.president_pseudonyme ?? "Pas encore désigné"}
+              </span>
             </p>
-          ) : club.president_propose ? (
-            <p className="flex items-start gap-2 rounded-2xl bg-sun/20 p-3 font-semibold text-ink">
-              <Hourglass aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {club.president_propose} est proposé : l'équipe nationale doit valider.
-            </p>
-          ) : enService ? (
-            <>
-              <p className="font-medium text-ink/80">
-                Le club n'a pas encore de président. Propose un élève confirmé : l'équipe nationale
-                validera ton choix.
-              </p>
+            {(enService || club.president_pseudonyme) && (
               <Button
-                onClick={() => {
-                  setChoixPresident("");
-                  setPresidentOuvert(true);
-                }}
-                className="mt-3 rounded-full font-bold"
+                size="sm"
+                onClick={() => choisir("president")}
+                className="rounded-full font-bold"
               >
-                <Crown className="size-4" /> Proposer un président
+                {club.president_pseudonyme ? "Changer de président" : "Désigner un président"}
               </Button>
-            </>
-          ) : (
-            <p className="font-medium text-muted-foreground">
-              Un président pourra être proposé dès que le club sera actif.
+            )}
+          </div>
+          {!enService && !club.president_pseudonyme && (
+            <p className="mt-2 text-sm font-medium text-muted-foreground">
+              Tu pourras désigner un président dès que le club sera actif.
             </p>
           )}
+          <ul className="mt-3 divide-y">
+            {POSTES.map(({ code, nom }) => {
+              const titulaire = club.bureau.find((p) => p.poste === code);
+              return (
+                <li key={code} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                  <span>
+                    <span className="block text-xs font-semibold text-muted-foreground">{nom}</span>
+                    <span className={titulaire ? "font-bold text-ink" : "font-medium text-ink/60"}>
+                      {titulaire?.pseudonyme ?? "Poste libre"}
+                    </span>
+                  </span>
+                  <span className="flex gap-2">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => choisir(code)}
+                      className="rounded-full font-bold"
+                      aria-label={`${titulaire ? "Changer" : "Attribuer"} : ${nom}`}
+                    >
+                      {titulaire ? "Changer" : "Attribuer"}
+                    </Button>
+                    {titulaire && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void liberer(code)}
+                        className="rounded-full font-bold"
+                        aria-label={`Retirer : ${nom}`}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
         </Carte>
       </div>
 
@@ -399,6 +411,11 @@ export function EspaceClubSante({
                   {a.president && (
                     <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
                       Président
+                    </span>
+                  )}
+                  {a.poste && (
+                    <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-xs font-extrabold text-logo-blue">
+                      {nomPoste(a.poste)}
                     </span>
                   )}
                   <span className="block text-sm font-medium text-muted-foreground">
@@ -470,25 +487,37 @@ export function EspaceClubSante({
         }}
       />
       <DialogueFormulaire
-        ouvert={presidentOuvert}
-        onOuvert={setPresidentOuvert}
-        titre="Proposer un président"
-        description="L'élève choisi gérera l'espace du club avec son compte. L'équipe nationale valide ta proposition."
-        bouton="Proposer"
+        ouvert={aPourvoir !== null}
+        onOuvert={(o) => !o && setAPourvoir(null)}
+        titre={
+          aPourvoir === "president"
+            ? club.president_pseudonyme
+              ? "Changer de président"
+              : "Désigner un président"
+            : aPourvoir
+              ? nomPoste(aPourvoir)
+              : ""
+        }
+        description={
+          aPourvoir !== "president"
+            ? "Un élève a un seul poste. Le bureau n'est visible que dans l'espace du club."
+            : club.president_pseudonyme
+              ? `L'élève choisi gère aussitôt l'espace du club. ${club.president_pseudonyme} redevient simple membre.`
+              : "L'élève choisi gère aussitôt l'espace du club avec son compte."
+        }
+        bouton={aPourvoir === "president" ? "Désigner" : "Attribuer"}
         onEnvoie={async () => {
-          if (!choixPresident) throw new ErreurApi(422, "Choisis un élève confirmé.");
-          await proposerPresident(choixPresident);
+          if (!aPourvoir) return;
+          if (!choix) throw new ErreurApi(422, "Choisis un élève confirmé.");
+          if (aPourvoir === "president") await designerPresident(choix);
+          else await attribuerPoste(aPourvoir, choix);
           await onRafraichir();
         }}
       >
-        <Champ libelle="Élève proposé">
-          <select
-            value={choixPresident}
-            onChange={(e) => setChoixPresident(e.target.value)}
-            className={CHAMP_ADMIN}
-          >
+        <Champ libelle="Élève choisi">
+          <select value={choix} onChange={(e) => setChoix(e.target.value)} className={CHAMP_ADMIN}>
             <option value="">Choisis un élève</option>
-            {affiliations.confirmees.map((a) => (
+            {candidats.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.pseudonyme} ({libelleClasse(a.classe)})
               </option>
@@ -496,44 +525,6 @@ export function EspaceClubSante({
           </select>
         </Champ>
       </DialogueFormulaire>
-      <DialogueFormulaire
-        ouvert={passationAConfirmer !== null}
-        onOuvert={(o) => !o && setPassationAConfirmer(null)}
-        titre="Confirmer ce président ?"
-        description={
-          passationAConfirmer
-            ? `${passationAConfirmer.successeur_pseudonyme} deviendra président du club après la validation de l'équipe nationale.`
-            : ""
-        }
-        bouton="Confirmer"
-        onEnvoie={async () => {
-          if (!passationAConfirmer) return;
-          await confirmerPassationEncadreur(
-            passationAConfirmer.club_id,
-            passationAConfirmer.version,
-          );
-          setPassationAConfirmer(null);
-          await onRafraichir();
-        }}
-      />
-      <DialogueMotif
-        ouvert={passationARefuser !== null}
-        onOuvert={(o) => !o && setPassationARefuser(null)}
-        titre="Refuser cette passation ?"
-        description="Le président du club lira ton motif. La présidence ne change pas."
-        bouton="Refuser"
-        danger
-        onConfirme={async (motif) => {
-          if (!passationARefuser) return;
-          await refuserPassationEncadreur(
-            passationARefuser.club_id,
-            passationARefuser.version,
-            motif,
-          );
-          setPassationARefuser(null);
-          await onRafraichir();
-        }}
-      />
       <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
         <HeartPulse aria-hidden className="size-4 text-primary" />
         Agenda, rapports d'activité et archives arriveront bientôt dans cet espace.

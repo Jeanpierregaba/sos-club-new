@@ -1,26 +1,19 @@
-"""Affiliations des élèves (spec 020) : la demande de l'élève, la décision du président, les retraits.
+"""Affiliations des élèves (spec 020, 033) : leur lecture par l'élève et la liste des membres. Les décisions sont dans
+`affiliations.py` ; aucune ligne de points n'est écrite ici."""
 
-Une demande va de l'élève au président (confirmer ou refuser), puis au collaborateur de la DRE
-(`membres_admin.py`). Le président est membre de droit de son club : il ne peut ni se retirer, ni être retiré,
-tant qu'il préside. Chaque transition est journalisée ; aucune ligne de points n'est écrite ici.
-"""
-
-from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.journal import journaliser
 from app.clubs.models import (
     ADHESION_EN_COURS,
     CLUB_VIVANT,
-    PASSATION_EN_ATTENTE,
     Adhesion,
     Club,
-    ClubPassation,
     EtatAdhesion,
-    EtatPassation,
+    Poste,
+    PosteBureau,
     Rattachement,
 )
 from app.clubs.requetes import encadreurs_actifs
@@ -67,39 +60,17 @@ async def mon_adhesion(db: AsyncSession, utilisateur: Utilisateur) -> AdhesionRe
     return await resume(db, adhesion) if adhesion else None
 
 
-async def annuler_passation_du_successeur(db: AsyncSession, adhesion: Adhesion) -> None:
-    """Un élève qui quitte le club ne peut plus en devenir président : la passation qui le désignait est refusée,
-    et le président sortant pourra en proposer une autre."""
-    passation = await db.scalar(
-        select(ClubPassation)
-        .where(
-            ClubPassation.club_id == adhesion.club_id,
-            ClubPassation.successeur_id == adhesion.eleve_id,
-            ClubPassation.etat.in_(PASSATION_EN_ATTENTE),
-        )
-        .with_for_update()
-    )
-    if passation is None:
-        return
-    passation.etat = EtatPassation.refusee
-    passation.motif_refus = "Le successeur proposé a quitté le club."
-    passation.decide_le = datetime.now(UTC)
-    journaliser(
-        db,
-        "club_passation_annulee",
-        cible_type="club",
-        cible_id=adhesion.club_id,
-        details={"passation_id": str(passation.id), "raison": "successeur_parti"},
-    )
-
-
-# Élève ------------------------------------------------------------------------------------------------------
-
-
-# Président --------------------------------------------------------------------------------------------------
-
-
 # Liste des membres et changement d'établissement -------------------------------------------------------------
+
+
+async def postes_du_club(db: AsyncSession, club_id: UUID) -> dict[UUID, Poste]:
+    """Les postes du bureau en cours, par adhésion (spec 053)."""
+    lignes = await db.execute(
+        select(PosteBureau.adhesion_id, PosteBureau.poste).where(
+            PosteBureau.club_id == club_id, PosteBureau.retire_le.is_(None)
+        )
+    )
+    return {adhesion_id: poste for adhesion_id, poste in lignes}
 
 
 async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
@@ -109,12 +80,14 @@ async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
         .where(Adhesion.club_id == club.id, Adhesion.etat == EtatAdhesion.active)
     )
+    postes = await postes_du_club(db, club.id)
     membres = [
         MembreClub(
             id=adhesion.id,
             pseudonyme=pseudo,
             depuis=adhesion.decide_le or adhesion.demande_le,
             president=adhesion.eleve_id == club.president_id,
+            poste=postes.get(adhesion.id),
             version=adhesion.version,
         )
         for adhesion, pseudo in lignes.all()

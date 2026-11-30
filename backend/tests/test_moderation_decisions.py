@@ -31,7 +31,7 @@ MODERATION = {("tableau_de_bord", "consulter"), ("moderation", "consulter"), ("m
               ("moderation", "depublier")}  # fmt: skip
 TEXTE = "Parce que **les mains** transportent les microbes."
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
 
 
 def connecter(client: Any, identifiant: str) -> None:

@@ -133,6 +133,7 @@ def test_rien_sans_la_banque(en_base: Callable[..., Any]) -> None:
     assert _etat(en_base)["quiz"] == 0
 
 
+@pytest.mark.eleves_membres
 def test_un_eleve_reussit_la_place_1_a_10_sur_10(
     client: TestClient,
     creer_eleve: Callable[..., Utilisateur],

@@ -27,7 +27,7 @@ from tests.certification import (
     places,
     regles,
 )
-from tests.conftest import moteur_test
+from tests.conftest import moteur_test, quitter_les_clubs
 from tests.quiz import (
     QUIZ,
     Horloge,
@@ -41,6 +41,8 @@ from tests.quiz import (
     regler,
     repondre,
 )
+
+pytestmark = pytest.mark.eleves_membres
 
 
 @pytest.fixture
@@ -449,6 +451,7 @@ def test_le_club_recoit_la_moitie_de_toute_la_certification(
         assert profil is not None
         club = await activation.club_de(db, profil.etablissement_id)
         await db.execute(update(Club).where(Club.id == club.id).values(etat=EtatClub.actif))
+        await quitter_les_clubs(db, eleve.id)
         db.add(Adhesion(eleve_id=eleve.id, club_id=club.id, etat=EtatAdhesion.active))
 
     en_base(affilier)

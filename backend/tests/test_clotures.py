@@ -7,12 +7,15 @@ se départagent (le premier à atteindre son total passe devant, puis l'ordre al
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import ANY
 from uuid import UUID
 
 import pytest
 from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.clubs import activation
+from app.clubs.models import Adhesion, EtatAdhesion, EtatClub
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves.models import Classe, Eleve
 from app.points import classements
@@ -21,7 +24,7 @@ from app.points.models import MouvementPoints, Semestre
 from app.points.service import aujourd_hui
 from tests.test_classements import affilier, etablissements_de, point
 
-pytestmark = pytest.mark.usefixtures("annuaire")
+pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres("actif")]
 
 DEBUT = datetime(2026, 3, 1, 8, 0, tzinfo=UTC)
 
@@ -79,7 +82,7 @@ def test_la_photo_reprend_le_classement_national_du_semestre(
     photo = figer(en_base, termine)
 
     assert [(l.rang, l.rang_brut, l.pseudonyme, l.club, l.dre, l.points) for l in photo] == [
-        (1, 1, "Aya", None, "Grand Lomé", 100),
+        (1, 1, "Aya", ANY, "Grand Lomé", 100),
         (2, 2, "Ben", "Club Santé Tokoin", "Maritime", 60),
     ]
     assert photo[0].utilisateur_id == aya.id
@@ -206,6 +209,8 @@ def test_la_photo_sarrete_aux_cinquante_premiers(en_base: Callable[..., Any], te
     etablissement = etablissements_de(en_base, "grand-lome", 1)[0]
 
     async def creer(db: AsyncSession) -> None:
+        club = await activation.club_de(db, etablissement)
+        club.etat = EtatClub.actif
         for numero in range(55):
             compte = Utilisateur(
                 identifiant=f"eleve-{numero:03d}",
@@ -226,6 +231,7 @@ def test_la_photo_sarrete_aux_cinquante_premiers(en_base: Callable[..., Any], te
                     charte_version="test",
                 )
             )
+            db.add(Adhesion(eleve_id=compte.id, club_id=club.id, etat=EtatAdhesion.active))
             db.add(
                 MouvementPoints(
                     utilisateur_id=compte.id,

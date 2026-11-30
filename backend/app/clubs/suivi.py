@@ -24,7 +24,7 @@ from app.clubs.models import (
     Rattachement,
     SignalementDesistement,
 )
-from app.clubs.rattachements import liberer_passation
+from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
     ClubSuivi,
     EleveDuClub,
@@ -210,6 +210,7 @@ async def fiche(db: AsyncSession, acces: Acces, club_id: UUID) -> FicheSuivi:
         declare_note=club.declare_note,
         declare_le=club.declare_le,
         president_pseudonyme=president,
+        sans_encadreur=await db.scalar(encadreurs_actifs(club.id).limit(1)) is None,
         encadreurs=[
             EncadreurSuivi(utilisateur_id=compte.id, prenom=compte.prenom, nom=compte.nom, fonction=e.fonction.value)
             for compte, e in encadreurs.all()
@@ -336,7 +337,6 @@ async def confirmer_desistement(
         adresse_ip=ip,
     )
     await db.flush()
-    await liberer_passation(db, club.id)
     await activation.recalculer(db, club.id, "desistement_confirme", acces.utilisateur.id)
     await _prevenir_signaleur(
         db, signalement, "Désistement confirmé", "L'équipe a confirmé le désistement que tu as signalé."

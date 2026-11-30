@@ -22,8 +22,7 @@ from app.admin.schemas import (
 )
 from app.cartes.administration import carte_admin
 from app.clubs.affiliations import recalculer_clubs_du_membre
-from app.clubs.models import CLUB_VIVANT, Club, EtatClub, EtatRattachement, Rattachement
-from app.clubs.rattachements import liberer_passation
+from app.clubs.models import CLUB_VIVANT, Club, EtatClub
 from app.comptes.inscription import etablissement_rattache
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.service import couper_sessions
@@ -54,6 +53,8 @@ HISTORIQUE = [
     "club_passation",
     "club_passation_refusee",
     "club_passation_annulee",
+    "club_poste_attribue",
+    "club_poste_retire",
     # Ses articles (spec 023) : soumission, retrait et décisions.
     "article_soumis",
     "article_retire",
@@ -240,16 +241,6 @@ async def changer_statut(
     utilisateur.statut = nouveau
     if nouveau is not StatutCompte.actif:
         await couper_sessions(db, utilisateur.id)
-        if utilisateur.role is Role.encadreur:
-            # Un encadreur suspendu ne confirme plus de passation : celles qui l'attendaient passent à l'admin
-            # si le club n'a pas d'autre encadreur actif (spec 020).
-            clubs = await db.scalars(
-                select(Rattachement.club_id).where(
-                    Rattachement.encadreur_id == utilisateur.id, Rattachement.etat == EtatRattachement.actif
-                )
-            )
-            for club_id in clubs.all():
-                await liberer_passation(db, club_id)
     # Spec 033 : un compte suspendu ne compte plus dans les effectifs de son club ; réactivé, il compte à nouveau.
     await recalculer_clubs_du_membre(
         db, utilisateur.id, "compte_suspendu" if nouveau is not StatutCompte.actif else "compte_reactive",
