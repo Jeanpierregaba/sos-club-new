@@ -94,7 +94,7 @@ def eleves_comptes(club_id: UUID | ColumnElement[UUID]):
 
 def encadreurs_comptes(club_id: UUID | ColumnElement[UUID]) -> Select[tuple[UUID]]:
     """Les encadreurs qui comptent : rattachement actif, compte vérifié par l'équipe et actif (même règle que pour
-    confirmer une passation, `requetes.encadreurs_actifs`)."""
+    décider dans le club, `requetes.encadreurs_actifs`)."""
     return encadreurs_actifs(club_id)  # type: ignore[arg-type]
 
 

@@ -68,9 +68,9 @@ export function RangsPersonnels({ classement }: { classement: ClassementPersonne
         </div>
       )}
       <div className="mt-4 flex flex-wrap items-center gap-4">
-        {(classement.semestre.classe || classement.historique.classe) && (
-          <PartagerClassement encadreur={classement.categorie === "encadreurs"} />
-        )}
+        {[classement.semestre, classement.historique].some(
+          (r) => r.classe || r.rang_club !== null,
+        ) && <PartagerClassement encadreur={classement.categorie === "encadreurs"} />}
         <Link
           to="/hall-of-fame"
           className="inline-flex text-sm font-bold text-primary underline-offset-4 hover:underline"
@@ -89,7 +89,8 @@ function Rangs({ titre, rangs, club }: { titre: string; rangs: RangPersonnel; cl
       <p className="mt-1 text-sm font-semibold text-muted-foreground">
         {formaterPoints(rangs.points)} points
       </p>
-      {rangs.classe ? (
+      {/* Dans un club pas encore actif, l'élève a un rang interne sans être au classement officiel (spec 053). */}
+      {rangs.classe || rangs.rang_club !== null ? (
         <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
           <Case titre="Club" valeur={club ? rangOuNonClasse(rangs.rang_club) : "Sans club"} />
           <Case titre="DRE" valeur={rangOuNonClasse(rangs.rang_dre)} />

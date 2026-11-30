@@ -73,6 +73,8 @@ class DefiDuJour(BaseModel):
     options: list[str]
     # Pour un élève qui a déjà répondu aujourd'hui : sa réponse et la correction, rien d'autre à jouer.
     ma_reponse: CorrectionDefi | None = None
+    # Faux pour un élève non membre d'un club ou restreint (spec 053) : le site ne promet pas de points.
+    points_possibles: bool = True
 
 
 class ReponseDefi(BaseModel):

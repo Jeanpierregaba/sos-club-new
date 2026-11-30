@@ -219,6 +219,3 @@ def test_on_ne_signale_ni_soi_meme_ni_un_encadreur_d_ailleurs(
     assert soi.status_code == 422
     assert autre.status_code == 404
     assert en_base(lambda db: db.scalar(select(SignalementDesistement.id))) is None
-
-
-# Président --------------------------------------------------------------------------------------------------

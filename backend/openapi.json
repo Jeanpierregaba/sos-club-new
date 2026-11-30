@@ -13738,6 +13738,27 @@
         }
       }
     },
+    "/api/certification/acquis": {
+      "get": {
+        "tags": [
+          "certification"
+        ],
+        "summary": "Mes Acquis",
+        "operationId": "mes_acquis_api_certification_acquis_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcquisCertification"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/certification/club": {
       "put": {
         "tags": [
@@ -14497,6 +14518,34 @@
   },
   "components": {
     "schemas": {
+      "AcquisCertification": {
+        "properties": {
+          "badges": {
+            "items": {
+              "$ref": "#/components/schemas/BadgeParcours"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "certificat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificatJoueur"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "badges",
+          "certificat"
+        ],
+        "title": "AcquisCertification",
+        "description": "Ce qu'un élève devenu restreint ou non membre garde (spec 053) : lecture seule."
+      },
       "Action": {
         "type": "string",
         "enum": [
@@ -19910,6 +19959,11 @@
                 "type": "null"
               }
             ]
+          },
+          "points_possibles": {
+            "type": "boolean",
+            "title": "Points Possibles",
+            "default": true
           }
         },
         "type": "object",
@@ -31390,6 +31444,11 @@
           "points": {
             "type": "integer",
             "title": "Points"
+          },
+          "sans_club": {
+            "type": "boolean",
+            "title": "Sans Club",
+            "default": false
           },
           "erreurs": {
             "anyOf": [

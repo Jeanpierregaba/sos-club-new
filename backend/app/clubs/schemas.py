@@ -67,9 +67,6 @@ class ClubFiche(BaseModel):
     actualites: list[ResumeArticle] = []
 
 
-# Passation --------------------------------------------------------------------------------------------------
-
-
 class MonClub(BaseModel):
     club: ClubResume | None
     # L'affiliation en cours de l'élève, sinon la dernière terminée (motif lisible).

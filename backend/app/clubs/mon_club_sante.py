@@ -67,6 +67,11 @@ async def club_de_l_encadreur(db: AsyncSession, utilisateur: Utilisateur, *, ver
     club = await db.scalar(requete)
     if club is None:
         raise Refus(INTROUVABLE, 404)
+    # L'attente du verrou a pu laisser passer un désistement confirmé ou une suspension : on relit (spec 053).
+    if verrouiller and not await db.scalar(
+        encadreurs_actifs(club.id).where(Rattachement.encadreur_id == utilisateur.id)
+    ):
+        raise Refus(INTROUVABLE, 404)
     return club
 
 

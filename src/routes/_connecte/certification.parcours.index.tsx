@@ -6,7 +6,13 @@ import { Vies } from "@/components/quiz/Vies";
 import { CarteCertificat } from "@/components/certification/CarteCertificat";
 import { CartePlace } from "@/components/certification/CartePlace";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
-import { chargerMaCertification, ErreurApi, type MaCertification } from "@/lib/api/client";
+import {
+  chargerAcquisCertification,
+  chargerMaCertification,
+  ErreurApi,
+  type AcquisCertification,
+  type MaCertification,
+} from "@/lib/api/client";
 import { prochainBadge, quizRestants } from "@/lib/certification";
 
 export const Route = createFileRoute("/_connecte/certification/parcours/")({
@@ -18,11 +24,20 @@ export const Route = createFileRoute("/_connecte/certification/parcours/")({
   },
   loader: async () => {
     try {
-      return { parcours: await chargerMaCertification(), refus: null };
+      return {
+        parcours: await chargerMaCertification(),
+        refus: null,
+        acquis: null as AcquisCertification | null,
+      };
     } catch (e) {
       // Un encadreur pas encore vérifié, ou un compte suspendu : l'API refuse, la page l'explique.
       if (e instanceof ErreurApi && e.statut === 403)
-        return { parcours: null as MaCertification | null, refus: e.message };
+        return {
+          parcours: null as MaCertification | null,
+          refus: e.message,
+          // Ses badges et son certificat restent à lui, même sans accès au parcours (spec 053).
+          acquis: await chargerAcquisCertification(),
+        };
       throw e;
     }
   },
@@ -37,7 +52,7 @@ export const Route = createFileRoute("/_connecte/certification/parcours/")({
 });
 
 function MaCertificationPage() {
-  const { parcours, refus } = Route.useLoaderData();
+  const { parcours, refus, acquis } = Route.useLoaderData();
   const prochain = parcours ? prochainBadge(parcours.badges, parcours.reussies) : null;
 
   return (
@@ -70,6 +85,16 @@ function MaCertificationPage() {
         </header>
 
         {refus && <p className="rounded-3xl bg-card p-6 font-semibold shadow-card">{refus}</p>}
+
+        {acquis && acquis.badges.length > 0 && (
+          <section
+            aria-label="Tes badges obtenus"
+            className="rounded-3xl bg-card p-5 shadow-card sm:p-8"
+          >
+            <BadgesParcours badges={acquis.badges} />
+          </section>
+        )}
+        {acquis?.certificat && <CarteCertificat certificat={acquis.certificat} />}
 
         {parcours && (
           <>

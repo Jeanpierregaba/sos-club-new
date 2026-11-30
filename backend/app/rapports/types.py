@@ -14,6 +14,7 @@ from app.clubs.models import Club
 from app.clubs.requetes import encadreurs_actifs
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
+from app.eleves import statut
 from app.moderation.models import Contenu, EtatContenu, VersionContenu
 from app.moderation.schemas import DocumentModeration, RapportModeration, RapportVoisin
 from app.moderation.types import TypeContenu, enregistrer
@@ -61,7 +62,8 @@ async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID) -> Non
     if auteur.role is Role.encadreur:
         ligne = await points.crediter(db, ENCADREUR[rapport.modele], auteur.id, cle_auteur, valide_par=valide_par)
         rapport.points_auteur = ligne.montant if ligne else None
-    if cle_club is not None:
+    # Spec 053 : un contenu d'un président restreint ne rapporte rien à son club.
+    if cle_club is not None and (await statut.droits(db, auteur)).gagne:
         ligne = await points.crediter_club(db, CLUB[rapport.modele], rapport.club_id, cle_club, valide_par=valide_par)
         rapport.points_club = ligne.montant if ligne else None
 
@@ -143,7 +145,13 @@ async def _complement_apercu(db: AsyncSession, contenu: Contenu, version_id: UUI
                 select(LigneBareme.montant).where(LigneBareme.code == ENCADREUR[rapport.modele], LigneBareme.actif)
             )
         club = await db.get(Club, rapport.club_id)
-        if cle_club is not None and cle_club not in pris and club is not None and activation.est_en_service(club):
+        if (
+            cle_club is not None
+            and cle_club not in pris
+            and club is not None
+            and activation.est_en_service(club)
+            and (await statut.droits(db, auteur)).gagne
+        ):
             montant_club = await db.scalar(
                 select(LigneBareme.montant).where(LigneBareme.code == CLUB[rapport.modele], LigneBareme.actif)
             )

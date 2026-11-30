@@ -76,7 +76,7 @@ async def designer_president(
     # Les actualités et propositions du club passent au nouveau président (spec 026) : l'ancien perd la main.
     await transferer_contenus(db, club.id, adhesion.eleve_id)
     # Un élève n'a qu'un poste : celui du nouveau président se libère.
-    await liberer_poste(db, adhesion.id, auteur.id)
+    poste_libere = await liberer_poste(db, adhesion.id, auteur.id)
     instant = datetime.now(UTC)
     db.add(
         ClubPassation(
@@ -96,6 +96,7 @@ async def designer_president(
             "apres": str(adhesion.eleve_id),
             "apres_pseudonyme": eleve.pseudonyme,
             "par": par,
+            "poste_libere": poste_libere,
         },
         adresse_ip=adresse_ip,
     )

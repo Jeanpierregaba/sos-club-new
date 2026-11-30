@@ -4,7 +4,7 @@ concurrence. Partie critique (points, ADR-0004), écrite avant le code."""
 
 import asyncio
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +19,7 @@ from app.admin.models import Collaborateur
 from app.clubs.models import EtatClub
 from app.comptes.inscription import Refus
 from app.comptes.models import Utilisateur
+from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, EtatVerification
 from app.moderation import decisions
 from app.moderation.models import Contenu
@@ -125,6 +126,19 @@ def test_le_rapport_de_la_presidente_ne_credite_que_le_club(
 
     assert decider(equipe, rapport["id"], "approuver").status_code == 200
     assert lignes(en_base) == [(None, "club.rapport_activite", 50, 100)]
+
+
+def test_le_rapport_dune_presidente_restreinte_ne_rapporte_rien_au_club(
+    client: TestClient, club: dict[str, Any], equipe: Navigateur, en_base: Callable[..., Any]
+) -> None:
+    """Spec 053 : déposé à temps, approuvé une fois le compte restreint."""
+    rapport = depose(client, "presidente")
+    hier = datetime.now(UTC) - timedelta(days=1)
+    en_base(lambda db: db.execute(update(Eleve).values(fiche_avant_le=hier)))
+
+    assert equipe.get(f"{FILE}/{rapport['id']}").json()["rapport"]["points_club"] is None
+    assert decider(equipe, rapport["id"], "approuver").status_code == 200
+    assert lignes(en_base) == []
 
 
 def test_un_doublon_approuve_ne_credite_rien_et_reste_lie(

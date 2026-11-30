@@ -118,7 +118,8 @@ function Jeu({ surErreur }: { surErreur: (e: unknown) => void }) {
       setEcran({ nom: "partie", partie: await commencerQuelAxe() });
     } catch (e) {
       // Plus de participation (une partie lancée ailleurs, par exemple) : le compteur à jour le dira.
-      if (e instanceof ErreurApi && e.statut === 403) {
+      if (e instanceof ErreurApi && e.raison === "fiche-incomplete") setErreurDemarrage(e.message);
+      else if (e instanceof ErreurApi && e.statut === 403) {
         const suite = await etat.refetch();
         if (suite.isError) surErreur(suite.error);
         setEcran({ nom: "accueil" });
@@ -321,7 +322,8 @@ function Questionnaire({
 
   // Une session expirée ou un profil refusé change l'écran ; une autre erreur se réessaie sur place.
   const echec = (e: unknown, message: string) => {
-    if (e instanceof ErreurApi && (e.statut === 401 || e.statut === 403)) surErreur(e);
+    if (e instanceof ErreurApi && e.raison === "fiche-incomplete") setErreur(e.message);
+    else if (e instanceof ErreurApi && (e.statut === 401 || e.statut === 403)) surErreur(e);
     else if (e instanceof ErreurApi && (e.statut === 404 || e.statut === 409)) onPerimee();
     else setErreur(message);
   };

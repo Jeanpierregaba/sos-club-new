@@ -85,19 +85,16 @@ Champs structurants :
   cas de refus, CHECK), `demande_le`, `decide_le`, `decide_par`, `actif_le`, `version` (verrou
   optimiste). Un seul club actif par établissement (index partiel unique). Voir aussi `club_axe`.
 - `club_axe` (spec 019) : jusqu'à 3 axes privilégiés par club, jointure `club_id` + code de l'axe.
-- `club_passation` (spec 019, Q19 en spec 020) : proposition de transmission de la présidence par le
-  président sortant vers un **membre** du club (`successeur_id`, `propose_par`, `propose_le`, `etat`
-  en_attente_encadreur / en_attente / validee / refusee, `confirmee_par`, `confirmee_le`, `motif_refus`,
-  `decide_le`, `decide_par`, `version`). Si le club a un encadreur rattaché, celui-ci confirme d'abord
-  (`en_attente_encadreur`) ; sans encadreur, la passation va directement à l'admin. Une seule passation en
-  attente par club (index partiel unique sur les deux états d'attente). La décision change le gestionnaire
-  du club, jamais le rôle des comptes.
+- `club_passation` : l'historique des présidences. Depuis la spec 053, un encadreur actif du club désigne le
+  président avec effet immédiat (l'équipe si le club n'en a aucun) et la ligne naît `validee` ; les lignes et
+  états d'attente d'avant restent pour l'historique. Le rôle des comptes ne change jamais.
+- `poste_bureau` (spec 053, ADR-0016) : les postes du bureau, privés. `club_id`, `adhesion_id`, `poste`,
+  `attribue_*`, `retire_*` ; un titulaire par poste et un poste par élève en cours (index uniques partiels).
 - `adhesion` (spec 020) : l'affiliation d'un élève. `eleve_id`, `club_id`, `etat`
-  (en_attente_president, en_attente_validation, active, refusee, retiree), `confirme_*` (le président),
-  `decide_*` (le collaborateur, ou le président pour un refus), `motif_refus` (obligatoire au refus),
-  `retire_*`, `motif_retrait`, `version`. Une seule adhésion en cours par élève, tous clubs confondus
-  (index unique partiel) ; une nouvelle demande crée une nouvelle ligne, l'historique reste. Le président
-  est membre de droit de son club.
+  (en_attente_validation, active, refusee, retiree), `decide_*` (un encadreur du club, ou l'équipe quand le
+  club n'a aucun encadreur actif, spec 053), `motif_refus` (obligatoire au refus), `retire_*`, `motif_retrait`,
+  `version`. Une seule adhésion en cours par élève, tous clubs confondus (index unique partiel) ; une nouvelle
+  demande crée une nouvelle ligne, l'historique reste.
 - `rattachement` (spec 020) : le lien d'un encadreur à un club, mêmes états au masculin (`actif`, `refuse`,
   `retire`). `supplementaire` : l'encadreur avait déjà un club actif ; recalculé sous verrou à la décision,
   seule l'équipe nationale le valide (Q16). Une seule demande en cours par encadreur et par club.
@@ -134,7 +131,8 @@ Champs structurants :
   `correcte`.
 - `eleve` (spec 017) : le profil d'un compte élève, lié un à un à `utilisateur`. `pseudonyme` (seule
   identité publique, Q20) et `pseudonyme_normalise` unique (sans accents, majuscules, espaces ni
-  ponctuation), `classe`, `etablissement_id`, `charte_version`. Le prénom et le nom restent dans
+  ponctuation), `classe`, `etablissement_id`, `charte_version`,
+  `fiche_avant_le` (spec 053 : après cette date, une fiche incomplète restreint le compte). Le prénom et le nom restent dans
   `utilisateur` et ne sortent pas de l'espace admin.
 - `encadreur` (spec 018) : le profil d'un compte encadreur, lié un à un à `utilisateur`. `etablissement_id`,
   `fonction` (et `fonction_precision` pour « autre »), `etat` de la vérification (en_attente, actif, refuse),

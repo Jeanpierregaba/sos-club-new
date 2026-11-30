@@ -9,6 +9,7 @@ from app.bibliotheque.models import EtatRessource, Ressource
 from app.certification import progression, regles
 from app.certification.models import BadgeObtenu, Certificat, EtatCertificat
 from app.certification.schemas import (
+    AcquisCertification,
     BadgeParcours,
     CertificatJoueur,
     EtatPlace,
@@ -149,6 +150,11 @@ async def _badges(db: AsyncSession, joueur_id: UUID) -> list[BadgeParcours]:
             else BadgeParcours(rang=rang, nom=nom, palier=palier, obtenu_le=None)
         )
     return resultat
+
+
+async def acquis(db: AsyncSession, joueur: Utilisateur) -> AcquisCertification:
+    badges = [b for b in await _badges(db, joueur.id) if b.obtenu_le is not None]
+    return AcquisCertification(badges=badges, certificat=await _certificat(db, joueur.id))
 
 
 async def certificat_valide(db: AsyncSession, utilisateur_id: UUID) -> Certificat | None:

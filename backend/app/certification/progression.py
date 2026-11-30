@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.certification import regles
 from app.certification.models import BadgeObtenu, Certificat, EtatCertificat, PlaceReussie
 from app.comptes.models import Role, StatutCompte, Utilisateur
+from app.eleves import statut
 from app.notifications.service import notifier
 from app.points import service as points
 from app.points.bareme import (
@@ -74,6 +75,9 @@ async def enregistrer_reussite(
     """Une partie réussie sur un quiz publié du parcours : la place est acquise (une fois), +50 pour un élève actif
     (spec 034), puis ce qui est dû est délivré. Renvoie le gain de la place."""
     assert quiz.place is not None
+    # Spec 053 : une partie close après coup n'ouvre pas une place à un élève restreint ou sorti de son club.
+    if not (await statut.droits(db, joueur)).gagne:
+        return None
     # L'ordre est vérifié au lancement, et de nouveau ici : un quiz déplacé pendant une partie ne fait pas sauter
     # de place.
     if not await place_ouverte(db, joueur.id, quiz.place):
@@ -122,10 +126,10 @@ async def mettre_a_jour(db: AsyncSession, joueur: Utilisateur) -> None:
     if eleve:
         # Spec 034 : le +50 d'une place acquise quand il n'a pas pu être versé (compte suspendu, action désactivée)
         # se rattrape ici ; la clé du registre le garde unique.
-        for place in await places_reussies(db, joueur.id):
-            await points.crediter(
-                db, QUIZ_CERTIFICATION_ELEVE, joueur.id, f"certification:place:{place}:{joueur.id}:{SAISON}"
-            )
+        cles = {f"certification:place:{place}:{joueur.id}:{SAISON}" for place in await places_reussies(db, joueur.id)}
+        deja = set(await db.scalars(select(MouvementPoints.cle).where(MouvementPoints.cle.in_(cles))))
+        for cle in sorted(cles - deja):
+            await points.crediter(db, QUIZ_CERTIFICATION_ELEVE, joueur.id, cle)
 
     en_cours = await regles.en_cours(db)
     obtenus = set((await db.scalars(select(BadgeObtenu.rang).where(BadgeObtenu.utilisateur_id == joueur.id))).all())

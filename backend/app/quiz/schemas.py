@@ -47,6 +47,8 @@ class ResultatPartie(BaseModel):
     reussie: bool
     # Points gagnés par cette tentative : 0 si le quiz était déjà réussi, pour un encadreur, ou en mode test.
     points: int
+    # Spec 053 : un élève non membre ne gagne pas de points (0 ne veut alors pas dire « déjà gagnés »).
+    sans_club: bool = False
     # Les questions ratées et leurs bonnes réponses (quiz des jeux) ; None pour la certification, qui n'en montre pas.
     erreurs: list[ErreurPartie] | None = None
 

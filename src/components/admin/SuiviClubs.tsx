@@ -314,16 +314,22 @@ function FicheClub({
                     Président : {fiche.president_pseudonyme}
                   </p>
                 )}
-                {decideur && fiche.sans_encadreur && (
-                  <Button
-                    variant="outline"
-                    onClick={() => void ouvrirPresident(fiche.club.id)}
-                    className="mt-2 rounded-full font-bold"
-                  >
-                    <Crown className="size-4" />{" "}
-                    {fiche.president_pseudonyme ? "Changer de président" : "Désigner un président"}
-                  </Button>
-                )}
+                {decideur &&
+                  fiche.sans_encadreur &&
+                  (fiche.president_pseudonyme !== null ||
+                    fiche.club.statut === "actif" ||
+                    fiche.club.statut === "en_regularisation") && (
+                    <Button
+                      variant="outline"
+                      onClick={() => void ouvrirPresident(fiche.club.id)}
+                      className="mt-2 rounded-full font-bold"
+                    >
+                      <Crown className="size-4" />{" "}
+                      {fiche.president_pseudonyme
+                        ? "Changer de président"
+                        : "Désigner un président"}
+                    </Button>
+                  )}
               </div>
               <div>
                 <p className="font-extrabold text-ink">

@@ -127,6 +127,7 @@ async def retirer_affiliation(
     adhesion.retire_par = auteur.id
     adhesion.motif_retrait = motif
     perimetre = perimetre or await activation.dre_du_club(db, club.id)
+    poste_libere = await liberer_poste(db, adhesion.id, auteur.id)
     journaliser(
         db,
         "adhesion_retiree",
@@ -134,10 +135,9 @@ async def retirer_affiliation(
         cible_type="adhesion",
         cible_id=adhesion.id,
         perimetre=perimetre,
-        details={"club_id": str(club.id), "par": par, "motif": motif},
+        details={"club_id": str(club.id), "par": par, "motif": motif, "poste_libere": poste_libere},
         adresse_ip=adresse_ip,
     )
-    await liberer_poste(db, adhesion.id, auteur.id)
     await db.flush()
     await activation.recalculer(db, club.id, "affiliation_retiree", auteur.id)
 
@@ -157,16 +157,16 @@ async def _clore_adhesion(
     adhesion.retire_le = datetime.now(UTC)
     adhesion.retire_par = utilisateur.id
     adhesion.motif_retrait = motif
+    poste_libere = await liberer_poste(db, adhesion.id, utilisateur.id)
     journaliser(
         db,
         "adhesion_retiree",
         utilisateur,
         cible_type="adhesion",
         cible_id=adhesion.id,
-        details={"club_id": str(adhesion.club_id), "par": "changement_etablissement"},
+        details={"club_id": str(adhesion.club_id), "par": "changement_etablissement", "poste_libere": poste_libere},
         adresse_ip=adresse_ip,
     )
-    await liberer_poste(db, adhesion.id, utilisateur.id)
     return adhesion.club_id
 
 

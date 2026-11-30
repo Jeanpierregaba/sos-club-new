@@ -1047,6 +1047,10 @@ export const changerParametresQuiz = (entree: ParametresEntree, parcours: Parcou
 // Les parties du parcours passent par les routes des quiz ; le PDF du certificat n'est servi qu'à son titulaire.
 
 export const chargerMaCertification = () => requeteApi<MaCertification>("/api/certification");
+// Ce que garde un joueur qui n'a plus accès au parcours (spec 053).
+export type AcquisCertification = components["schemas"]["AcquisCertification"];
+export const chargerAcquisCertification = () =>
+  requeteApi<AcquisCertification>("/api/certification/acquis");
 export const URL_CERTIFICAT_PDF = "/api/certification/certificat.pdf";
 // RULES : le club de l'élève n'apparaît à la vérification publique que s'il le souhaite.
 export const choisirClubCertificat = (afficher: boolean) =>

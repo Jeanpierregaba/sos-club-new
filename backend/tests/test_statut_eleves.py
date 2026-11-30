@@ -10,16 +10,20 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.certification import progression
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub
 from app.comptes.models import Role, Utilisateur
 from app.eleves import statut
 from app.eleves.models import Eleve, FicheEleve
 from app.jeux import progression as jeux_progression
-from app.jeux.models import EtoileObtenue
+from app.jeux.models import DefiQuestion, EtoileObtenue
 from app.points import classements
 from app.points import service as points
 from app.points.bareme import BIENVENUE_ELEVE, QUESTION_JOUR_ELEVE
+from app.points.models import Semestre
+from app.quiz.models import TentativeQuiz
 from tests.certification import acquerir, badges, creer_parcours, mettre_a_jour
+from tests.conftest import quitter_les_clubs
 from tests.fiche import fiche
 from tests.quiz import QUIZ, connecter, creer_quiz, gains, jouer, lancer, mauvais_choix
 
@@ -374,6 +378,89 @@ def test_les_autres_comptes_gardent_leurs_regles(
         assert client.get(QUIZ).json()["quiz_restants"] is None
 
 
+@pytest.mark.parametrize("cas", ["restreint", "sans_club", "club_en_constitution"])
+def test_le_gel_et_le_semestre_suivent_la_meme_regle(ama: Utilisateur, en_base: Callable[..., Any], cas: str) -> None:
+    aujourd_hui = points.aujourd_hui()
+
+    async def ouvrir(db: AsyncSession) -> Semestre:
+        ligne = Semestre(libelle="S", debut=aujourd_hui - timedelta(days=9), fin=aujourd_hui + timedelta(days=9))
+        db.add(ligne)
+        return ligne
+
+    semestre = en_base(ouvrir)
+    club = adherer(en_base, ama)
+    crediter(en_base, ama, QUESTION_JOUR_ELEVE, "a")
+
+    def figes() -> list[str]:
+        lignes = en_base(lambda db: classements.classement_a_figer(db, semestre, limite=50))
+        return [ligne.pseudonyme for ligne in lignes]
+
+    assert figes() == ["Ama"]
+    if cas == "restreint":
+        expirer(en_base, ama)
+    elif cas == "sans_club":
+        en_base(lambda db: quitter_les_clubs(db, ama.id))
+    else:
+        etat = EtatClub.en_constitution
+        en_base(lambda db: db.execute(update(Club).where(Club.id == club.id).values(etat=etat)))
+    assert figes() == []
+    carte = en_base(lambda db: _carte(db, ama.id))
+    assert carte.classe is False
+
+
+async def _carte(db: AsyncSession, eleve_id: Any) -> Any:
+    return (await classements.classement_personnel(db, await db.get_one(Utilisateur, eleve_id))).semestre
+
+
+def test_les_acquis_restent_lisibles_sans_acces_au_parcours(
+    client: TestClient, ama: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    quiz = creer_parcours(en_base)
+    adherer(en_base, ama)
+    acquerir(en_base, ama, quiz, range(1, 21))
+    mettre_a_jour(en_base, ama)
+    en_base(lambda db: quitter_les_clubs(db, ama.id))
+
+    assert client.get("/api/certification").status_code == 403
+    acquis = client.get("/api/certification/acquis").json()
+    assert len(acquis["badges"]) == 5 and acquis["certificat"]["numero"]
+    assert client.put("/api/certification/club", json={"afficher": True}).status_code == 200
+    expirer(en_base, ama)
+    assert client.get("/api/certification/acquis").json()["certificat"]["afficher_club"] is True
+
+
+def test_une_place_ne_souvre_pas_sans_droit(ama: Utilisateur, en_base: Callable[..., Any]) -> None:
+    quiz = creer_parcours(en_base, places=[1])
+
+    async def reussir(db: AsyncSession) -> Any:
+        joueur = await db.get_one(Utilisateur, ama.id)
+        tentative = TentativeQuiz(joueur_id=ama.id, quiz_id=quiz[1].id)
+        return await progression.enregistrer_reussite(db, joueur, quiz[1], tentative)
+
+    assert en_base(reussir) is None
+    assert en_base(lambda db: progression.places_reussies(db, ama.id)) == set()
+
+
+def test_le_site_sait_quand_rien_ne_se_gagne(client: TestClient, ama: Utilisateur, en_base: Callable[..., Any]) -> None:
+    en_base(_defi)
+    quiz = creer_quiz(en_base)
+    assert jouer(client, quiz, justes=15)["resultat"]["sans_club"] is True
+    assert client.get("/api/jeux/defi-du-jour").json()["points_possibles"] is False
+    adherer(en_base, ama)
+    resultat = jouer(client, quiz, justes=15)["resultat"]
+    assert resultat["sans_club"] is False and resultat["points"] > 0
+    assert client.get("/api/jeux/defi-du-jour").json()["points_possibles"] is True
+
+
+async def _defi(db: AsyncSession) -> None:
+    db.add(
+        DefiQuestion(
+            ordre=1, categorie="Hygiène", question="Que faire ?", options=["A", "B"], bonne_reponse=1,
+            explication="Parce que.", actif=True,
+        )
+    )  # fmt: skip
+
+
 # Migration ----------------------------------------------------------------------------------------------------
 
 
@@ -394,7 +481,8 @@ def test_la_migration_donne_15_jours_et_clot_les_passations(
             lambda db: db.execute(
                 text(
                     "INSERT INTO club_passation (id, club_id, successeur_id, propose_par, etat) "
-                    "VALUES (uuidv7(), :club, :eleve, :eleve, 'en_attente_encadreur')"
+                    "VALUES (uuidv7(), :club, :eleve, :eleve, 'en_attente_encadreur'), "
+                    "(uuidv7(), :club, :eleve, :eleve, 'validee')"
                 ),
                 {"club": club.id, "eleve": ama.id},
             )
@@ -402,7 +490,10 @@ def test_la_migration_donne_15_jours_et_clot_les_passations(
         en_base(lambda db: db.execute(text("UPDATE utilisateur SET cree_le = now() - interval '90 days'")))
     finally:
         command.upgrade(configuration, "head")
-    etat, motif = en_base(lambda db: db.execute(text("SELECT etat, motif_refus FROM club_passation"))).one()
+    (etat, motif), decidee = en_base(
+        lambda db: db.execute(text("SELECT etat, motif_refus FROM club_passation ORDER BY etat"))
+    ).all()
+    assert tuple(decidee) == ("validee", None)
     assert etat == "refusee" and "encadreurs" in motif
     # Un compte ancien a 15 jours à partir de la migration, pas de son inscription.
     assert not droits(en_base, ama).restreint

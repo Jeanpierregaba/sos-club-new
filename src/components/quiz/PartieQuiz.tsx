@@ -167,7 +167,9 @@ export function PartieQuiz({
           </p>
         )}
         {avecPoints && r.reussie && r.points === 0 && (
-          <p className="text-sm text-muted-foreground">{m.quiz_deja_points()}</p>
+          <p className="text-sm text-muted-foreground">
+            {r.sans_club ? m.quiz_points_sans_club() : m.quiz_deja_points()}
+          </p>
         )}
         {r.erreurs && <Recapitulatif erreurs={r.erreurs} />}
         {/* Spec 048 : les vies du jour, après la partie (None pour un invité). */}

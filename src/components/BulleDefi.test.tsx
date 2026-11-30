@@ -27,6 +27,7 @@ const defi: DefiDuJour = {
   question: "Combien de temps faut-il se laver les mains ?",
   options: ["Cinq secondes", "Au moins 20 secondes, avec du savon", "Une seconde"],
   ma_reponse: null,
+  points_possibles: true,
 };
 
 const correction = (extra: Partial<CorrectionDefi>): CorrectionDefi => ({
@@ -73,6 +74,22 @@ async function ouvrir() {
 beforeEach(() => vi.clearAllMocks());
 
 describe("BulleDefi", () => {
+  it("ne promet pas de points à un élève non membre, et dit pourquoi un compte restreint est refusé", async () => {
+    api.chargerMoi.mockResolvedValue(eleve);
+    api.chargerDefiDuJour.mockResolvedValue({ ...defi, points_possibles: false });
+    api.corrigerDefi.mockRejectedValue(
+      new ErreurApi(403, "Complète ta fiche.", "fiche-incomplete"),
+    );
+    await afficher();
+
+    await ouvrir();
+    expect(screen.queryByText(/\+20 points/)).not.toBeInTheDocument();
+    expect(screen.getByText(/réservés aux membres d'un club/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Au moins 20 secondes/ }));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Valider" })));
+    expect(screen.getByRole("status")).toHaveTextContent("Complète ta fiche.");
+  });
+
   it("crédite un élève et le lui dit", async () => {
     api.chargerMoi.mockResolvedValue(eleve);
     api.chargerDefiDuJour.mockResolvedValue(defi);

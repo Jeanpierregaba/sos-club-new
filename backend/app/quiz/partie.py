@@ -481,12 +481,14 @@ async def _etat(
     resultat = None
     if tentative.etat is EtatTentative.terminee:
         gain = await db.get(MouvementPoints, tentative.mouvement_id) if tentative.mouvement_id else None
+        joueur = await db.get_one(Utilisateur, tentative.joueur_id)
         resultat = ResultatPartie(
             score=tentative.score or 0,
             total=p.nb_questions,
             seuil=p.seuil,
             reussie=bool(tentative.reussie),
             points=gain.montant if gain else 0,
+            sans_club=not (await statut.droits(db, joueur)).membre,
             erreurs=await _erreurs(db, tentative) if quiz.parcours == PARCOURS_JEUX else None,
         )
     else:

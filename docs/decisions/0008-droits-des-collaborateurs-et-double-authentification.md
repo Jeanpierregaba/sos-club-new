@@ -76,3 +76,9 @@ sans double authentification répond 403. Les consultations de la file ne sont p
 seules les décisions le sont (`club_active`, `club_refuse`, `club_passation`, dont la validation ou
 le refus d'une passation, avec avant/après). Le gestionnaire des clubs et DRE reçoit
 (`clubs`, approuver) en plus de (`clubs`, consulter), comme pour les encadreurs.
+
+## Note du 2026-11-30 : décisions rendues aux encadreurs (spec 053, ADR-0016)
+
+L'équipe ne valide plus les passations. Les adhésions, la présidence et le bureau se décident dans le club ; le
+module `clubs` (`approuver`) ne permet d'y décider que lorsque le club n'a aucun encadreur actif, dans le même
+périmètre et avec la même double authentification (409 sinon).

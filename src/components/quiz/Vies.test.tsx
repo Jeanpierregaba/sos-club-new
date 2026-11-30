@@ -13,7 +13,7 @@ const fin = (vies_restantes: number | null): EtatPartie => ({
   titre: "Quiz",
   total: 15,
   question: null,
-  resultat: { score: 3, total: 15, seuil: 12, reussie: false, points: 0 },
+  resultat: { score: 3, total: 15, seuil: 12, reussie: false, points: 0, sans_club: false },
   vies_restantes,
 });
 

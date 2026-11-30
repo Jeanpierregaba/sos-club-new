@@ -34,10 +34,12 @@ async def poste_de(db: AsyncSession, adhesion_id: UUID) -> PosteBureau | None:
     )
 
 
-async def liberer_poste(db: AsyncSession, adhesion_id: UUID, par: UUID | None) -> None:
-    """Un élève qui quitte le club, ou qui en devient président, rend son poste du bureau (spec 053)."""
+async def liberer_poste(db: AsyncSession, adhesion_id: UUID, par: UUID | None) -> str | None:
+    """Un élève qui quitte le club, ou qui en devient président, rend son poste du bureau (spec 053), renvoyé pour le journal."""
     poste = await poste_de(db, adhesion_id)
     if poste is not None:
         poste.retire_le = datetime.now(UTC)
         poste.retire_par = par
         await db.flush()
+        return poste.poste.value
+    return None

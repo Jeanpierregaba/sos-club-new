@@ -20,6 +20,7 @@ from app.certification.models import BadgeObtenu, Certificat, EtatCertificat, Pl
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
+from app.eleves.statut import classable_sql, restreint_sql
 from app.jeux import progression as jeux
 from app.jeux.progression import ProgressionJeux
 from app.moderation.models import Contenu, EtatContenu
@@ -146,7 +147,8 @@ async def creer(db: AsyncSession, acces: Acces, entree: AnneeCreation, ip: str) 
 def _points_annuels(annee: AnneeAcademique):
     """Les points annuels de chaque élève, avec la région de son établissement. Un élève passé ancien élève pendant
     l'année n'est pas classé ; passé ancien après la fin de l'année (fin de cursus), il garde sa place dans le
-    classement de l'année où il a concouru."""
+    classement de l'année où il a concouru. Un autre élève est classé aux conditions du classement officiel (spec 053)
+    : membre d'un club en service, compte non restreint."""
     apres_la_fin = datetime.combine(annee.fin + timedelta(days=1), time.min, tzinfo=UTC)
     return (
         select(
@@ -163,6 +165,7 @@ def _points_annuels(annee: AnneeAcademique):
             MouvementPoints.annee_id == annee.id,
             Utilisateur.role == Role.eleve,
             or_(Utilisateur.ancien_eleve_le.is_(None), Utilisateur.ancien_eleve_le >= apres_la_fin),
+            or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Utilisateur.id)),
         )
         .group_by(MouvementPoints.utilisateur_id, Dre.region)
     )
@@ -272,17 +275,21 @@ async def tableau_gamification(db: AsyncSession, eleve: Utilisateur) -> TableauG
         # L'année du jour n'est jamais clôturée (la clôture vient après la fin) : le rang se calcule en direct ; le
         # rang figé se lit dans les archives.
         if total_annuel > 0 and eleve.ancien_eleve_le is None:
-            sa_region = await _region(db, eleve.id)
             points = _points_annuels(annee).subquery()
+            sa_region = await db.scalar(select(points.c.region).where(points.c.utilisateur_id == eleve.id))
             # Le rang sans fenêtre sur tout le pays : 1 + le nombre d'élèves de la même région qui ont plus de points.
-            devant = await db.scalar(
-                select(func.count())
-                .select_from(points)
-                .where(points.c.region == sa_region, points.c.points > total_annuel)
-            )
-            rang_regional, region = int(devant or 0) + 1, str(sa_region)
+            # Aucun rang pour qui n'est pas au classement.
+            if sa_region is not None:
+                devant = await db.scalar(
+                    select(func.count())
+                    .select_from(points)
+                    .where(points.c.region == sa_region, points.c.points > total_annuel)
+                )
+                rang_regional, region = int(devant or 0) + 1, str(sa_region)
         club_id = await db.scalar(
-            select(Adhesion.club_id).where(Adhesion.eleve_id == eleve.id, Adhesion.etat == EtatAdhesion.active)
+            select(Adhesion.club_id).where(
+                Adhesion.eleve_id == eleve.id, Adhesion.etat == EtatAdhesion.active, ~restreint_sql(Adhesion.eleve_id)
+            )
         )
         if club_id is not None and total_annuel > 0 and eleve.ancien_eleve_le is None:
             membres = (
@@ -296,6 +303,7 @@ async def tableau_gamification(db: AsyncSession, eleve: Utilisateur) -> TableauG
                     Adhesion.club_id == club_id,
                     MouvementPoints.annee_id == annee.id,
                     Utilisateur.ancien_eleve_le.is_(None),
+                    ~restreint_sql(Utilisateur.id),
                 )
                 .group_by(MouvementPoints.utilisateur_id)
                 .subquery()
@@ -366,16 +374,6 @@ async def tableau_gamification(db: AsyncSession, eleve: Utilisateur) -> TableauG
         ),
         archives=archives,
         ancien_eleve=eleve.ancien_eleve_le is not None,
-    )
-
-
-async def _region(db: AsyncSession, eleve_id: UUID) -> str | None:
-    return await db.scalar(
-        select(Dre.region)
-        .join(Iesg, Iesg.dre_code == Dre.code)
-        .join(Etablissement, Etablissement.iesg_id == Iesg.id)
-        .join(Eleve, Eleve.etablissement_id == Etablissement.id)
-        .where(Eleve.utilisateur_id == eleve_id)
     )
 
 

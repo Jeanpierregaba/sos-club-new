@@ -151,8 +151,8 @@ function TableauDeBordPage() {
               <span>
                 <strong className="text-logo-blue">{tableau.clubs_a_valider}</strong>{" "}
                 {tableau.clubs_a_valider === 1
-                  ? "demande de club ou passation attend une décision."
-                  : "demandes de club ou passations attendent une décision."}
+                  ? "adhésion ou désistement attend une décision."
+                  : "adhésions ou désistements attendent une décision."}
               </span>
               <span className="ml-auto inline-flex items-center gap-1 font-bold text-logo-blue">
                 Vérifier <ArrowRight aria-hidden className="size-4" />

@@ -62,6 +62,13 @@ class ChoixClub(BaseModel):
     afficher: bool
 
 
+class AcquisCertification(BaseModel):
+    """Ce qu'un élève devenu restreint ou non membre garde (spec 053) : lecture seule."""
+
+    badges: list[BadgeParcours]
+    certificat: CertificatJoueur | None
+
+
 class MaCertification(BaseModel):
     reussies: int
     places: list[PlaceParcours]

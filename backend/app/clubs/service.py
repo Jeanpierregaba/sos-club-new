@@ -34,9 +34,6 @@ from app.referentiel.normalisation import normaliser
 
 logger = logging.getLogger(__name__)
 
-VIOLATION_UNICITE = "23505"
-MESSAGE_CONFLIT = "Ce club a été modifié entre-temps : recharge la page."
-
 
 class PasUnEleve(Exception):
     pass

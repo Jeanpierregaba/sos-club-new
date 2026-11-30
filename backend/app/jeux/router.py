@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.comptes.dependances import utilisateur_courant, utilisateur_facultatif
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.db import get_session
+from app.eleves import statut
 from app.jeux import defis, parties_quel_axe, quel_axe
 from app.jeux.models import PartieQuelAxe as PartieModele
 from app.jeux.schemas import (
@@ -161,7 +162,12 @@ async def defi_du_jour(db: Base, utilisateur: Facultatif) -> DefiDuJour:
     # Une réponse d'avant un changement de la banque peut viser une autre question : elle ne vaut que pour la sienne.
     ma_reponse = _correction(deja) if deja is not None and deja.defi.id == defi.id else None
     return DefiDuJour(
-        id=defi.id, categorie=defi.categorie, question=defi.question, options=defi.options, ma_reponse=ma_reponse
+        id=defi.id,
+        categorie=defi.categorie,
+        question=defi.question,
+        options=defi.options,
+        ma_reponse=ma_reponse,
+        points_possibles=utilisateur is None or (await statut.droits(db, utilisateur)).gagne,
     )
 
 

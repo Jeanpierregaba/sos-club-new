@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.certification import certificat_pdf, joueur, verification
 from app.certification.models import PlaceReussie
-from app.certification.schemas import CertificatJoueur, ChoixClub, MaCertification, Verification
+from app.certification.schemas import AcquisCertification, CertificatJoueur, ChoixClub, MaCertification, Verification
 from app.comptes.dependances import utilisateur_courant
 from app.comptes.models import Utilisateur
 from app.db import get_session
@@ -29,6 +29,13 @@ async def ma_certification(db: Db, utilisateur: Candidat) -> MaCertification:
     resultat = await joueur.ma_certification(db, utilisateur)
     await db.commit()
     return resultat
+
+
+# Ouverte à tout compte : qui n'a plus accès au parcours lit toujours ses propres badges et son certificat (spec 053).
+@router.get("/acquis")
+async def mes_acquis(db: Db, utilisateur: Connecte, response: Response) -> AcquisCertification:
+    response.headers["Cache-Control"] = "no-store"
+    return await joueur.acquis(db, utilisateur)
 
 
 # RULES : un élève choisit de montrer son club à la vérification publique (caché par défaut).

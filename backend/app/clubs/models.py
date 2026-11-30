@@ -50,15 +50,11 @@ CLUB_EN_SERVICE = (EtatClub.actif, EtatClub.en_regularisation)
 
 
 class EtatPassation(StrEnum):
-    # Q19 (spec 020) : si le club a un encadreur rattaché, celui-ci confirme le successeur avant l'admin.
+    # Depuis la spec 053, une désignation est « validee » d'emblée ; les états d'attente restent pour l'historique.
     en_attente_encadreur = "en_attente_encadreur"
     en_attente = "en_attente"
     validee = "validee"
     refusee = "refusee"
-
-
-# Une passation en attente : de la confirmation de l'encadreur rattaché (Q19), puis de la décision de l'admin.
-PASSATION_EN_ATTENTE = (EtatPassation.en_attente_encadreur, EtatPassation.en_attente)
 
 
 class Club(Suivi, Base):
@@ -201,7 +197,7 @@ class ClubPassation(Suivi, Base):
     club_id: Mapped[UUID] = mapped_column(ForeignKey("club.id", ondelete="CASCADE"), index=True)
     # L'élève proposé, du même établissement.
     successeur_id: Mapped[UUID] = mapped_column(ForeignKey("utilisateur.id", ondelete="RESTRICT"))
-    # Le président sortant qui propose.
+    # Avant la spec 053 : le président sortant ; depuis, l'encadreur ou le membre de l'équipe qui désigne.
     propose_par: Mapped[UUID] = mapped_column(ForeignKey("utilisateur.id", ondelete="RESTRICT"))
     propose_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     etat: Mapped[EtatPassation] = mapped_column(
@@ -209,7 +205,7 @@ class ClubPassation(Suivi, Base):
         default=EtatPassation.en_attente,
         server_default=EtatPassation.en_attente.value,
     )
-    # L'encadreur rattaché qui a confirmé le successeur (Q19) ; nul quand le club n'a pas d'encadreur rattaché.
+    # Avant la spec 053 : l'encadreur rattaché qui a confirmé le successeur (Q19) ; nul quand le club n'a pas d'encadreur rattaché.
     confirmee_par: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="SET NULL"))
     confirmee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     motif_refus: Mapped[str | None] = mapped_column(String(500))

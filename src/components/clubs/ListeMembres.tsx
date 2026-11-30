@@ -7,7 +7,8 @@ import { dateCourte } from "@/lib/dates";
 import { libelleFonction } from "@/lib/fonctions";
 
 // La liste du club (spec 020) : les membres par pseudonyme, jamais par leur nom (docs/RULES.md), puis les
-// encadreurs rattachés. Le président seul reçoit les boutons « Retirer ».
+// encadreurs rattachés. Les boutons « Retirer » n'apparaissent que
+// si la page les demande.
 export function ListeMembres({
   liste,
   onRetirerMembre,

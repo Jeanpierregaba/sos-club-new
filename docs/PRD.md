@@ -83,8 +83,8 @@ groupe deviendra une ou plusieurs specs dans `docs/specs/`.
       individuelles sans club.
 - [ ] Un encadreur crée son compte ; il n'accède aux données de ses élèves qu'après validation de son
       compte et de son rattachement.
-- [ ] Un élève demande la création de l'espace de son club ; l'admin le valide ou le refuse ; un seul
-      président actif par club, et la passation conserve tout l'historique.
+- [ ] Le club d'un établissement se crée de lui-même (spec 033) ; un encadreur du club désigne le président et
+      le bureau (spec 053) ; un seul président par club, et sa désignation conserve tout l'historique.
 - [ ] Un élève demande à rejoindre un club ; seule une affiliation validée rapporte des points au club.
 - [ ] Un encadreur peut être rattaché à plusieurs clubs ; ses vues sont filtrées club par club.
 

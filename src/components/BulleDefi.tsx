@@ -12,6 +12,7 @@ import { m } from "@/paraglide/messages.js";
 import {
   chargerDefiDuJour,
   corrigerDefi,
+  ErreurApi,
   type CorrectionDefi,
   type DefiDuJour,
 } from "@/lib/api/client";
@@ -77,8 +78,13 @@ function Bulle({ defi, joueur, cle }: { defi: DefiDuJour; joueur: Joueur; cle: u
       // Rouverte plus tard, la bulle montre la réponse comptée.
       if (joueur === "eleve")
         clientRequetes.setQueryData<DefiDuJour>(cle, (d) => d && { ...d, ma_reponse: reponse });
-    } catch {
-      setErreur(m.commun_indisponible());
+    } catch (e) {
+      // Un compte restreint (spec 053) lit pourquoi l'API refuse.
+      setErreur(
+        e instanceof ErreurApi && e.raison === "fiche-incomplete"
+          ? e.message
+          : m.commun_indisponible(),
+      );
     } finally {
       setEnvoi(false);
     }
@@ -202,7 +208,7 @@ function Bulle({ defi, joueur, cle }: { defi: DefiDuJour; joueur: Joueur; cle: u
               </button>
             ))}
           </div>
-          {!valide && <Gains joueur={joueur} />}
+          {!valide && <Gains joueur={joueur} points_possibles={defi.points_possibles} />}
           <div className="mt-4 flex items-center justify-between gap-3">
             <p role="status" className="text-sm font-bold">
               {correction ? (
@@ -282,7 +288,11 @@ function Bulle({ defi, joueur, cle }: { defi: DefiDuJour; joueur: Joueur; cle: u
 }
 
 // Ce que rapporte une bonne réponse, selon qui joue.
-function Gains({ joueur }: { joueur: Joueur }) {
+function Gains({ joueur, points_possibles }: { joueur: Joueur; points_possibles: boolean }) {
+  if (joueur === "eleve" && !points_possibles)
+    return (
+      <p className="mt-3 text-xs font-semibold text-muted-foreground">{m.defi_gains_membres()}</p>
+    );
   if (joueur === "eleve")
     return (
       <p className="mt-3 text-xs font-semibold text-muted-foreground">

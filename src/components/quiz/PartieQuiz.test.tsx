@@ -27,7 +27,7 @@ const fin = (score: number, points: number): EtatPartie => ({
   titre: "Quiz",
   total: 15,
   question: null,
-  resultat: { score, total: 15, seuil: 12, reussie: score >= 12, points },
+  resultat: { score, total: 15, seuil: 12, reussie: score >= 12, points, sans_club: false },
 });
 
 function appels() {
@@ -38,6 +38,17 @@ function appels() {
 }
 
 describe("PartieQuiz", () => {
+  it("dit à un élève sans club pourquoi il n'a pas de points (spec 053)", () => {
+    const depart = fin(13, 0);
+    const resultat = { ...depart.resultat!, sans_club: true };
+    const { rerender } = render(
+      <PartieQuiz depart={{ ...depart, resultat }} appels={appels()} avecPoints />,
+    );
+    expect(screen.getByText(/réservés aux membres des clubs/)).toBeInTheDocument();
+    rerender(<PartieQuiz key="membre" depart={depart} appels={appels()} avecPoints />);
+    expect(screen.getByText(/Tu as déjà gagné les points/)).toBeInTheDocument();
+  });
+
   it("envoie l'index du choix affiché et passe à la question suivante", async () => {
     const a = appels();
     a.repondre.mockResolvedValue(question(2));

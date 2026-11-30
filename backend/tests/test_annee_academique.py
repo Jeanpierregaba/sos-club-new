@@ -16,7 +16,7 @@ from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub
 from app.comptes.models import Utilisateur
 from app.eleves.models import Eleve
-from app.points import service
+from app.points import annees, service
 from app.points.bareme import BIENVENUE_ELEVE, COMMENTAIRE_ELEVE, ETOILE_NIVEAU, QUIZ_CERTIFICATION_ELEVE
 from app.points.models import AnneeAcademique, ClassementAnnuel, MouvementPoints
 from tests.conftest import connecter_admin, quitter_les_clubs
@@ -301,6 +301,50 @@ def test_la_cloture_fige_le_classement_regional_une_seule_fois(
     clubs = en_base(lambda db: db.execute(select(ClassementAnnuel.pseudonyme, ClassementAnnuel.club))).all()
     nom = en_base(lambda db: db.scalar(select(Club.nom).where(Club.id == club_id)))
     assert dict(clubs) == {"Kofi": nom, "Ama": nom}
+
+
+@pytest.mark.parametrize("cas", ["restreint", "sans_club", "club_en_constitution"])
+def test_lannee_ne_classe_que_les_membres_a_jour_dun_club_en_service(
+    client: TestClient,
+    gestionnaire: TestClient,
+    en_base: Callable[..., Any],
+    creer_eleve: Callable[..., Utilisateur],
+    en_cours: AnneeAcademique,
+    passee: AnneeAcademique,
+    cas: str,
+) -> None:
+    """Spec 053 : ni figé à la clôture, ni compté dans le rang des autres."""
+    edem = creer_eleve("edem", affiche="Edem")
+    # Ama est dans le même club, sauf dans le cas d'un club pas encore actif.
+    ama = creer_eleve("ama", affiche="Ama", dre="maritime" if cas == "club_en_constitution" else "grand-lome")
+    for annee_id in (en_cours.id, passee.id):
+        ancien_gain(en_base, ama.id, annee_id, 900, f"ama:{annee_id}")
+        ancien_gain(en_base, edem.id, annee_id, 800, f"edem:{annee_id}")
+
+    async def exclure(db: AsyncSession) -> None:
+        if cas == "restreint":
+            hier = service.maintenant() - timedelta(days=1)
+            await db.execute(update(Eleve).where(Eleve.utilisateur_id == ama.id).values(fiche_avant_le=hier))
+        elif cas == "sans_club":
+            await quitter_les_clubs(db, ama.id)
+        else:
+            du_club = select(Adhesion.club_id).where(Adhesion.eleve_id == ama.id).scalar_subquery()
+            await db.execute(update(Club).where(Club.id == du_club).values(etat=EtatClub.en_constitution))
+
+    en_base(exclure)
+
+    def tableau(eleve: Utilisateur) -> tuple[int | None, int | None]:
+        async def lire(db: AsyncSession) -> tuple[int | None, int | None]:
+            resultat = await annees.tableau_gamification(db, await db.get_one(Utilisateur, eleve.id))
+            return resultat.rang_regional, resultat.place_club
+
+        return en_base(lire)
+
+    assert tableau(edem) == (1, 1)
+    assert tableau(ama) == (None, 1 if cas == "club_en_constitution" else None)
+    reponse = gestionnaire.post(f"{ANNEES}/{passee.id}/cloture")
+    assert reponse.status_code == 200, reponse.text
+    assert classement(en_base) == [("Edem", 800, 1)]
 
 
 def classement(en_base: Callable[..., Any]) -> list[tuple[str, int, int]]:

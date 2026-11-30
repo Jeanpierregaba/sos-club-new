@@ -1,7 +1,7 @@
 """Espace du président (spec 026) : la vue « Mon club », les propositions de fiche et les actualités du club.
 
 Les contenus du club passent par le moteur de modération (ADR-0009). Leur auteur est le président en place :
-une passation validée le transfère au successeur (`transferer_contenus`), dans la même transaction. Toute gestion
+la désignation d'un nouveau président le transfère au successeur (`transferer_contenus`), dans la même transaction. Toute gestion
 exige d'être le président d'un club actif (`president_en_place`), en plus d'être l'auteur du contenu.
 """
 
@@ -110,9 +110,9 @@ enregistrer(
 
 
 async def club_gere(db: AsyncSession, utilisateur: Utilisateur) -> Club | None:
-    """Le club en service (actif ou en régularisation, spec 033) présidé par cet utilisateur, sous verrou partagé : une passation (qui verrouille le club pour
+    """Le club en service (actif ou en régularisation, spec 033) présidé par cet utilisateur, sous verrou partagé : une désignation (qui verrouille le club pour
     le modifier) attend la fin de l'opération en cours, et celle-ci ne voit jamais un président déjà remplacé.
-    Aucun contenu créé pendant une passation ne reste ainsi à l'ancien président."""
+    Aucun contenu créé pendant une désignation ne reste ainsi à l'ancien président."""
     return await db.scalar(
         select(Club).where(Club.president_id == utilisateur.id, activation.en_service()).with_for_update(read=True)
     )

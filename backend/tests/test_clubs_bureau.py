@@ -136,6 +136,10 @@ def test_seul_un_encadreur_du_club_decide(
         assert president(s, s["a_ama"], nav).status_code == code
         assert poste(s, "tresorier", s["a_ama"], nav).status_code == code
     assert s["nav_president"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 403
+    # L'encadreur d'un autre club ne touche que le bureau du sien : le poste d'ici reste attribué.
+    assert poste(s, "tresorier", s["a_ama"]).status_code == 200
+    assert s["nav_ailleurs"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 409
+    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["tresorier"]
     assert president_id(en_base, s) == s["president"].id
 
 
@@ -250,6 +254,58 @@ def test_deux_attributions_simultanees(client: Any, s: dict[str, Any], en_base: 
     reussites = asyncio.run(ensemble((Poste.tresorier, s["a_ama"]), (Poste.secretaire, s["a_ama"])))
     assert sorted(reussites) == [False, True]
     assert len(en_cours()) == 1
+
+
+def test_un_membre_retire_ne_se_designe_plus(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    from app.clubs.models import Adhesion
+
+    en_base(lambda db: db.execute(update(Adhesion).where(Adhesion.id == s["a_ama"]).values(etat="retiree")))
+    assert president(s, s["a_ama"]).status_code == 409
+    assert poste(s, "tresorier", s["a_ama"]).status_code == 409
+
+
+def test_un_encadreur_parti_pendant_lattente_du_verrou_ne_decide_plus(
+    s: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    """Le désistement confirmé tient le club ; la désignation, arrivée avant sa fin, ne doit pas passer après."""
+    import asyncio
+
+    from app.clubs import mon_club_sante
+    from app.comptes.inscription import Refus
+    from tests.conftest import AsyncSession, moteur_test
+
+    async def scenario() -> int:
+        async with AsyncSession(moteur_test) as equipe, AsyncSession(moteur_test, expire_on_commit=False) as db:
+            await equipe.execute(select(Club).where(Club.id == s["club"].id).with_for_update())
+            auteur = await db.get_one(Utilisateur, s["encadreur"].id)
+            tache = asyncio.create_task(mon_club_sante.club_de_l_encadreur(db, auteur, verrouiller=True))
+            await asyncio.sleep(0.5)
+            assert not tache.done()
+            await equipe.execute(update(Rattachement).values(etat="retire"))
+            await equipe.commit()
+            try:
+                await tache
+            except Refus as refus:
+                return refus.statut
+            return 200
+
+    assert asyncio.run(scenario()) == 404
+
+
+def test_une_fusion_libere_les_postes(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    from app.clubs import activation, affiliations
+
+    poste(s, "tresorier", s["a_ama"])
+    lieu = etablissement_de(en_base, "kara")
+
+    async def verser(db: Any) -> None:
+        cible = await activation.club_de(db, lieu)
+        source = await db.get_one(Club, s["club"].id)
+        par = await db.get_one(Utilisateur, s["encadreur"].id)
+        await affiliations._verser(db, source, cible, par, None, None)
+
+    en_base(verser)
+    assert en_base(lambda db: db.scalar(select(PosteBureau.retire_le))) is not None
 
 
 def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
