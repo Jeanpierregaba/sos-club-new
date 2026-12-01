@@ -83,7 +83,12 @@ export function DialogueMotif({
           />
         </label>
         <DialogFooter className="gap-2">
-          <Button variant="outline" className="rounded-full" onClick={() => onOuvert(false)}>
+          <Button
+            variant="outline"
+            className="rounded-full"
+            disabled={enCours}
+            onClick={() => onOuvert(false)}
+          >
             Annuler
           </Button>
           <Button

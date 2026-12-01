@@ -80,3 +80,22 @@ def lien_mot_de_passe(prenom: str, lien: str, minutes: int) -> Courriel:
             "Si tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.",
         ],
     )
+
+
+def lien_mot_de_passe_collaborateur(prenom: str, lien: str, minutes: int) -> Courriel:
+    return rendre(
+        "Choisis un nouveau mot de passe",
+        surtitre="Espace administrateur",
+        titre=("Un nouveau", "mot de passe"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            "Un super-administrateur t'envoie ce lien pour l'espace admin des Clubs Santé SOS Docteur TV.",
+            "Ouvre-le pour choisir un nouveau mot de passe, que tu es seul à connaître.",
+        ],
+        bouton=Bouton("Choisir mon mot de passe", lien),
+        apres=[
+            f"Ce lien ne sert qu'une fois et expire dans {minutes} minutes. D'ici là, ton mot de passe ne change pas.",
+            "Si ta double authentification est active, son code te sera toujours demandé à la connexion.",
+            "Si tu n'as rien demandé, ignore ce message et préviens un super-administrateur.",
+        ],
+    )

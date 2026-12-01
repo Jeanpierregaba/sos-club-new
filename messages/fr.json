@@ -1674,6 +1674,7 @@
   "mdp_nouveau_intro": "Choisis un mot de passe que tu es seul à connaître.",
   "mdp_change": "Ton mot de passe est changé. Tes autres connexions ont été fermées.",
   "mdp_lien_invalide": "Ce lien a expiré ou a déjà servi. Un lien n'est valable que 30 minutes, une seule fois.",
+  "mdp_lien_invalide_equipe": "Tu fais partie de l'équipe ? Demande un nouveau lien à un super-administrateur.",
   "mdp_demander_lien": "Demander un nouveau lien",
   "mdp_nouveau_label": "Nouveau mot de passe",
   "mdp_repete": "Répète-le",

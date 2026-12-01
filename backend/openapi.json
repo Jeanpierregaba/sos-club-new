@@ -1362,6 +1362,59 @@
         }
       }
     },
+    "/api/admin/collaborateurs/{collaborateur_id}/lien-mot-de-passe": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Envoyer Lien Mot De Passe",
+        "operationId": "envoyer_lien_mot_de_passe_api_admin_collaborateurs__collaborateur_id__lien_mot_de_passe_post",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborateurDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/collaborateurs/{collaborateur_id}/revue": {
       "post": {
         "tags": [

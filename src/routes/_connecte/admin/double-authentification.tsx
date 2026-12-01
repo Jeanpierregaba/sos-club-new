@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ChampCode } from "@/components/admin/ChampCode";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { MotDePasseAdmin } from "@/components/admin/MotDePasseAdmin";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -74,9 +75,9 @@ function DoubleAuthentification() {
 
   return (
     <div className="space-y-8">
-      <EnTeteAdmin sur="Sécurité du compte" bleu="Double" vert="authentification">
-        Un code à 6 chiffres, donné par une application sur ton téléphone, protège ton compte même
-        si ton mot de passe est découvert.
+      <EnTeteAdmin sur="Mon compte" bleu="Sécurité" vert="du compte">
+        Double authentification : un code à 6 chiffres, donné par une application sur ton téléphone,
+        protège ton compte même si ton mot de passe est découvert.
       </EnTeteAdmin>
 
       {admin.double_auth_requise && (
@@ -181,6 +182,9 @@ function DoubleAuthentification() {
           </Button>
         </section>
       )}
+
+      {/* La double authentification d'abord, quand elle est exigée : le reste attend qu'elle soit active. */}
+      {!admin.double_auth_requise && !enrolement && <MotDePasseAdmin />}
     </div>
   );
 }

@@ -298,7 +298,7 @@ function Menu_({
             onClick={onNavigue}
             className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-white/80 hover:bg-white/10 hover:text-white"
           >
-            <ShieldCheck className="size-4" /> Double authentification
+            <ShieldCheck className="size-4" /> Sécurité du compte
           </Link>
           <a
             href="/"

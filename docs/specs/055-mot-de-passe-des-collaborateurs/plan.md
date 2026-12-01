@@ -40,6 +40,15 @@ réponse publique inchangée ; double authentification conservée. À reporter d
 En TDD (partie critique, `docs/TESTING.md`) : chaque critère, les refus, la concurrence de deux envois, et la
 non-régression de la demande publique.
 
+## Verrous (relecture du 2026-11-30)
+
+- L'e-mail part **avant** l'écriture du lien, sans verrou ni transaction : un envoi lent ne bloque rien, et la demande
+  publique ne trahit pas le compte par son temps de réponse. Le compte est relu sous verrou après l'envoi :
+  suspendu entre-temps, il n'a pas de lien et l'auteur en est prévenu (409).
+- Un mot de passe se vérifie sans verrou (Argon2 est long), puis le compte est verrouillé et relu avant d'ouvrir une
+  session ou une étape, de rehacher ou de changer le mot de passe : sinon l'ancien mot de passe pourrait l'emporter.
+- Ordre : le compte, puis ses étapes, ses sessions et ses liens. La purge des vieux liens a sa propre transaction.
+
 ## Risques
 
 Élargir l'éligibilité par erreur à la demande publique : d'où deux fonctions séparées et un test dédié.

@@ -8,7 +8,7 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 
 ## En cours
 
-- [ ] [055 — Mot de passe des collaborateurs](docs/specs/055-mot-de-passe-des-collaborateurs/spec.md) : spec, plan et tâches écrits le 2026-11-30, en attente de validation ; rien n'est implémenté ([tâches](docs/specs/055-mot-de-passe-des-collaborateurs/tasks.md))
+- [ ] [055 — Mot de passe des collaborateurs](docs/specs/055-mot-de-passe-des-collaborateurs/spec.md) : implémentée, relue et vérifiée au navigateur le 2026-11-30 ; reste le déploiement ([tâches](docs/specs/055-mot-de-passe-des-collaborateurs/tasks.md))
 - [ ] [054 — Annonce « Le site officiel est en ligne » (preprod)](docs/specs/054-annonce-site-officiel/spec.md) : implémentée, relue et vérifiée au navigateur en local le 2026-11-30 ; reste à l'activer sur la preprod ([tâches](docs/specs/054-annonce-site-officiel/tasks.md))
 - [ ] [053 — Statut des élèves, rôle des encadreurs et bureau du club](docs/specs/053-statut-eleves-et-encadreurs/spec.md) : implémentée et relue le 2026-11-30, critères d'acceptation vérifiés par les tests ; reste la vérification au navigateur des écrans connectés, et la migration `5e3a9c71d204` à déployer ([tâches](docs/specs/053-statut-eleves-et-encadreurs/tasks.md))
 - [ ] [052 — Site en anglais et en allemand](docs/specs/052-traduction-anglais-allemand/spec.md) : implémentée et relue le 2026-11-24 ; reste la relecture des traductions par l'équipe avant la fusion dans `main`, et plus tard : traduire le test « Quel axe » de l'accueil (élève connecté) et la description d'une 404 sous `/en` ou `/de` ([tâches](docs/specs/052-traduction-anglais-allemand/tasks.md))

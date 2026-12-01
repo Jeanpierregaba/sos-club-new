@@ -399,6 +399,8 @@ export const reinitialiserDoubleAuth = (id: string, motif: string) =>
   envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/double-auth/reinitialiser`, {
     motif,
   });
+export const envoyerLienMotDePasse = (id: string, motif: string) =>
+  envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/lien-mot-de-passe`, { motif });
 export const annulerInvitation = (id: string, motif: string) =>
   envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/invitation/annuler`, { motif });
 export const marquerRevu = (id: string) =>

@@ -81,6 +81,9 @@ export function NouveauMotDePasse({
           >
             {m.mdp_demander_lien()}
           </Link>
+          <p className="text-sm font-medium text-muted-foreground">
+            {m.mdp_lien_invalide_equipe()}
+          </p>
         </div>
       ) : (
         <form onSubmit={envoyer} className="space-y-4">

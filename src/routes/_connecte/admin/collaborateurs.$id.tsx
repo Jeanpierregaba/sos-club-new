@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { BadgeStatut } from "@/components/admin/BadgeStatut";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
+import { LienMotDePasse } from "@/components/admin/LienMotDePasse";
 import { MatriceDroits } from "@/components/admin/MatriceDroits";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -85,9 +86,15 @@ function FicheCollaborateur() {
   const [perimetre, setPerimetre] = useState(c.perimetre_dre ?? "");
   const [fin, setFin] = useState(c.fin_acces?.slice(0, 10) ?? "");
   const [motif, setMotif] = useState("");
-  const [dialogue, setDialogue] = useState<Action | null>(null);
+  const [dialogue, ouvrirDialogue] = useState<Action | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
   const [enCours, setEnCours] = useState(false);
+
+  // Le message d'une action passée ne reste pas affiché pendant ou après la suivante.
+  const setDialogue = (action: Action | null) => {
+    setMessage(null);
+    ouvrirDialogue(action);
+  };
 
   const agir = async (fonction: () => Promise<unknown>, succes: string) => {
     setMessage(null);
@@ -217,6 +224,11 @@ function FicheCollaborateur() {
                   <Play className="size-4" /> Réactiver
                 </Button>
               )}
+              <LienMotDePasse
+                collaborateur={c}
+                onOuvre={() => setMessage(null)}
+                onEnvoye={(texte) => setMessage({ ok: true, texte })}
+              />
               {c.double_auth_active && c.statut !== "revoque" && (
                 <Button
                   variant="outline"

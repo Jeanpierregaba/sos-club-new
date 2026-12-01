@@ -362,6 +362,21 @@ async def reinitialiser_double_auth(
     return await collaborateurs.detail(db, collaborateur)
 
 
+@router.post("/collaborateurs/{collaborateur_id}/lien-mot-de-passe")
+async def envoyer_lien_mot_de_passe(
+    collaborateur_id: UUID, entree: MotifEntree, acces: SuperAdmin, db: Base, request: Request
+) -> CollaborateurDetail:
+    try:
+        collaborateur = await collaborateurs.envoyer_lien_mot_de_passe(
+            db, acces, collaborateur_id, entree.motif, adresse_ip(request)
+        )
+    except collaborateurs.Introuvable:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Collaborateur introuvable.") from None
+    except collaborateurs.Refus as erreur:
+        raise _refus(erreur) from None
+    return await collaborateurs.detail(db, collaborateur)
+
+
 @router.post("/collaborateurs/{collaborateur_id}/revue")
 async def marquer_revu(collaborateur_id: UUID, acces: SuperAdmin, db: Base, request: Request) -> CollaborateurDetail:
     try:

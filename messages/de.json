@@ -1674,6 +1674,7 @@
   "mdp_nouveau_intro": "Wähle ein Passwort, das nur du kennst.",
   "mdp_change": "Dein Passwort wurde geändert. Deine anderen Sitzungen wurden beendet.",
   "mdp_lien_invalide": "Dieser Link ist abgelaufen oder wurde schon benutzt. Ein Link gilt nur 30 Minuten und nur einmal.",
+  "mdp_lien_invalide_equipe": "Gehörst du zum Team? Bitte einen Super-Administrator um einen neuen Link.",
   "mdp_demander_lien": "Neuen Link anfordern",
   "mdp_nouveau_label": "Neues Passwort",
   "mdp_repete": "Wiederhole es",

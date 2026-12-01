@@ -23,6 +23,7 @@ from app.admin.schemas import (
     InvitationEntree,
     StatutCollaborateur,
 )
+from app.comptes import oubli
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.motdepasse import hacher
 from app.comptes.service import (
@@ -30,6 +31,7 @@ from app.comptes.service import (
     LONGUEUR_MAX_MOT_DE_PASSE,
     LONGUEUR_MIN_MOT_DE_PASSE,
     VIOLATION_UNICITE,
+    annuler_liens,
     couper_sessions,
     empreinte,
     normaliser,
@@ -459,9 +461,14 @@ async def changer_statut(
         raise Refus("Ce compte a déjà ce statut.")
     if nouveau is not StatutCompte.actif:
         await _il_reste_un_super_admin(db, collaborateur)
-        await couper_sessions(db, utilisateur.id)
     avant = utilisateur.statut
     utilisateur.statut = nouveau
+    # Le compte d'abord : une connexion ou un lien de mot de passe en cours d'écriture est attendu, puis annulé.
+    await db.flush()
+    if nouveau is not StatutCompte.actif:
+        await couper_sessions(db, utilisateur.id)
+        # Un lien déjà reçu ne revit pas si le compte est réactivé (spec 055).
+        await annuler_liens(db, utilisateur.id)
     action = {StatutCompte.actif: "collaborateur_reactive", StatutCompte.suspendu: "collaborateur_suspendu"}.get(
         nouveau, "collaborateur_revoque"
     )
@@ -486,6 +493,30 @@ async def reinitialiser_double_auth(
     journaliser(
         db, "double_auth_reinitialisee", auteur.utilisateur, cible_type="collaborateur", cible_id=collaborateur.id,
         details={"motif": motif}, adresse_ip=ip,
+    )  # fmt: skip
+    await db.commit()
+    return collaborateur
+
+
+async def envoyer_lien_mot_de_passe(
+    db: AsyncSession, auteur: Acces, collaborateur_id: UUID, motif: str, ip: str
+) -> Collaborateur:
+    """Le collaborateur reçoit un lien pour choisir son mot de passe (spec 055). L'auteur ne voit ni le lien ni le mot
+    de passe, et la double authentification reste exigée."""
+    collaborateur = await charger(db, collaborateur_id)
+    _pas_soi_meme(auteur, collaborateur)
+    utilisateur = await _utilisateur_du(db, collaborateur)
+    try:
+        envoye = await oubli.envoyer_a_un_collaborateur(db, utilisateur.id)
+    except courriel.EnvoiImpossible:
+        raise Refus("L'e-mail n'a pas pu partir : rien n'a changé, réessaie dans un moment.", 503) from None
+    except oubli.CompteChangePendantLEnvoi:
+        raise Refus("Ce compte a changé pendant l'envoi : le lien reçu ne marchera pas.") from None
+    if not envoye:
+        raise Refus("Ce compte n'est pas actif, ou son accès a pris fin : il ne peut pas recevoir de lien.")
+    journaliser(
+        db, "collaborateur_lien_mot_de_passe", auteur.utilisateur, cible_type="collaborateur",
+        cible_id=collaborateur.id, details={"motif": motif}, adresse_ip=ip,
     )  # fmt: skip
     await db.commit()
     return collaborateur

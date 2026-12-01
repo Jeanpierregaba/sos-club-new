@@ -132,6 +132,22 @@ async def _purger_vieux_essais(db: AsyncSession) -> None:
     await db.execute(delete(TentativeConnexion).where(TentativeConnexion.cree_le < limite))
 
 
+async def _verrouiller_verifie(db: AsyncSession, utilisateur: Utilisateur, verifiee: str, mot_de_passe: str) -> bool:
+    """Verrouille et relit le compte après la vérification d'un mot de passe, qui se fait sans verrou (elle est longue).
+    Si l'empreinte a changé entre-temps, le mot de passe est revérifié : faux s'il a vraiment changé, vrai après un
+    simple rehachage par une autre connexion. Le statut relu, lui, est jugé par l'appelant. `key_share` : les sessions
+    du compte, qui ne font que le référencer, ne sont pas bloquées."""
+    relu = await db.scalar(
+        select(Utilisateur)
+        .where(Utilisateur.id == utilisateur.id)
+        .with_for_update(key_share=True)
+        .execution_options(populate_existing=True)
+    )
+    if relu is None:
+        return False
+    return relu.mot_de_passe_hash == verifiee or await verifier(relu.mot_de_passe_hash, mot_de_passe)
+
+
 class EmailNonConfirme(Exception):
     def __init__(self, utilisateur: Utilisateur) -> None:
         super().__init__("Adresse non confirmée")
@@ -150,8 +166,13 @@ async def connecter(
     cle = empreinte(utilisateur.identifiant if utilisateur else identifiant)
     essai = await _reserver_essai(db, cle, adresse_ip)
 
+    nouvelle_empreinte = None
     if utilisateur:
-        correct = await verifier(utilisateur.mot_de_passe_hash, mot_de_passe)
+        verifiee = utilisateur.mot_de_passe_hash
+        correct = await verifier(verifiee, mot_de_passe)
+        if correct and doit_rehacher(verifiee):
+            nouvelle_empreinte = await hacher(mot_de_passe)
+        correct = correct and await _verrouiller_verifie(db, utilisateur, verifiee, mot_de_passe)
     else:
         correct = await verifier_factice(mot_de_passe)
 
@@ -184,8 +205,8 @@ async def connecter(
         await db.commit()
         raise EmailNonConfirme(utilisateur)
 
-    if doit_rehacher(utilisateur.mot_de_passe_hash):
-        utilisateur.mot_de_passe_hash = await hacher(mot_de_passe)
+    if nouvelle_empreinte:
+        utilisateur.mot_de_passe_hash = nouvelle_empreinte
 
     await db.execute(delete(TentativeConnexion).where(TentativeConnexion.cle_hash == cle))
     await _purger_vieux_essais(db)
@@ -277,7 +298,9 @@ async def connecter_avec_code(
         raise CodeIncorrect
 
     await effacer_essais_code(db, utilisateur)
-    await db.execute(delete(EtapeDoubleAuth).where(EtapeDoubleAuth.id == etape.id))
+    # Disparue entre-temps : le mot de passe a changé ou le compte a été coupé pendant la saisie du code.
+    if not (await db.execute(delete(EtapeDoubleAuth).where(EtapeDoubleAuth.id == etape.id))).rowcount:
+        raise EtapeInvalide
     return Connexion(utilisateur, jeton_session=await ouvrir_session(db, utilisateur, jeton_precedent, adresse_ip))
 
 
@@ -314,8 +337,31 @@ async def effacer_essais_code(db: AsyncSession, utilisateur: Utilisateur) -> Non
 
 
 async def couper_sessions(db: AsyncSession, utilisateur_id: UUID) -> None:
-    """Supprime toutes les sessions d'un compte : la requête suivante est refusée. Ne valide pas la transaction."""
+    """Supprime toutes les sessions d'un compte : la requête suivante est refusée. Ne valide pas la transaction.
+
+    Les étapes « code » en attente tombent d'abord : ouvertes avec l'ancien mot de passe, elles donneraient une session.
+    Dans cet ordre, une étape qui aboutit au même instant est attendue, et la session qu'elle ouvre est supprimée."""
+    await _annuler_etapes(db, utilisateur_id)
     await db.execute(delete(Session).where(Session.utilisateur_id == utilisateur_id))
+
+
+async def _annuler_etapes(db: AsyncSession, utilisateur_id: UUID) -> None:
+    await db.execute(delete(EtapeDoubleAuth).where(EtapeDoubleAuth.utilisateur_id == utilisateur_id))
+
+
+async def annuler_liens(db: AsyncSession, utilisateur_id: UUID) -> None:
+    """Les liens « choisir un mot de passe » encore ouverts (specs 039 et 055) ne servent plus. Un lien expiré est laissé
+    à la purge, qui pourrait l'effacer au même instant. Ne valide pas la transaction."""
+    await db.execute(
+        update(LienMotDePasse)
+        .where(
+            LienMotDePasse.utilisateur_id == utilisateur_id,
+            LienMotDePasse.utilise_le.is_(None),
+            LienMotDePasse.remplace_le.is_(None),
+            LienMotDePasse.expire_le > func.now(),
+        )
+        .values(remplace_le=func.now())
+    )
 
 
 async def utilisateur_de_la_session(db: AsyncSession, jeton: str) -> Utilisateur | None:
@@ -433,26 +479,24 @@ async def changer_mot_de_passe(
     if not LONGUEUR_MIN_MOT_DE_PASSE <= len(nouveau) <= LONGUEUR_MAX_MOT_DE_PASSE:
         raise CompteInvalide(f"Le nouveau mot de passe doit contenir au moins {LONGUEUR_MIN_MOT_DE_PASSE} caractères.")
     essai = await _reserver_essai(db, empreinte(utilisateur.identifiant), adresse_ip)
-    if not await verifier(utilisateur.mot_de_passe_hash, actuel):
+    verifiee = utilisateur.mot_de_passe_hash
+    nouvelle_empreinte = await hacher(nouveau) if await verifier(verifiee, actuel) else None
+    if (
+        nouvelle_empreinte is None
+        or not await _verrouiller_verifie(db, utilisateur, verifiee, actuel)
+        or utilisateur.statut is not StatutCompte.actif
+    ):
         await db.execute(update(TentativeConnexion).where(TentativeConnexion.id == essai.id).values(en_cours=False))
         await db.commit()
         raise MotDePasseIncorrect
     await _supprimer_essai(db, essai)
-    utilisateur.mot_de_passe_hash = await hacher(nouveau)
+    utilisateur.mot_de_passe_hash = nouvelle_empreinte
     utilisateur.mot_de_passe_provisoire_le = None
+    await _annuler_etapes(db, utilisateur.id)
     await db.execute(
         delete(Session).where(Session.utilisateur_id == utilisateur.id, Session.jeton_hash != empreinte(jeton))
     )
-    # Un lien « mot de passe oublié » encore ouvert ne sert plus (spec 039).
-    await db.execute(
-        update(LienMotDePasse)
-        .where(
-            LienMotDePasse.utilisateur_id == utilisateur.id,
-            LienMotDePasse.utilise_le.is_(None),
-            LienMotDePasse.remplace_le.is_(None),
-        )
-        .values(remplace_le=func.now())
-    )
+    await annuler_liens(db, utilisateur.id)
     journaliser(
         db, "mot_de_passe_change", utilisateur, cible_type="utilisateur", cible_id=utilisateur.id,
         adresse_ip=adresse_ip,

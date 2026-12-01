@@ -92,6 +92,7 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   collaborateur_suspendu: "Collaborateur suspendu",
   collaborateur_reactive: "Collaborateur réactivé",
   collaborateur_revoque: "Collaborateur révoqué",
+  collaborateur_lien_mot_de_passe: "Lien de mot de passe envoyé à un collaborateur",
   double_auth_activee: "Double authentification activée",
   double_auth_reinitialisee: "Double authentification réinitialisée",
   referentiel_cree: "Référentiel : élément créé",

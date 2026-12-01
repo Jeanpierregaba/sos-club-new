@@ -545,6 +545,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/collaborateurs/{collaborateur_id}/lien-mot-de-passe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer Lien Mot De Passe */
+        post: operations["envoyer_lien_mot_de_passe_api_admin_collaborateurs__collaborateur_id__lien_mot_de_passe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/collaborateurs/{collaborateur_id}/revue": {
         parameters: {
             query?: never;
@@ -12119,6 +12136,41 @@ export interface operations {
         };
     };
     reinitialiser_double_auth_api_admin_collaborateurs__collaborateur_id__double_auth_reinitialiser_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborateurDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    envoyer_lien_mot_de_passe_api_admin_collaborateurs__collaborateur_id__lien_mot_de_passe_post: {
         parameters: {
             query?: never;
             header?: never;
