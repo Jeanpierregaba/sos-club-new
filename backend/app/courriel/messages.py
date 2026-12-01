@@ -99,3 +99,86 @@ def lien_mot_de_passe_collaborateur(prenom: str, lien: str, minutes: int) -> Cou
             "Si tu n'as rien demandé, ignore ce message et préviens un super-administrateur.",
         ],
     )
+
+
+# Comptes de l'équipe (spec 059) : des avis sans lien, et la confirmation d'une nouvelle adresse.
+
+SURTITRE_ADMIN = "Espace administrateur"
+ALERTE = "Si tu n'attendais pas ce changement, préviens tout de suite un autre super-administrateur."
+
+
+def confirmer_email(prenom: str, lien: str, heures: int) -> Courriel:
+    return rendre(
+        "Confirme ta nouvelle adresse e-mail",
+        surtitre=SURTITRE_ADMIN,
+        titre=("Confirme ta", "nouvelle adresse"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            "Un super-administrateur a demandé que ton compte des Clubs Santé SOS Docteur TV utilise cette adresse.",
+            "Ouvre ce lien, puis clique sur « Confirmer ». D'ici là, rien ne change.",
+        ],
+        bouton=Bouton("Confirmer mon adresse", lien),
+        apres=[
+            f"Ce lien ne sert qu'une fois et expire dans {heures} heures.",
+            "Après la confirmation, tu devras te reconnecter.",
+            "Si tu n'attendais pas ce message, ignore-le.",
+        ],
+    )
+
+
+def _avis(sujet: str, titre: tuple[str, str], prenom: str, *paragraphes: str) -> Courriel:
+    return rendre(
+        sujet,
+        surtitre=SURTITRE_ADMIN,
+        titre=titre,
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[*paragraphes, ALERTE],
+    )
+
+
+def email_va_changer(prenom: str) -> Courriel:
+    return _avis(
+        "L'adresse de ton compte va changer",
+        ("Ton adresse", "va changer"),
+        prenom,
+        "Un super-administrateur a demandé une autre adresse e-mail pour ton compte de l'espace admin.",
+        "Elle remplacera celle-ci quand elle aura été confirmée, dans les 24 heures.",
+    )
+
+
+def identifiant_change(prenom: str, identifiant: str) -> Courriel:
+    return _avis(
+        "Ton identifiant a changé",
+        ("Ton nouvel", "identifiant"),
+        prenom,
+        f"Connecte-toi maintenant à l'espace admin avec l'identifiant {identifiant}, ou avec ton e-mail.",
+        "Ton mot de passe et ta double authentification restent les mêmes.",
+    )
+
+
+def super_admin_nomme(prenom: str) -> Courriel:
+    return _avis(
+        "Tu es super-administrateur",
+        ("Tu es", "super-administrateur"),
+        prenom,
+        "Un super-administrateur t'a donné tous les droits de l'espace admin des Clubs Santé SOS Docteur TV.",
+    )
+
+
+def super_admin_retire(prenom: str) -> Courriel:
+    return _avis(
+        "Tu n'es plus super-administrateur",
+        ("Tes droits", "ont changé"),
+        prenom,
+        "Tu n'es plus super-administrateur des Clubs Santé SOS Docteur TV. D'autres droits ont pu t'être laissés.",
+    )
+
+
+def double_auth_reinitialisee(prenom: str) -> Courriel:
+    return _avis(
+        "Ta double authentification a été réinitialisée",
+        ("Ta double", "authentification"),
+        prenom,
+        "Un super-administrateur a réinitialisé la double authentification de ton compte de l'espace admin.",
+        "Si tes droits l'exigent, tu la réactiveras à ta prochaine connexion.",
+    )

@@ -6,6 +6,7 @@ const PAGES_OUVERTES = [
   "/activation",
   "/mot-de-passe-oublie",
   "/mot-de-passe/nouveau",
+  "/courriel/confirmer",
 ];
 
 const sansBarre = (page: string) => page.replace(/(.)\/+$/, "$1");

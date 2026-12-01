@@ -82,3 +82,18 @@ le refus d'une passation, avec avant/après). Le gestionnaire des clubs et DRE r
 L'équipe ne valide plus les passations. Les adhésions, la présidence et le bureau se décident dans le club ; le
 module `clubs` (`approuver`) ne permet d'y décider que lorsque le club n'a aucun encadreur actif, dans le même
 périmètre et avec la même double authentification (409 sinon).
+
+## Note du 2026-12-01 : les rôles deviennent des données (spec 059)
+
+Les rôles ne sont plus de simples préréglages du code : le super-administrateur les crée et les modifie. La table
+`permission` reste la seule source des droits effectifs, lue à chaque requête. Enregistrer un rôle réécrit, dans la même
+transaction, les permissions des collaborateurs qui le suivent ; ceux qui sont « sur mesure » ne bougent pas. Le catalogue
+des modules et des actions reste dans le code : un nouveau module n'entre dans aucun rôle sans une migration qui le décide.
+
+Verrous, toujours dans cet ordre : le rôle, les super-administrateurs, les collaborateurs par identifiant, le compte.
+
+Un super-administrateur compromis pourrait détourner un autre compte en changeant son adresse puis en réinitialisant sa
+double authentification. Changer une adresse exige donc son code, prévient l'ancienne adresse et protège la double
+authentification du compte pendant 24 heures ; un compte qui doit l'avoir et ne l'a pas ne change pas d'adresse. L'ordre
+inverse est fermé aussi : pas de changement d'adresse pendant 24 heures après une réinitialisation, et aucun droit
+sensible ajouté pendant 24 heures après un changement d'adresse. La personne est prévenue des deux. Risque accepté : après 24 heures sans réaction de la personne prévenue, le détournement redevient possible.

@@ -27,13 +27,16 @@ _EXEMPTIONS = {
     ("GET", "/api/etat-site"),
 }
 
-# Pendant l'annonce, un collaborateur peut aussi activer son invitation ou choisir un nouveau mot de passe.
+# Pendant l'annonce, un collaborateur peut aussi activer son invitation, choisir un nouveau mot de passe ou
+# confirmer sa nouvelle adresse.
 _EXEMPTIONS_ANNONCE = _EXEMPTIONS | {
     ("POST", "/api/activation/info"),
     ("POST", "/api/activation"),
     ("POST", "/api/comptes/mot-de-passe-oublie"),
     ("POST", "/api/comptes/mot-de-passe-oublie/verification"),
     ("POST", "/api/comptes/mot-de-passe-oublie/choix"),
+    ("POST", "/api/courriel/confirmation/info"),
+    ("POST", "/api/courriel/confirmation"),
 }
 
 # Les comptes de `app.seed_preprod`, par leur identifiant exact (un test compare les deux listes).

@@ -19,7 +19,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import DROITS_DES_ROLES, SENSIBLES, RoleDepart
 from app.admin.double_auth import regenerer_codes_secours
-from app.admin.models import Collaborateur, DoubleAuth, Permission
+from app.admin.models import Collaborateur, DoubleAuth, Permission, RoleCollaborateur
+from app.admin.roles import droits_du_role
 from app.cartes.models import TypeCarte
 from app.cartes.service import delivrer
 from app.clubs import activation
@@ -90,14 +91,20 @@ async def preparer_collaborateur(
             utilisateur_id=utilisateur.id, email=utilisateur.email or "", prenom=utilisateur.prenom, nom=utilisateur.nom
         )  # fmt: skip
         db.add(collaborateur)
+    collaborateur.email = utilisateur.email or ""
     collaborateur.super_admin = role_depart is None
-    collaborateur.role_depart = role_depart
+    # Le rôle d'origine, avec ses droits du catalogue : sur mesure s'ils ont été modifiés dans l'admin (spec 059).
+    role = (
+        await db.scalar(select(RoleCollaborateur).where(RoleCollaborateur.code == role_depart)) if role_depart else None
+    )
+    droits = DROITS_DES_ROLES[role_depart] if role_depart else set()
+    collaborateur.role_id = role.id if role else None
+    collaborateur.sur_mesure = role is None or await droits_du_role(db, role.id) != droits
     collaborateur.perimetre_dre = dre
     collaborateur.fin_acces = None
     collaborateur.revu_le = datetime.now(UTC)
     await db.flush()
     await db.execute(delete(Permission).where(Permission.collaborateur_id == collaborateur.id))
-    droits = DROITS_DES_ROLES[role_depart] if role_depart else set()
     for module, action in droits:
         db.add(Permission(collaborateur_id=collaborateur.id, module=module, action=action))
     return collaborateur.super_admin or bool(droits & SENSIBLES)

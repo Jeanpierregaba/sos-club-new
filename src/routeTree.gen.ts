@@ -43,6 +43,7 @@ import { Route as ArticlesAdresseRouteImport } from './routes/articles.$adresse'
 import { Route as CarteCodeRouteImport } from './routes/carte.$code'
 import { Route as CertificatsNumeroRouteImport } from './routes/certificats.$numero'
 import { Route as ClubsIdRouteImport } from './routes/clubs.$id'
+import { Route as CourrielConfirmerRouteImport } from './routes/courriel.confirmer'
 import { Route as ForumsIndexRouteImport } from './routes/forums.index'
 import { Route as ForumsIdRouteImport } from './routes/forums.$id'
 import { Route as GenieImhotepDescriptionRouteImport } from './routes/genie-imhotep/description'
@@ -115,6 +116,8 @@ import { Route as ConnecteMonClubAgendaNouveauRouteImport } from './routes/_conn
 import { Route as ConnecteMonClubForumsIndexRouteImport } from './routes/_connecte/mon-club.forums.index'
 import { Route as ConnecteMonClubForumsIdRouteImport } from './routes/_connecte/mon-club.forums.$id'
 import { Route as ConnecteRapportsAxeCodeRouteImport } from './routes/_connecte/rapports.axe.$code'
+import { Route as ConnecteAdminCollaborateursRolesIndexRouteImport } from './routes/_connecte/admin/collaborateurs.roles.index'
+import { Route as ConnecteAdminCollaborateursRolesIdRouteImport } from './routes/_connecte/admin/collaborateurs.roles.$id'
 import { Route as ConnecteAdminPointsCloturesIndexRouteImport } from './routes/_connecte/admin/points.clotures.index'
 import { Route as ConnecteAdminPointsCloturesSemestreIdRouteImport } from './routes/_connecte/admin/points.clotures.$semestreId'
 
@@ -285,6 +288,11 @@ const CertificatsNumeroRoute = CertificatsNumeroRouteImport.update({
 const ClubsIdRoute = ClubsIdRouteImport.update({
   id: '/clubs/$id',
   path: '/clubs/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CourrielConfirmerRoute = CourrielConfirmerRouteImport.update({
+  id: '/courriel/confirmer',
+  path: '/courriel/confirmer',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForumsIndexRoute = ForumsIndexRouteImport.update({
@@ -687,6 +695,18 @@ const ConnecteRapportsAxeCodeRoute = ConnecteRapportsAxeCodeRouteImport.update({
   path: '/rapports/axe/$code',
   getParentRoute: () => ConnecteRoute,
 } as any)
+const ConnecteAdminCollaborateursRolesIndexRoute =
+  ConnecteAdminCollaborateursRolesIndexRouteImport.update({
+    id: '/collaborateurs/roles/',
+    path: '/collaborateurs/roles/',
+    getParentRoute: () => ConnecteAdminRoute,
+  } as any)
+const ConnecteAdminCollaborateursRolesIdRoute =
+  ConnecteAdminCollaborateursRolesIdRouteImport.update({
+    id: '/collaborateurs/roles/$id',
+    path: '/collaborateurs/roles/$id',
+    getParentRoute: () => ConnecteAdminRoute,
+  } as any)
 const ConnecteAdminPointsCloturesIndexRoute =
   ConnecteAdminPointsCloturesIndexRouteImport.update({
     id: '/clotures/',
@@ -733,6 +753,7 @@ export interface FileRoutesByFullPath {
   '/carte/$code': typeof CarteCodeRoute
   '/certificats/$numero': typeof CertificatsNumeroRoute
   '/clubs/$id': typeof ClubsIdRoute
+  '/courriel/confirmer': typeof CourrielConfirmerRoute
   '/forums/$id': typeof ForumsIdRoute
   '/genie-imhotep/description': typeof GenieImhotepDescriptionRoute
   '/genie-imhotep/inscription': typeof GenieImhotepInscriptionRoute
@@ -806,7 +827,9 @@ export interface FileRoutesByFullPath {
   '/certification/parcours/': typeof ConnecteCertificationParcoursIndexRoute
   '/mon-club/agenda/': typeof ConnecteMonClubAgendaIndexRoute
   '/mon-club/forums/': typeof ConnecteMonClubForumsIndexRoute
+  '/admin/collaborateurs/roles/$id': typeof ConnecteAdminCollaborateursRolesIdRoute
   '/admin/points/clotures/$semestreId': typeof ConnecteAdminPointsCloturesSemestreIdRoute
+  '/admin/collaborateurs/roles/': typeof ConnecteAdminCollaborateursRolesIndexRoute
   '/admin/points/clotures/': typeof ConnecteAdminPointsCloturesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -841,6 +864,7 @@ export interface FileRoutesByTo {
   '/carte/$code': typeof CarteCodeRoute
   '/certificats/$numero': typeof CertificatsNumeroRoute
   '/clubs/$id': typeof ClubsIdRoute
+  '/courriel/confirmer': typeof CourrielConfirmerRoute
   '/forums/$id': typeof ForumsIdRoute
   '/genie-imhotep/description': typeof GenieImhotepDescriptionRoute
   '/genie-imhotep/inscription': typeof GenieImhotepInscriptionRoute
@@ -909,7 +933,9 @@ export interface FileRoutesByTo {
   '/certification/parcours': typeof ConnecteCertificationParcoursIndexRoute
   '/mon-club/agenda': typeof ConnecteMonClubAgendaIndexRoute
   '/mon-club/forums': typeof ConnecteMonClubForumsIndexRoute
+  '/admin/collaborateurs/roles/$id': typeof ConnecteAdminCollaborateursRolesIdRoute
   '/admin/points/clotures/$semestreId': typeof ConnecteAdminPointsCloturesSemestreIdRoute
+  '/admin/collaborateurs/roles': typeof ConnecteAdminCollaborateursRolesIndexRoute
   '/admin/points/clotures': typeof ConnecteAdminPointsCloturesIndexRoute
 }
 export interface FileRoutesById {
@@ -947,6 +973,7 @@ export interface FileRoutesById {
   '/carte/$code': typeof CarteCodeRoute
   '/certificats/$numero': typeof CertificatsNumeroRoute
   '/clubs/$id': typeof ClubsIdRoute
+  '/courriel/confirmer': typeof CourrielConfirmerRoute
   '/forums/$id': typeof ForumsIdRoute
   '/genie-imhotep/description': typeof GenieImhotepDescriptionRoute
   '/genie-imhotep/inscription': typeof GenieImhotepInscriptionRoute
@@ -1020,7 +1047,9 @@ export interface FileRoutesById {
   '/_connecte/certification/parcours/': typeof ConnecteCertificationParcoursIndexRoute
   '/_connecte/mon-club/agenda/': typeof ConnecteMonClubAgendaIndexRoute
   '/_connecte/mon-club/forums/': typeof ConnecteMonClubForumsIndexRoute
+  '/_connecte/admin/collaborateurs/roles/$id': typeof ConnecteAdminCollaborateursRolesIdRoute
   '/_connecte/admin/points/clotures/$semestreId': typeof ConnecteAdminPointsCloturesSemestreIdRoute
+  '/_connecte/admin/collaborateurs/roles/': typeof ConnecteAdminCollaborateursRolesIndexRoute
   '/_connecte/admin/points/clotures/': typeof ConnecteAdminPointsCloturesIndexRoute
 }
 export interface FileRouteTypes {
@@ -1058,6 +1087,7 @@ export interface FileRouteTypes {
     | '/carte/$code'
     | '/certificats/$numero'
     | '/clubs/$id'
+    | '/courriel/confirmer'
     | '/forums/$id'
     | '/genie-imhotep/description'
     | '/genie-imhotep/inscription'
@@ -1131,7 +1161,9 @@ export interface FileRouteTypes {
     | '/certification/parcours/'
     | '/mon-club/agenda/'
     | '/mon-club/forums/'
+    | '/admin/collaborateurs/roles/$id'
     | '/admin/points/clotures/$semestreId'
+    | '/admin/collaborateurs/roles/'
     | '/admin/points/clotures/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1166,6 +1198,7 @@ export interface FileRouteTypes {
     | '/carte/$code'
     | '/certificats/$numero'
     | '/clubs/$id'
+    | '/courriel/confirmer'
     | '/forums/$id'
     | '/genie-imhotep/description'
     | '/genie-imhotep/inscription'
@@ -1234,7 +1267,9 @@ export interface FileRouteTypes {
     | '/certification/parcours'
     | '/mon-club/agenda'
     | '/mon-club/forums'
+    | '/admin/collaborateurs/roles/$id'
     | '/admin/points/clotures/$semestreId'
+    | '/admin/collaborateurs/roles'
     | '/admin/points/clotures'
   id:
     | '__root__'
@@ -1271,6 +1306,7 @@ export interface FileRouteTypes {
     | '/carte/$code'
     | '/certificats/$numero'
     | '/clubs/$id'
+    | '/courriel/confirmer'
     | '/forums/$id'
     | '/genie-imhotep/description'
     | '/genie-imhotep/inscription'
@@ -1344,7 +1380,9 @@ export interface FileRouteTypes {
     | '/_connecte/certification/parcours/'
     | '/_connecte/mon-club/agenda/'
     | '/_connecte/mon-club/forums/'
+    | '/_connecte/admin/collaborateurs/roles/$id'
     | '/_connecte/admin/points/clotures/$semestreId'
+    | '/_connecte/admin/collaborateurs/roles/'
     | '/_connecte/admin/points/clotures/'
   fileRoutesById: FileRoutesById
 }
@@ -1374,6 +1412,7 @@ export interface RootRouteChildren {
   CarteCodeRoute: typeof CarteCodeRoute
   CertificatsNumeroRoute: typeof CertificatsNumeroRoute
   ClubsIdRoute: typeof ClubsIdRoute
+  CourrielConfirmerRoute: typeof CourrielConfirmerRoute
   ForumsIdRoute: typeof ForumsIdRoute
   GenieImhotepDescriptionRoute: typeof GenieImhotepDescriptionRoute
   GenieImhotepInscriptionRoute: typeof GenieImhotepInscriptionRoute
@@ -1624,6 +1663,13 @@ declare module '@tanstack/react-router' {
       path: '/clubs/$id'
       fullPath: '/clubs/$id'
       preLoaderRoute: typeof ClubsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/courriel/confirmer': {
+      id: '/courriel/confirmer'
+      path: '/courriel/confirmer'
+      fullPath: '/courriel/confirmer'
+      preLoaderRoute: typeof CourrielConfirmerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forums/': {
@@ -2130,6 +2176,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnecteRapportsAxeCodeRouteImport
       parentRoute: typeof ConnecteRoute
     }
+    '/_connecte/admin/collaborateurs/roles/': {
+      id: '/_connecte/admin/collaborateurs/roles/'
+      path: '/collaborateurs/roles'
+      fullPath: '/admin/collaborateurs/roles/'
+      preLoaderRoute: typeof ConnecteAdminCollaborateursRolesIndexRouteImport
+      parentRoute: typeof ConnecteAdminRoute
+    }
+    '/_connecte/admin/collaborateurs/roles/$id': {
+      id: '/_connecte/admin/collaborateurs/roles/$id'
+      path: '/collaborateurs/roles/$id'
+      fullPath: '/admin/collaborateurs/roles/$id'
+      preLoaderRoute: typeof ConnecteAdminCollaborateursRolesIdRouteImport
+      parentRoute: typeof ConnecteAdminRoute
+    }
     '/_connecte/admin/points/clotures/': {
       id: '/_connecte/admin/points/clotures/'
       path: '/clotures'
@@ -2274,6 +2334,8 @@ interface ConnecteAdminRouteChildren {
   ConnecteAdminCollaborateursIndexRoute: typeof ConnecteAdminCollaborateursIndexRoute
   ConnecteAdminForumsIndexRoute: typeof ConnecteAdminForumsIndexRoute
   ConnecteAdminInscritsIndexRoute: typeof ConnecteAdminInscritsIndexRoute
+  ConnecteAdminCollaborateursRolesIdRoute: typeof ConnecteAdminCollaborateursRolesIdRoute
+  ConnecteAdminCollaborateursRolesIndexRoute: typeof ConnecteAdminCollaborateursRolesIndexRoute
 }
 
 const ConnecteAdminRouteChildren: ConnecteAdminRouteChildren = {
@@ -2300,6 +2362,10 @@ const ConnecteAdminRouteChildren: ConnecteAdminRouteChildren = {
   ConnecteAdminCollaborateursIndexRoute: ConnecteAdminCollaborateursIndexRoute,
   ConnecteAdminForumsIndexRoute: ConnecteAdminForumsIndexRoute,
   ConnecteAdminInscritsIndexRoute: ConnecteAdminInscritsIndexRoute,
+  ConnecteAdminCollaborateursRolesIdRoute:
+    ConnecteAdminCollaborateursRolesIdRoute,
+  ConnecteAdminCollaborateursRolesIndexRoute:
+    ConnecteAdminCollaborateursRolesIndexRoute,
 }
 
 const ConnecteAdminRouteWithChildren = ConnecteAdminRoute._addFileChildren(
@@ -2402,6 +2468,7 @@ const rootRouteChildren: RootRouteChildren = {
   CarteCodeRoute: CarteCodeRoute,
   CertificatsNumeroRoute: CertificatsNumeroRoute,
   ClubsIdRoute: ClubsIdRoute,
+  CourrielConfirmerRoute: CourrielConfirmerRoute,
   ForumsIdRoute: ForumsIdRoute,
   GenieImhotepDescriptionRoute: GenieImhotepDescriptionRoute,
   GenieImhotepInscriptionRoute: GenieImhotepInscriptionRoute,

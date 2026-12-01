@@ -16,6 +16,12 @@ export type Droit = Schemas["Droit"];
 export type TableauDeBord = Schemas["TableauDeBord"];
 export type CollaborateurResume = Schemas["CollaborateurResume"];
 export type CollaborateurDetail = Schemas["CollaborateurDetail"];
+export type RoleResume = Schemas["RoleResume"];
+export type RoleDetail = Schemas["RoleDetail"];
+export type RoleEntree = Schemas["RoleEntree"];
+export type RoleModifEntree = Schemas["RoleModifEntree"];
+export type ApercuRole = Schemas["ApercuRole"];
+export type CompteEntree = Schemas["CompteEntree"];
 export type InvitationEntree = Schemas["InvitationEntree"];
 export type InvitationCree = Schemas["InvitationCree"];
 export type DroitsEntree = Schemas["DroitsEntree"];
@@ -403,6 +409,31 @@ export const envoyerLienMotDePasse = (id: string, motif: string) =>
   envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/lien-mot-de-passe`, { motif });
 export const annulerInvitation = (id: string, motif: string) =>
   envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/invitation/annuler`, { motif });
+// Rôles, comptes et super-administrateurs (spec 059).
+const ROLES = "/api/admin/roles";
+export const listerRoles = () => requeteApi<RoleResume[]>(ROLES);
+export const chargerRole = (id: string) => requeteApi<RoleDetail>(`${ROLES}/${id}`);
+export const creerRole = (entree: RoleEntree) => envoyerJson<RoleDetail>(ROLES, entree);
+export const apercevoirRole = (id: string, droits: Droit[]) =>
+  envoyerJson<ApercuRole>(`${ROLES}/${id}/apercu`, { droits });
+export const modifierRole = (id: string, entree: RoleModifEntree) =>
+  envoyerJson<RoleDetail>(`${ROLES}/${id}`, entree, "PUT");
+export const changerActifRole = (id: string, actif: boolean, motif: string) =>
+  envoyerJson<RoleDetail>(`${ROLES}/${id}/${actif ? "reactiver" : "desactiver"}`, { motif });
+export const modifierCompte = (id: string, entree: CompteEntree) =>
+  envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/compte`, entree, "PUT");
+export const changerEmailCollaborateur = (id: string, entree: Schemas["EmailEntree"]) =>
+  envoyerJson<Schemas["EmailChange"]>(`/api/admin/collaborateurs/${id}/email`, entree);
+export const annulerEmail = (id: string, motif: string) =>
+  envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/email/annuler`, { motif });
+export const nommerSuperAdmin = (id: string, entree: Schemas["SuperAdminEntree"]) =>
+  envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/super-admin`, entree);
+export const retirerSuperAdmin = (id: string, entree: Schemas["RetraitSuperAdminEntree"]) =>
+  envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/super-admin/retirer`, entree);
+export const voirConfirmationEmail = (jeton: string) =>
+  envoyerJson<Schemas["ConfirmationEmailInfo"]>("/api/courriel/confirmation/info", { jeton });
+export const confirmerEmailCollaborateur = (jeton: string) =>
+  envoyerJson<void>("/api/courriel/confirmation", { jeton });
 export const marquerRevu = (id: string) =>
   envoyerJson<CollaborateurDetail>(`/api/admin/collaborateurs/${id}/revue`);
 

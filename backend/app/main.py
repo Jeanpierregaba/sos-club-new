@@ -21,6 +21,8 @@ from app.activite.service import enregistrer, moteur_suivi
 from app.admin.exports import purger_regulierement
 from app.admin.router import router as router_admin
 from app.admin.router import router_activation
+from app.admin.router_acces import router as router_acces
+from app.admin.router_acces import router_courriel
 from app.agenda.router import router as router_agenda
 from app.agenda.router import router_club as router_agenda_club
 from app.agenda.router_admin import router_admin as router_agenda_admin
@@ -110,6 +112,8 @@ api.include_router(router_comptes)
 api.include_router(router_visiteurs)
 api.include_router(router_admin)
 api.include_router(router_activation)
+api.include_router(router_acces)
+api.include_router(router_courriel)
 api.include_router(router_maintenance_admin)
 api.include_router(router_referentiel)
 api.include_router(router_referentiel_admin)

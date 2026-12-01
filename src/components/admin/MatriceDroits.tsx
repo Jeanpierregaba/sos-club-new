@@ -1,4 +1,5 @@
 import { ShieldCheck } from "lucide-react";
+import { useState } from "react";
 
 import { cleDroit } from "@/lib/admin";
 import type { Catalogue, Droit } from "@/lib/api/client";
@@ -18,6 +19,16 @@ export function MatriceDroits({
 }) {
   const actions = Object.keys(catalogue.actions) as Droit["action"][];
   const sensibles = new Set(catalogue.sensibles.map(cleDroit));
+
+  // Les modules « à venir » sont repliés, pour que la grille montre d'abord ce qui sert.
+  const [aVenir, setAVenir] = useState(false);
+  const enService = catalogue.modules.filter((m) => m.disponible);
+  const futurs = catalogue.modules.filter((m) => !m.disponible);
+  const modules = aVenir ? [...enService, ...futurs] : enService;
+  const cochesAVenir = futurs.reduce(
+    (n, m) => n + m.actions.filter((a) => valeur.has(`${m.id}:${a}`)).length,
+    0,
+  );
 
   const basculer = (cle: string) => {
     const suivant = new Set(valeur);
@@ -43,7 +54,7 @@ export function MatriceDroits({
           </tr>
         </thead>
         <tbody>
-          {catalogue.modules.map((m) => (
+          {modules.map((m) => (
             <tr key={m.id} className="border-t">
               <th scope="row" className="px-3 py-2 text-left font-bold">
                 {m.libelle}
@@ -88,6 +99,19 @@ export function MatriceDroits({
           ))}
         </tbody>
       </table>
+      {futurs.length > 0 && (
+        <button
+          type="button"
+          aria-expanded={aVenir}
+          onClick={() => setAVenir(!aVenir)}
+          className="w-full border-t px-3 py-2 text-left text-sm font-bold text-logo-blue hover:underline"
+        >
+          {aVenir ? "Masquer" : "Afficher"} les modules à venir ({futurs.length}
+          {cochesAVenir > 0 &&
+            `, dont ${cochesAVenir} droit${cochesAVenir > 1 ? "s" : ""} coché${cochesAVenir > 1 ? "s" : ""}`}
+          )
+        </button>
+      )}
       <p className="flex items-center gap-1.5 border-t bg-mist-soft px-3 py-2 text-xs font-semibold text-ink/70">
         <ShieldCheck aria-hidden className="size-3.5 text-logo-red" /> Droit sensible : la double
         authentification est obligatoire.

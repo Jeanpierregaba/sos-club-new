@@ -16,7 +16,7 @@ from app.admin import (
     parcours_inscrit,
     tableau_de_bord,
 )
-from app.admin.catalogue import DROITS_DES_ROLES, LIBELLES_ACTIONS, LIBELLES_ROLES, MODULES, SENSIBLES, Action
+from app.admin.catalogue import LIBELLES_ACTIONS, MODULES, SENSIBLES, Action
 from app.admin.dependances import (
     MESSAGE_DOUBLE_AUTH,
     Acces,
@@ -26,7 +26,8 @@ from app.admin.dependances import (
     exiger_super_admin,
 )
 from app.admin.journal import journaliser
-from app.admin.models import JournalAudit
+from app.admin.models import JournalAudit, RoleCollaborateur
+from app.admin.roles import droits_du_role
 from app.admin.schemas import (
     ActivationEntree,
     ActivationInfo,
@@ -141,6 +142,7 @@ async def moi(acces: Collaborateur_, db: Base) -> AdminMoi:
 @router.get("/catalogue")
 async def catalogue(_: Collaborateur_, db: Base) -> Catalogue:
     dre = (await db.execute(select(Dre.code, Dre.nom, Dre.actif).order_by(Dre.ordre))).all()
+    roles = (await db.scalars(select(RoleCollaborateur).order_by(RoleCollaborateur.nom))).all()
     return Catalogue(
         modules=[
             ModuleCatalogue(id=i, libelle=libelle, disponible=disponible, actions=list(actions))
@@ -148,7 +150,12 @@ async def catalogue(_: Collaborateur_, db: Base) -> Catalogue:
         ],
         actions=LIBELLES_ACTIONS,
         sensibles=_droits(SENSIBLES),
-        roles=[RoleCatalogue(id=r, libelle=LIBELLES_ROLES[r], droits=_droits(d)) for r, d in DROITS_DES_ROLES.items()],
+        roles=[
+            RoleCatalogue(
+                id=r.id, libelle=r.nom, actif=r.actif, version=r.version, droits=_droits(await droits_du_role(db, r.id))
+            )
+            for r in roles
+        ],
         dre={code: nom for code, nom, _ in dre},
         dre_actives=[code for code, _, actif in dre if actif],
     )
@@ -163,7 +170,7 @@ async def enrolement(acces: Collaborateur_, db: Base) -> Enrolement:
     return Enrolement(secret=secret, qr_svg=svg)
 
 
-async def _verifier_avec_limite(
+async def verifier_avec_limite(
     db: AsyncSession, acces: Acces, request: Request, verification: Callable[[], Awaitable[object]]
 ) -> object:
     """Un code redemandé dans l'espace admin compte dans la même limite que la connexion : 5 erreurs par 15 minutes.
@@ -193,7 +200,7 @@ async def confirmer(entree: CodeSaisi, acces: Collaborateur_, db: Base, request:
         except double_auth.DejaActive:
             raise HTTPException(status.HTTP_409_CONFLICT, "La double authentification est déjà active.") from None
 
-    codes = await _verifier_avec_limite(db, acces, request, verification)
+    codes = await verifier_avec_limite(db, acces, request, verification)
     journaliser(
         db, "double_auth_activee", acces.utilisateur, cible_type="utilisateur", cible_id=acces.utilisateur.id,
         adresse_ip=adresse_ip(request),
@@ -207,7 +214,7 @@ async def nouveaux_codes(entree: CodeSaisi, acces: Collaborateur_, db: Base, req
     """Remplace les codes de secours. Le code de l'application est exigé : une session volée ne suffit pas."""
     if not acces.double_auth_active:
         raise HTTPException(status.HTTP_409_CONFLICT, "Active d'abord la double authentification.")
-    await _verifier_avec_limite(
+    await verifier_avec_limite(
         db, acces, request, lambda: double_auth.verifier_code(db, acces.utilisateur, entree.code)
     )
     codes = await double_auth.regenerer_codes_secours(db, acces.utilisateur)
@@ -247,9 +254,7 @@ async def lister_collaborateurs(
     perimetre: str | None = None,
     statut: str | None = None,
 ) -> list[CollaborateurResume]:
-    return await collaborateurs.lister(
-        db, recherche=recherche, role_depart=role, perimetre_dre=perimetre, statut=statut
-    )
+    return await collaborateurs.lister(db, recherche=recherche, role=role, perimetre_dre=perimetre, statut=statut)
 
 
 @router.get("/collaborateurs/{collaborateur_id}")
@@ -383,6 +388,8 @@ async def marquer_revu(collaborateur_id: UUID, acces: SuperAdmin, db: Base, requ
         collaborateur = await collaborateurs.marquer_revu(db, acces, collaborateur_id, adresse_ip(request))
     except collaborateurs.Introuvable:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Collaborateur introuvable.") from None
+    except collaborateurs.Refus as erreur:
+        raise _refus(erreur) from None
     return await collaborateurs.detail(db, collaborateur)
 
 

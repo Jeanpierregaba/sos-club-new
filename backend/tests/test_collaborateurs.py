@@ -217,7 +217,7 @@ def test_modifier_les_droits_est_journalise(
 
     reponse = client.put(
         f"{COLLABORATEURS}/{collaborateur_id}/permissions",
-        json={"droits": droits, "perimetre_dre": "kara", "motif": "Passage à l'analyse"},
+        json={"version": 1, "droits": droits, "perimetre_dre": "kara", "motif": "Passage à l'analyse"},
     )
 
     assert reponse.status_code == 200
@@ -268,7 +268,10 @@ def test_le_super_admin_ne_se_suspend_pas_lui_meme(
 
     assert client.post(f"{COLLABORATEURS}/{mon_id}/suspendre", json={"motif": "Essai"}).status_code == 403
     assert (
-        client.put(f"{COLLABORATEURS}/{mon_id}/permissions", json={"droits": [], "motif": "Essai"}).status_code == 403
+        client.put(
+            f"{COLLABORATEURS}/{mon_id}/permissions", json={"version": 1, "droits": [], "motif": "Essai"}
+        ).status_code
+        == 403
     )
 
 

@@ -2659,6 +2659,663 @@
         }
       }
     },
+    "/api/admin/roles": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister Roles",
+        "operationId": "lister_roles_api_admin_roles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoleResume"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Roles Api Admin Roles Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Creer Role",
+        "operationId": "creer_role_api_admin_roles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{role_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Voir Role",
+        "operationId": "voir_role_api_admin_roles__role_id__get",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Role",
+        "operationId": "modifier_role_api_admin_roles__role_id__put",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleModifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{role_id}/apercu": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Apercu Role",
+        "operationId": "apercu_role_api_admin_roles__role_id__apercu_post",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleApercuEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuRole"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{role_id}/desactiver": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Desactiver Role",
+        "operationId": "desactiver_role_api_admin_roles__role_id__desactiver_post",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/roles/{role_id}/reactiver": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reactiver Role",
+        "operationId": "reactiver_role_api_admin_roles__role_id__reactiver_post",
+        "parameters": [
+          {
+            "name": "role_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Role Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/collaborateurs/{collaborateur_id}/compte": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Compte",
+        "operationId": "modifier_compte_api_admin_collaborateurs__collaborateur_id__compte_put",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompteEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborateurDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/collaborateurs/{collaborateur_id}/email": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Changer Email",
+        "operationId": "changer_email_api_admin_collaborateurs__collaborateur_id__email_post",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailChange"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/collaborateurs/{collaborateur_id}/email/annuler": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Annuler Email",
+        "operationId": "annuler_email_api_admin_collaborateurs__collaborateur_id__email_annuler_post",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborateurDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/collaborateurs/{collaborateur_id}/super-admin": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Nommer Super Admin",
+        "operationId": "nommer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_post",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuperAdminEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborateurDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/collaborateurs/{collaborateur_id}/super-admin/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Super Admin",
+        "operationId": "retirer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_retirer_post",
+        "parameters": [
+          {
+            "name": "collaborateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Collaborateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetraitSuperAdminEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborateurDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/courriel/confirmation/info": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Info Confirmation",
+        "operationId": "info_confirmation_api_courriel_confirmation_info_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JetonEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmationEmailInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/courriel/confirmation": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Confirmer Email",
+        "operationId": "confirmer_email_api_courriel_confirmation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JetonEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/maintenance": {
       "get": {
         "tags": [
@@ -17284,6 +17941,43 @@
         ],
         "title": "ApercuModeration"
       },
+      "ApercuRole": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "ajoutes": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Ajoutes"
+          },
+          "retires": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Retires"
+          },
+          "touches": {
+            "items": {
+              "$ref": "#/components/schemas/PersonneTouchee"
+            },
+            "type": "array",
+            "title": "Touches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "ajoutes",
+          "retires",
+          "touches"
+        ],
+        "title": "ApercuRole"
+      },
       "Approbation": {
         "properties": {
           "validateur_nom": {
@@ -21096,15 +21790,21 @@
             ],
             "title": "Identifiant"
           },
-          "role_depart": {
+          "role_id": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RoleDepart"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Role Id"
+          },
+          "sur_mesure": {
+            "type": "boolean",
+            "title": "Sur Mesure"
           },
           "perimetre_dre": {
             "anyOf": [
@@ -21169,12 +21869,38 @@
             "format": "date-time",
             "title": "Cree Le"
           },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
           "droits": {
             "items": {
               "$ref": "#/components/schemas/Droit"
             },
             "type": "array",
             "title": "Droits"
+          },
+          "email_en_attente": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailEnAttente"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "double_auth_protegee_jusqu_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Double Auth Protegee Jusqu Au"
           },
           "invitation_expire_le": {
             "anyOf": [
@@ -21207,7 +21933,8 @@
           "prenom",
           "nom",
           "identifiant",
-          "role_depart",
+          "role_id",
+          "sur_mesure",
           "perimetre_dre",
           "super_admin",
           "statut",
@@ -21216,7 +21943,10 @@
           "nb_droits_sensibles",
           "revu_le",
           "cree_le",
+          "version",
           "droits",
+          "email_en_attente",
+          "double_auth_protegee_jusqu_au",
           "invitation_expire_le",
           "invitation_envoi"
         ],
@@ -21252,15 +21982,21 @@
             ],
             "title": "Identifiant"
           },
-          "role_depart": {
+          "role_id": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RoleDepart"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Role Id"
+          },
+          "sur_mesure": {
+            "type": "boolean",
+            "title": "Sur Mesure"
           },
           "perimetre_dre": {
             "anyOf": [
@@ -21333,7 +22069,8 @@
           "prenom",
           "nom",
           "identifiant",
-          "role_depart",
+          "role_id",
+          "sur_mesure",
           "perimetre_dre",
           "super_admin",
           "statut",
@@ -21512,6 +22249,50 @@
         ],
         "title": "CommentairesPublics"
       },
+      "CompteEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "prenom": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Nom"
+          },
+          "identifiant": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identifiant"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "prenom",
+          "nom",
+          "motif"
+        ],
+        "title": "CompteEntree"
+      },
       "CompteNotifications": {
         "properties": {
           "non_lues": {
@@ -21524,6 +22305,24 @@
           "non_lues"
         ],
         "title": "CompteNotifications"
+      },
+      "ConfirmationEmailInfo": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "email"
+        ],
+        "title": "ConfirmationEmailInfo"
       },
       "ConfirmationEntree": {
         "properties": {
@@ -22645,6 +23444,33 @@
       },
       "DroitsEntree": {
         "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "role_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Version"
+          },
           "droits": {
             "items": {
               "$ref": "#/components/schemas/Droit"
@@ -22684,6 +23510,7 @@
         },
         "type": "object",
         "required": [
+          "version",
           "droits",
           "motif"
         ],
@@ -22995,6 +23822,82 @@
           "gold_le"
         ],
         "title": "EleveGold"
+      },
+      "EmailChange": {
+        "properties": {
+          "collaborateur": {
+            "$ref": "#/components/schemas/CollaborateurDetail"
+          },
+          "lien_de_test": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien De Test"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collaborateur"
+        ],
+        "title": "EmailChange"
+      },
+      "EmailEnAttente": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "expire_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expire Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "expire_le"
+        ],
+        "title": "EmailEnAttente"
+      },
+      "EmailEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "email",
+          "motif",
+          "code"
+        ],
+        "title": "EmailEntree"
       },
       "EncadreurDuClub": {
         "properties": {
@@ -27753,15 +28656,28 @@
             "minLength": 1,
             "title": "Nom"
           },
-          "role_depart": {
+          "role_id": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/RoleDepart"
+                "type": "string",
+                "format": "uuid"
               },
               {
                 "type": "null"
               }
-            ]
+            ],
+            "title": "Role Id"
+          },
+          "role_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Version"
           },
           "perimetre_dre": {
             "anyOf": [
@@ -31302,6 +32218,30 @@
           "historique"
         ],
         "title": "Periode"
+      },
+      "PersonneTouchee": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "double_auth_a_activer": {
+            "type": "boolean",
+            "title": "Double Auth A Activer",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom"
+        ],
+        "title": "PersonneTouchee"
       },
       "PhotoAuteur": {
         "properties": {
@@ -35044,6 +35984,64 @@
         ],
         "title": "RetraitEquipeEntree"
       },
+      "RetraitSuperAdminEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 6,
+            "title": "Code"
+          },
+          "role_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Id"
+          },
+          "role_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Version"
+          },
+          "droits": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Droits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "motif",
+          "code",
+          "droits"
+        ],
+        "title": "RetraitSuperAdminEntree"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -35055,14 +36053,40 @@
         ],
         "title": "Role"
       },
+      "RoleApercuEntree": {
+        "properties": {
+          "droits": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Droits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "droits"
+        ],
+        "title": "RoleApercuEntree"
+      },
       "RoleCatalogue": {
         "properties": {
           "id": {
-            "$ref": "#/components/schemas/RoleDepart"
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
           },
           "libelle": {
             "type": "string",
             "title": "Libelle"
+          },
+          "actif": {
+            "type": "boolean",
+            "title": "Actif"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
           },
           "droits": {
             "items": {
@@ -35076,22 +36100,245 @@
         "required": [
           "id",
           "libelle",
+          "actif",
+          "version",
           "droits"
         ],
         "title": "RoleCatalogue"
       },
-      "RoleDepart": {
-        "type": "string",
-        "enum": [
-          "admin_national",
-          "moderateur",
-          "gestionnaire_contenus",
-          "gestionnaire_pedagogique",
-          "gestionnaire_clubs",
-          "gestionnaire_agenda",
-          "analyste"
+      "RoleDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "actif": {
+            "type": "boolean",
+            "title": "Actif"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "nb_suivent": {
+            "type": "integer",
+            "title": "Nb Suivent"
+          },
+          "nb_sur_mesure": {
+            "type": "integer",
+            "title": "Nb Sur Mesure"
+          },
+          "nb_droits": {
+            "type": "integer",
+            "title": "Nb Droits"
+          },
+          "nb_droits_sensibles": {
+            "type": "integer",
+            "title": "Nb Droits Sensibles"
+          },
+          "droits": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Droits"
+          },
+          "sur_mesure": {
+            "items": {
+              "$ref": "#/components/schemas/PersonneTouchee"
+            },
+            "type": "array",
+            "title": "Sur Mesure"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "description",
+          "actif",
+          "version",
+          "nb_suivent",
+          "nb_sur_mesure",
+          "nb_droits",
+          "nb_droits_sensibles",
+          "droits",
+          "sur_mesure"
         ],
-        "title": "RoleDepart"
+        "title": "RoleDetail"
+      },
+      "RoleEntree": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Nom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "droits": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Droits"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "droits",
+          "motif"
+        ],
+        "title": "RoleEntree"
+      },
+      "RoleModifEntree": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Nom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "droits": {
+            "items": {
+              "$ref": "#/components/schemas/Droit"
+            },
+            "type": "array",
+            "title": "Droits"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "suiveurs": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Suiveurs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "droits",
+          "motif",
+          "version"
+        ],
+        "title": "RoleModifEntree"
+      },
+      "RoleResume": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "actif": {
+            "type": "boolean",
+            "title": "Actif"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "nb_suivent": {
+            "type": "integer",
+            "title": "Nb Suivent"
+          },
+          "nb_sur_mesure": {
+            "type": "integer",
+            "title": "Nb Sur Mesure"
+          },
+          "nb_droits": {
+            "type": "integer",
+            "title": "Nb Droits"
+          },
+          "nb_droits_sensibles": {
+            "type": "integer",
+            "title": "Nb Droits Sensibles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "description",
+          "actif",
+          "version",
+          "nb_suivent",
+          "nb_sur_mesure",
+          "nb_droits",
+          "nb_droits_sensibles"
+        ],
+        "title": "RoleResume"
       },
       "SemestreAdmin": {
         "properties": {
@@ -35897,6 +37144,33 @@
           "actualites"
         ],
         "title": "SuiviClub"
+      },
+      "SuperAdminEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 6,
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "motif",
+          "code"
+        ],
+        "title": "SuperAdminEntree"
       },
       "Tableau": {
         "properties": {

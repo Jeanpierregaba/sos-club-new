@@ -16,6 +16,7 @@
  "/club-sante",
  "/clubs/$id",
  "/connexion",
+ "/courriel/confirmer",
  "/forums",
  "/forums/$id",
  "/galerie",

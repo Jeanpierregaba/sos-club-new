@@ -1,8 +1,9 @@
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { Check, Copy, Loader2, ShieldCheck, UserPlus } from "lucide-react";
+import { Check, Copy, Loader2, Pencil, ShieldCheck, UserPlus } from "lucide-react";
 import { useState } from "react";
 
 import { BadgeStatut } from "@/components/admin/BadgeStatut";
+import { OngletsAcces } from "@/components/admin/collaborateurs/OngletsAcces";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { MatriceDroits } from "@/components/admin/MatriceDroits";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
@@ -15,14 +16,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { STATUTS_COLLABORATEUR, cleDroit, dateCourte } from "@/lib/admin";
+import {
+  STATUTS_COLLABORATEUR,
+  cleDroit,
+  dateCourte,
+  depuisCles,
+  libelleRole,
+  memesDroits,
+} from "@/lib/admin";
 import {
   ErreurApi,
   inviterCollaborateur,
   listerCollaborateurs,
   MESSAGE_INDISPONIBLE,
   type Catalogue,
-  type Droit,
   type InvitationCree,
 } from "@/lib/api/client";
 
@@ -83,6 +90,7 @@ function Collaborateurs() {
         Des accès nominatifs, avec des droits par module et un périmètre. Revois régulièrement les
         droits actifs.
       </EnTeteAdmin>
+      <OngletsAcces />
 
       <div className="flex flex-wrap gap-2">
         {[undefined, ...Object.keys(STATUTS_COLLABORATEUR)].map((s) => (
@@ -116,12 +124,14 @@ function Collaborateurs() {
           className={`${CHAMP} max-w-72`}
         />
         <select
-          aria-label="Rôle de départ"
+          aria-label="Rôle"
           value={filtres.role ?? ""}
           onChange={(e) => filtrer({ role: e.target.value || undefined })}
           className={`${CHAMP} max-w-72`}
         >
           <option value="">Tous les rôles</option>
+          <option value="super_admin">Super-administrateur</option>
+          <option value="aucun">Sans rôle</option>
           {catalogue.roles.map((r) => (
             <option key={r.id} value={r.id}>
               {r.libelle}
@@ -144,7 +154,36 @@ function Collaborateurs() {
         </select>
       </div>
 
-      <div className="overflow-x-auto rounded-3xl bg-white shadow-sm ring-1 ring-border">
+      <ul className="grid gap-3 md:hidden">
+        {collaborateurs.map((c) => (
+          <li key={c.id} className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-border">
+            <div className="flex items-start justify-between gap-3">
+              <p className="min-w-0 font-bold text-logo-blue">
+                {c.prenom} {c.nom}
+                <span className="block break-all text-xs font-medium text-muted-foreground">
+                  {c.email}
+                </span>
+              </p>
+              <BadgeStatut statut={c.statut} />
+            </div>
+            <p className="mt-2 text-sm font-semibold">{libelleRole(c, catalogue.roles)}</p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
+              <span>
+                {c.perimetre_dre ? `DRE ${catalogue.dre[c.perimetre_dre]}` : "National"}
+                {" · "}
+                {c.double_auth_active ? "2FA active" : "Sans 2FA"}
+              </span>
+              <Modifier c={c} />
+            </div>
+          </li>
+        ))}
+        {collaborateurs.length === 0 && (
+          <li className="py-6 text-center font-semibold text-muted-foreground">
+            Aucun collaborateur ne correspond à ces filtres.
+          </li>
+        )}
+      </ul>
+      <div className="hidden overflow-x-auto rounded-3xl bg-white shadow-sm ring-1 ring-border md:block">
         <table className="w-full min-w-[48rem] text-sm">
           <thead className="bg-mist-soft text-left text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
             <tr>
@@ -166,6 +205,9 @@ function Collaborateurs() {
               <th scope="col" className="px-4 py-3">
                 Droits revus le
               </th>
+              <th scope="col" className="px-4 py-3">
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -181,12 +223,7 @@ function Collaborateurs() {
                   </Link>
                   <span className="block text-xs font-medium text-muted-foreground">{c.email}</span>
                 </td>
-                <td className="px-4 py-3">
-                  {c.super_admin
-                    ? "Super-administrateur"
-                    : (catalogue.roles.find((r) => r.id === c.role_depart)?.libelle ??
-                      "Sur mesure")}
-                </td>
+                <td className="px-4 py-3">{libelleRole(c, catalogue.roles)}</td>
                 <td className="px-4 py-3">
                   {c.perimetre_dre ? `DRE ${catalogue.dre[c.perimetre_dre]}` : "National"}
                 </td>
@@ -209,12 +246,15 @@ function Collaborateurs() {
                   )}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground">{dateCourte(c.revu_le)}</td>
+                <td className="px-4 py-3 text-right">
+                  <Modifier c={c} />
+                </td>
               </tr>
             ))}
             {collaborateurs.length === 0 && (
               <tr>
                 <td
-                  colSpan={6}
+                  colSpan={7}
                   className="px-4 py-10 text-center font-semibold text-muted-foreground"
                 >
                   Aucun collaborateur ne correspond à ces filtres.
@@ -227,6 +267,20 @@ function Collaborateurs() {
 
       <DialogueInvitation ouvert={ouvert} onOuvert={setOuvert} catalogue={catalogue} />
     </div>
+  );
+}
+
+function Modifier({ c }: { c: { id: string; prenom: string; nom: string; statut: string } }) {
+  return (
+    <Button asChild variant="outline" size="sm" className="rounded-full font-bold">
+      <Link
+        to="/admin/collaborateurs/$id"
+        params={{ id: c.id }}
+        aria-label={`${c.statut === "revoque" ? "Voir" : "Modifier"} ${c.prenom} ${c.nom}`}
+      >
+        <Pencil className="size-4" /> {c.statut === "revoque" ? "Voir" : "Modifier"}
+      </Link>
+    </Button>
   );
 }
 
@@ -264,6 +318,8 @@ function DialogueInvitation({
     }
   };
 
+  const roleChoisi = catalogue.roles.find((r) => r.id === role);
+
   const choisirRole = (id: string) => {
     setRole(id);
     const preset = catalogue.roles.find((r) => r.id === id);
@@ -278,13 +334,11 @@ function DialogueInvitation({
         email,
         prenom,
         nom,
-        role_depart: (role || null) as never,
+        role_id: role || null,
+        role_version: roleChoisi?.version ?? null,
         perimetre_dre: perimetre || null,
         fin_acces: fin ? `${fin}T23:59:59Z` : null,
-        droits: [...droits].map((cle) => {
-          const [module, action] = cle.split(":");
-          return { module, action } as Droit;
-        }),
+        droits: depuisCles(droits),
       });
       setResultat(reponse);
       setEmail("");
@@ -378,18 +432,20 @@ function DialogueInvitation({
                 <input value={nom} onChange={(e) => setNom(e.target.value)} className={CHAMP} />
               </label>
               <label className="grid gap-1 text-xs font-bold text-muted-foreground">
-                Rôle de départ (préremplit les droits)
+                Rôle (remplit les droits)
                 <select
                   value={role}
                   onChange={(e) => choisirRole(e.target.value)}
                   className={CHAMP}
                 >
                   <option value="">Sur mesure</option>
-                  {catalogue.roles.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.libelle}
-                    </option>
-                  ))}
+                  {catalogue.roles
+                    .filter((r) => r.actif)
+                    .map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.libelle}
+                      </option>
+                    ))}
                 </select>
               </label>
               <label className="grid gap-1 text-xs font-bold text-muted-foreground">
@@ -418,6 +474,13 @@ function DialogueInvitation({
               </label>
             </div>
             <MatriceDroits catalogue={catalogue} valeur={droits} onChange={setDroits} />
+            {roleChoisi && (
+              <p role="status" className="text-sm font-semibold">
+                {memesDroits(droits, new Set(roleChoisi.droits.map(cleDroit)))
+                  ? `Cette personne suivra le rôle « ${roleChoisi.libelle} ».`
+                  : `Droits sur mesure : les changements du rôle « ${roleChoisi.libelle} » ne la toucheront pas.`}
+              </p>
+            )}
             <Button
               onClick={inviter}
               disabled={enCours || !email || !prenom || !nom}

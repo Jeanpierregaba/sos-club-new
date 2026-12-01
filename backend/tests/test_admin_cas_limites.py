@@ -137,8 +137,10 @@ def test_un_super_admin_n_a_ni_fin_d_acces_ni_perimetre(
     url = f"/api/admin/collaborateurs/{id_collaborateur(en_base, beta)}/permissions"
     demain = (datetime.now(UTC) + timedelta(days=1)).isoformat()
 
-    assert client.put(url, json={"droits": [], "fin_acces": demain, "motif": "Essai"}).status_code == 422
-    assert client.put(url, json={"droits": [], "perimetre_dre": "kara", "motif": "Essai"}).status_code == 422
+    assert client.put(url, json={"version": 1, "droits": [], "fin_acces": demain, "motif": "Essai"}).status_code == 422
+    assert (
+        client.put(url, json={"version": 1, "droits": [], "perimetre_dre": "kara", "motif": "Essai"}).status_code == 422
+    )
 
 
 def test_annuler_une_invitation(

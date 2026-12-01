@@ -1,6 +1,33 @@
 import type { AdminMoi, CollaborateurResume, Droit } from "@/lib/api/client";
 
 export const cleDroit = (d: Droit) => `${d.module}:${d.action}`;
+export const depuisCles = (cles: Iterable<string>): Droit[] =>
+  [...cles].map((cle) => {
+    const [module, action] = cle.split(":");
+    return { module, action } as Droit;
+  });
+export const memesDroits = (a: Set<string>, b: Set<string>) =>
+  a.size === b.size && [...a].every((cle) => b.has(cle));
+
+// Spec 059 : le rôle d'un collaborateur, tel qu'on l'affiche.
+export function libelleRole(
+  c: Pick<CollaborateurResume, "super_admin" | "role_id" | "sur_mesure">,
+  roles: { id: string; libelle: string }[],
+): string {
+  if (c.super_admin) return "Super-administrateur";
+  const role = roles.find((r) => r.id === c.role_id);
+  if (!role) return "Sur mesure";
+  return c.sur_mesure ? `Sur mesure (origine : ${role.libelle})` : role.libelle;
+}
+
+// « Modération : approuver », pour une liste de droits ajoutés ou retirés.
+export function libelleDroit(
+  d: Droit,
+  catalogue: { modules: { id: string; libelle: string }[]; actions: Record<string, string> },
+): string {
+  const module = catalogue.modules.find((m) => m.id === d.module)?.libelle ?? d.module;
+  return `${module} : ${(catalogue.actions[d.action] ?? d.action).toLowerCase()}`;
+}
 
 // Affichage seulement : l'API vérifie chaque droit de son côté (ADR-0008).
 export function peut(admin: AdminMoi, module: string, action: Droit["action"]): boolean {
@@ -95,6 +122,16 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   collaborateur_reactive: "Collaborateur réactivé",
   collaborateur_revoque: "Collaborateur révoqué",
   collaborateur_lien_mot_de_passe: "Lien de mot de passe envoyé à un collaborateur",
+  collaborateur_compte_modifie: "Compte d'un collaborateur modifié",
+  collaborateur_email_demande: "Changement d'adresse d'un collaborateur demandé",
+  collaborateur_email_annule: "Changement d'adresse d'un collaborateur annulé",
+  collaborateur_email_change: "Adresse d'un collaborateur changée",
+  role_cree: "Rôle créé",
+  role_modifie: "Rôle modifié",
+  role_desactive: "Rôle désactivé",
+  role_reactive: "Rôle réactivé",
+  super_admin_nomme: "Super-administrateur nommé",
+  super_admin_retire: "Super-administrateur retiré",
   double_auth_activee: "Double authentification activée",
   double_auth_reinitialisee: "Double authentification réinitialisée",
   referentiel_cree: "Référentiel : élément créé",

@@ -896,6 +896,212 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Roles */
+        get: operations["lister_roles_api_admin_roles_get"];
+        put?: never;
+        /** Creer Role */
+        post: operations["creer_role_api_admin_roles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles/{role_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Voir Role */
+        get: operations["voir_role_api_admin_roles__role_id__get"];
+        /** Modifier Role */
+        put: operations["modifier_role_api_admin_roles__role_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles/{role_id}/apercu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apercu Role */
+        post: operations["apercu_role_api_admin_roles__role_id__apercu_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles/{role_id}/desactiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Desactiver Role */
+        post: operations["desactiver_role_api_admin_roles__role_id__desactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/roles/{role_id}/reactiver": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reactiver Role */
+        post: operations["reactiver_role_api_admin_roles__role_id__reactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/collaborateurs/{collaborateur_id}/compte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier Compte */
+        put: operations["modifier_compte_api_admin_collaborateurs__collaborateur_id__compte_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/collaborateurs/{collaborateur_id}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Changer Email */
+        post: operations["changer_email_api_admin_collaborateurs__collaborateur_id__email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/collaborateurs/{collaborateur_id}/email/annuler": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Annuler Email */
+        post: operations["annuler_email_api_admin_collaborateurs__collaborateur_id__email_annuler_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/collaborateurs/{collaborateur_id}/super-admin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Nommer Super Admin */
+        post: operations["nommer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/collaborateurs/{collaborateur_id}/super-admin/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer Super Admin */
+        post: operations["retirer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/courriel/confirmation/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Info Confirmation */
+        post: operations["info_confirmation_api_courriel_confirmation_info_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/courriel/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmer Email */
+        post: operations["confirmer_email_api_courriel_confirmation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/maintenance": {
         parameters: {
             query?: never;
@@ -5643,6 +5849,17 @@ export interface components {
             fiche_actuelle?: components["schemas"]["FicheActuelle"] | null;
             rapport?: components["schemas"]["RapportModeration"] | null;
         };
+        /** ApercuRole */
+        ApercuRole: {
+            /** Version */
+            version: number;
+            /** Ajoutes */
+            ajoutes: components["schemas"]["Droit"][];
+            /** Retires */
+            retires: components["schemas"]["Droit"][];
+            /** Touches */
+            touches: components["schemas"]["PersonneTouchee"][];
+        };
         /** Approbation */
         Approbation: {
             /** Validateur Nom */
@@ -7047,7 +7264,10 @@ export interface components {
             nom: string;
             /** Identifiant */
             identifiant: string | null;
-            role_depart: components["schemas"]["RoleDepart"] | null;
+            /** Role Id */
+            role_id: string | null;
+            /** Sur Mesure */
+            sur_mesure: boolean;
             /** Perimetre Dre */
             perimetre_dre: string | null;
             /** Super Admin */
@@ -7070,8 +7290,13 @@ export interface components {
              * Format: date-time
              */
             cree_le: string;
+            /** Version */
+            version: number;
             /** Droits */
             droits: components["schemas"]["Droit"][];
+            email_en_attente: components["schemas"]["EmailEnAttente"] | null;
+            /** Double Auth Protegee Jusqu Au */
+            double_auth_protegee_jusqu_au: string | null;
             /** Invitation Expire Le */
             invitation_expire_le: string | null;
             /** Invitation Envoi */
@@ -7092,7 +7317,10 @@ export interface components {
             nom: string;
             /** Identifiant */
             identifiant: string | null;
-            role_depart: components["schemas"]["RoleDepart"] | null;
+            /** Role Id */
+            role_id: string | null;
+            /** Sur Mesure */
+            sur_mesure: boolean;
             /** Perimetre Dre */
             perimetre_dre: string | null;
             /** Super Admin */
@@ -7190,10 +7418,30 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** CompteEntree */
+        CompteEntree: {
+            /** Version */
+            version: number;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            /** Identifiant */
+            identifiant?: string | null;
+            /** Motif */
+            motif: string;
+        };
         /** CompteNotifications */
         CompteNotifications: {
             /** Non Lues */
             non_lues: number;
+        };
+        /** ConfirmationEmailInfo */
+        ConfirmationEmailInfo: {
+            /** Prenom */
+            prenom: string;
+            /** Email */
+            email: string;
         };
         /** ConfirmationEntree */
         ConfirmationEntree: {
@@ -7602,6 +7850,12 @@ export interface components {
         };
         /** DroitsEntree */
         DroitsEntree: {
+            /** Version */
+            version: number;
+            /** Role Id */
+            role_id?: string | null;
+            /** Role Version */
+            role_version?: number | null;
             /** Droits */
             droits: components["schemas"]["Droit"][];
             /** Perimetre Dre */
@@ -7737,6 +7991,33 @@ export interface components {
              * Format: date-time
              */
             gold_le: string;
+        };
+        /** EmailChange */
+        EmailChange: {
+            collaborateur: components["schemas"]["CollaborateurDetail"];
+            /** Lien De Test */
+            lien_de_test?: string | null;
+        };
+        /** EmailEnAttente */
+        EmailEnAttente: {
+            /** Email */
+            email: string;
+            /**
+             * Expire Le
+             * Format: date-time
+             */
+            expire_le: string;
+        };
+        /** EmailEntree */
+        EmailEntree: {
+            /** Version */
+            version: number;
+            /** Email */
+            email: string;
+            /** Motif */
+            motif: string;
+            /** Code */
+            code: string;
         };
         /**
          * EncadreurDuClub
@@ -9288,7 +9569,10 @@ export interface components {
             prenom: string;
             /** Nom */
             nom: string;
-            role_depart?: components["schemas"]["RoleDepart"] | null;
+            /** Role Id */
+            role_id?: string | null;
+            /** Role Version */
+            role_version?: number | null;
             /** Perimetre Dre */
             perimetre_dre?: string | null;
             /** Fin Acces */
@@ -10474,6 +10758,21 @@ export interface components {
          * @enum {string}
          */
         Periode: "semestre" | "historique";
+        /** PersonneTouchee */
+        PersonneTouchee: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /**
+             * Double Auth A Activer
+             * @default false
+             */
+            double_auth_a_activer: boolean;
+        };
         /** PhotoAuteur */
         PhotoAuteur: {
             /**
@@ -11638,24 +11937,128 @@ export interface components {
              */
             etat: "visible" | "masque";
         };
+        /** RetraitSuperAdminEntree */
+        RetraitSuperAdminEntree: {
+            /** Version */
+            version: number;
+            /** Motif */
+            motif: string;
+            /** Code */
+            code: string;
+            /** Role Id */
+            role_id?: string | null;
+            /** Role Version */
+            role_version?: number | null;
+            /** Droits */
+            droits: components["schemas"]["Droit"][];
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "eleve" | "encadreur" | "admin" | "visiteur" | "invite";
-        /** RoleCatalogue */
-        RoleCatalogue: {
-            id: components["schemas"]["RoleDepart"];
-            /** Libelle */
-            libelle: string;
+        /** RoleApercuEntree */
+        RoleApercuEntree: {
             /** Droits */
             droits: components["schemas"]["Droit"][];
         };
-        /**
-         * RoleDepart
-         * @enum {string}
-         */
-        RoleDepart: "admin_national" | "moderateur" | "gestionnaire_contenus" | "gestionnaire_pedagogique" | "gestionnaire_clubs" | "gestionnaire_agenda" | "analyste";
+        /** RoleCatalogue */
+        RoleCatalogue: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Libelle */
+            libelle: string;
+            /** Actif */
+            actif: boolean;
+            /** Version */
+            version: number;
+            /** Droits */
+            droits: components["schemas"]["Droit"][];
+        };
+        /** RoleDetail */
+        RoleDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Description */
+            description: string | null;
+            /** Actif */
+            actif: boolean;
+            /** Version */
+            version: number;
+            /** Nb Suivent */
+            nb_suivent: number;
+            /** Nb Sur Mesure */
+            nb_sur_mesure: number;
+            /** Nb Droits */
+            nb_droits: number;
+            /** Nb Droits Sensibles */
+            nb_droits_sensibles: number;
+            /** Droits */
+            droits: components["schemas"]["Droit"][];
+            /** Sur Mesure */
+            sur_mesure: components["schemas"]["PersonneTouchee"][];
+        };
+        /** RoleEntree */
+        RoleEntree: {
+            /** Nom */
+            nom: string;
+            /** Description */
+            description?: string | null;
+            /** Droits */
+            droits: components["schemas"]["Droit"][];
+            /** Motif */
+            motif: string;
+        };
+        /** RoleModifEntree */
+        RoleModifEntree: {
+            /** Nom */
+            nom: string;
+            /** Description */
+            description?: string | null;
+            /** Droits */
+            droits: components["schemas"]["Droit"][];
+            /** Motif */
+            motif: string;
+            /** Version */
+            version: number;
+            /**
+             * Suiveurs
+             * @default []
+             */
+            suiveurs: string[];
+        };
+        /** RoleResume */
+        RoleResume: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Description */
+            description: string | null;
+            /** Actif */
+            actif: boolean;
+            /** Version */
+            version: number;
+            /** Nb Suivent */
+            nb_suivent: number;
+            /** Nb Sur Mesure */
+            nb_sur_mesure: number;
+            /** Nb Droits */
+            nb_droits: number;
+            /** Nb Droits Sensibles */
+            nb_droits_sensibles: number;
+        };
         /** SemestreAdmin */
         SemestreAdmin: {
             /**
@@ -12017,6 +12420,15 @@ export interface components {
             propositions: components["schemas"]["PropositionFiche"][];
             /** Actualites */
             actualites: components["schemas"]["ResumeArticleAuteur"][];
+        };
+        /** SuperAdminEntree */
+        SuperAdminEntree: {
+            /** Version */
+            version: number;
+            /** Motif */
+            motif: string;
+            /** Code */
+            code: string;
         };
         /** Tableau */
         Tableau: {
@@ -14045,6 +14457,469 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Moi"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_roles_api_admin_roles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleResume"][];
+                };
+            };
+        };
+    };
+    creer_role_api_admin_roles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    voir_role_api_admin_roles__role_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_role_api_admin_roles__role_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleModifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apercu_role_api_admin_roles__role_id__apercu_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleApercuEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuRole"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    desactiver_role_api_admin_roles__role_id__desactiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactiver_role_api_admin_roles__role_id__reactiver_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                role_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_compte_api_admin_collaborateurs__collaborateur_id__compte_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompteEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborateurDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changer_email_api_admin_collaborateurs__collaborateur_id__email_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmailChange"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annuler_email_api_admin_collaborateurs__collaborateur_id__email_annuler_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborateurDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nommer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuperAdminEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborateurDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_super_admin_api_admin_collaborateurs__collaborateur_id__super_admin_retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collaborateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetraitSuperAdminEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaborateurDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    info_confirmation_api_courriel_confirmation_info_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JetonEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmationEmailInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirmer_email_api_courriel_confirmation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JetonEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

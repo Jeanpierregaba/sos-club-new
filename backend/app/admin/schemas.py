@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from app.admin.catalogue import Action, RoleDepart
+from app.admin.catalogue import Action
 from app.admin.models import FormatExport, StatutExport, TypeExport
 from app.cartes.schemas import CarteAdmin
 from app.clubs.models import EtatClub
@@ -16,6 +16,15 @@ from app.points.schemas import PageRegistre, ResumePoints
 from app.referentiel.schemas import EtablissementRattache
 
 Motif = Field(min_length=3, max_length=500)
+
+
+def _sans_nul(valeur: str) -> str:
+    if "\x00" in valeur:
+        raise ValueError("Ce texte contient un caractère interdit")
+    return valeur
+
+
+MotifNet = Annotated[str, Motif, AfterValidator(_sans_nul)]
 
 
 class Droit(BaseModel):
@@ -51,8 +60,10 @@ class ModuleCatalogue(BaseModel):
 
 
 class RoleCatalogue(BaseModel):
-    id: RoleDepart
+    id: UUID
     libelle: str
+    actif: bool
+    version: int
     droits: list[Droit]
 
 
@@ -91,21 +102,27 @@ class InvitationEntree(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     prenom: str = Field(min_length=1, max_length=100)
     nom: str = Field(min_length=1, max_length=100)
-    role_depart: RoleDepart | None = None
+    role_id: UUID | None = None
+    # La version du rôle affichée : s'il a changé depuis, ses anciens droits ne sont pas donnés.
+    role_version: int | None = None
     perimetre_dre: str | None = None
     fin_acces: datetime | None = None
     droits: list[Droit] = []
 
 
 class DroitsEntree(BaseModel):
+    version: int
+    role_id: UUID | None = None
+    # La version du rôle affichée : s'il a changé depuis, ses anciens droits ne sont pas donnés.
+    role_version: int | None = None
     droits: list[Droit]
     perimetre_dre: str | None = None
     fin_acces: datetime | None = None
-    motif: str = Motif
+    motif: MotifNet
 
 
 class MotifEntree(BaseModel):
-    motif: str = Motif
+    motif: MotifNet
 
 
 class CollaborateurResume(BaseModel):
@@ -114,7 +131,9 @@ class CollaborateurResume(BaseModel):
     prenom: str
     nom: str
     identifiant: str | None
-    role_depart: RoleDepart | None
+    # Nul sans rôle. `sur_mesure` : ses droits s'écartent du rôle, dont les changements ne le touchent plus.
+    role_id: UUID | None
+    sur_mesure: bool
     perimetre_dre: str | None
     super_admin: bool
     statut: StatutCollaborateur
@@ -125,8 +144,17 @@ class CollaborateurResume(BaseModel):
     cree_le: datetime
 
 
+class EmailEnAttente(BaseModel):
+    email: str
+    expire_le: datetime
+
+
 class CollaborateurDetail(CollaborateurResume):
+    version: int
     droits: list[Droit]
+    email_en_attente: EmailEnAttente | None
+    # Après un changement d'adresse, pas de réinitialisation de la double authentification avant cette date.
+    double_auth_protegee_jusqu_au: datetime | None
     invitation_expire_le: datetime | None
     invitation_envoi: str | None
 
@@ -151,6 +179,101 @@ class ActivationEntree(BaseModel):
     jeton: str = Field(min_length=1, max_length=100)
     identifiant: str = Field(min_length=3, max_length=30)
     mot_de_passe: str = Field(min_length=8, max_length=256)
+
+
+# Rôles et accès (spec 059) ----------------------------------------------------------------------------------
+
+
+Nom100 = Annotated[Requis100, AfterValidator(_sans_nul)]
+
+
+class RoleEntree(BaseModel):
+    nom: Nom100
+    description: Annotated[
+        str | None, Field(max_length=300), AfterValidator(lambda v: _sans_nul(v or "").strip() or None)
+    ] = None
+    droits: list[Droit]
+    motif: MotifNet
+
+
+class RoleModifEntree(RoleEntree):
+    version: int
+    # Les collaborateurs montrés par l'aperçu : s'ils ont changé, l'enregistrement est refusé.
+    suiveurs: list[UUID] = []
+
+
+class RoleApercuEntree(BaseModel):
+    droits: list[Droit]
+
+
+class PersonneTouchee(BaseModel):
+    id: UUID
+    nom: str
+    double_auth_a_activer: bool = False
+
+
+class ApercuRole(BaseModel):
+    version: int
+    ajoutes: list[Droit]
+    retires: list[Droit]
+    touches: list[PersonneTouchee]
+
+
+class RoleResume(BaseModel):
+    id: UUID
+    nom: str
+    description: str | None
+    actif: bool
+    version: int
+    nb_suivent: int
+    nb_sur_mesure: int
+    nb_droits: int
+    nb_droits_sensibles: int
+
+
+class RoleDetail(RoleResume):
+    droits: list[Droit]
+    sur_mesure: list[PersonneTouchee]
+
+
+class CompteEntree(BaseModel):
+    version: int
+    prenom: Nom100
+    nom: Nom100
+    # Nul pour un invité, qui n'en a pas encore.
+    identifiant: str | None = Field(default=None, max_length=30)
+    motif: MotifNet
+
+
+class EmailEntree(BaseModel):
+    version: int
+    email: Annotated[str, Field(min_length=3, max_length=254), AfterValidator(_sans_nul)]
+    motif: MotifNet
+    code: str = Field(min_length=6, max_length=40)
+
+
+class EmailChange(BaseModel):
+    collaborateur: CollaborateurDetail
+    # Hors production et sans SMTP seulement.
+    lien_de_test: str | None = None
+
+
+class SuperAdminEntree(BaseModel):
+    version: int
+    motif: MotifNet
+    code: str = Field(min_length=6, max_length=40)
+
+
+class RetraitSuperAdminEntree(SuperAdminEntree):
+    role_id: UUID | None = None
+    # La version du rôle affichée : s'il a changé depuis, ses anciens droits ne sont pas donnés.
+    role_version: int | None = None
+    droits: list[Droit]
+
+
+class ConfirmationEmailInfo(BaseModel):
+    prenom: str
+    email: str
 
 
 # Inscrits ---------------------------------------------------------------------------------------------------

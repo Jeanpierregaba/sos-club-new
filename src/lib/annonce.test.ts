@@ -26,6 +26,7 @@ describe("redirectionAnnonce", () => {
       "/activation",
       "/mot-de-passe-oublie",
       "/mot-de-passe/nouveau",
+      "/courriel/confirmer",
     ])
       expect(redirectionAnnonce(page, OFFICIEL), page).toBeNull();
   });

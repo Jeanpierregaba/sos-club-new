@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -28,18 +29,56 @@ def _enum_texte(enum: type[StrEnum], nom: str) -> Enum:
     return Enum(enum, name=nom, native_enum=False, create_constraint=True, length=30)
 
 
+class RoleCollaborateur(Base):
+    """Un rôle de l'espace admin (spec 059). Les droits effectifs restent dans `permission` : enregistrer un rôle réécrit
+    ceux des collaborateurs qui le suivent."""
+
+    __tablename__ = "role_collaborateur"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    # Les rôles d'origine se retrouvent par leur code (comptes de démonstration) ; nul pour un rôle créé dans l'admin.
+    code: Mapped[str | None] = mapped_column(String(30), unique=True)
+    nom: Mapped[str] = mapped_column(String(100))
+    nom_normalise: Mapped[str] = mapped_column(String(100), unique=True)
+    description: Mapped[str | None] = mapped_column(String(300))
+    actif: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PermissionRole(Base):
+    __tablename__ = "permission_role"
+
+    role_id: Mapped[UUID] = mapped_column(ForeignKey("role_collaborateur.id", ondelete="CASCADE"), primary_key=True)
+    module: Mapped[str] = mapped_column(String(30), primary_key=True)
+    action: Mapped[Action] = mapped_column(_enum_texte(Action, "action"), primary_key=True)
+
+
 class Collaborateur(Base):
     """Profil de gestion d'un compte admin. `utilisateur_id` reste nul tant que l'invitation n'est pas acceptée."""
 
     __tablename__ = "collaborateur"
-    __table_args__ = (CheckConstraint("email = lower(email)", name="email_minuscules"),)
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_minuscules"),
+        CheckConstraint("role_id IS NOT NULL OR sur_mesure", name="sans_role_sur_mesure"),
+    )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
     utilisateur_id: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="CASCADE"), unique=True)
     email: Mapped[str] = mapped_column(String(254), unique=True)
     prenom: Mapped[str] = mapped_column(String(100))
     nom: Mapped[str] = mapped_column(String(100))
+    # Plus lu ni écrit depuis la spec 059, gardé pour l'historique.
     role_depart: Mapped[RoleDepart | None] = mapped_column(_enum_texte(RoleDepart, "role_depart"))
+    # Nul : aucun rôle. `sur_mesure` : le rôle n'est que son origine, ses changements ne le touchent plus.
+    role_id: Mapped[UUID | None] = mapped_column(ForeignKey("role_collaborateur.id", ondelete="RESTRICT"), index=True)
+    sur_mesure: Mapped[bool] = mapped_column(default=True, server_default=text("true"))
+    version: Mapped[int] = mapped_column(Integer, default=1, server_default=text("1"))
+    # Pendant 24 heures après un changement d'adresse, sa double authentification ne se réinitialise pas.
+    email_change_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Et pendant 24 heures après une réinitialisation, son adresse ne change pas : l'un ou l'autre ordre prendrait le
+    # compte.
+    double_auth_reinitialisee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Nul : périmètre national. Le code d'une DRE du référentiel (spec 016).
     perimetre_dre: Mapped[str | None] = mapped_column(ForeignKey(Dre.code, ondelete="RESTRICT"), index=True)
     fin_acces: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -72,6 +111,31 @@ class Invitation(Base):
     utilisee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     annulee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     envoi: Mapped[EnvoiInvitation] = mapped_column(_enum_texte(EnvoiInvitation, "envoi"))
+    cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ChangementEmail(Base):
+    """Une nouvelle adresse en attente de confirmation (spec 059). Une seule demande ouverte par collaborateur ; seule
+    l'empreinte du jeton est gardée."""
+
+    __tablename__ = "changement_email"
+    __table_args__ = (
+        CheckConstraint("confirme_le IS NULL OR annule_le IS NULL", name="confirme_ou_annule"),
+        Index(
+            "uq_changement_email_ouvert",
+            "collaborateur_id",
+            unique=True,
+            postgresql_where=text("confirme_le IS NULL AND annule_le IS NULL"),
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    collaborateur_id: Mapped[UUID] = mapped_column(ForeignKey("collaborateur.id", ondelete="CASCADE"), index=True)
+    email: Mapped[str] = mapped_column(String(254))
+    jeton_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    confirme_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    annule_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

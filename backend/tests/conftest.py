@@ -20,6 +20,7 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from alembic import command
+from app.admin.roles import charger_roles
 from app.cartes.models import TypeCarte
 from app.cartes.service import delivrer
 from app.comptes import motdepasse
@@ -73,6 +74,8 @@ async def _vider_tables() -> None:
         await connexion.run_sync(bareme.charger)
         # Les types d'activité des rapports (spec 038).
         await connexion.run_sync(charger_types)
+        # Les rôles d'origine de l'équipe (spec 059).
+        await connexion.run_sync(charger_roles)
 
 
 async def _charger_annuaire() -> None:

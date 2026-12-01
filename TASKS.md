@@ -8,6 +8,7 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 
 ## En cours
 
+- [ ] [059 — Rôles et permissions des collaborateurs](docs/specs/059-roles-et-permissions/spec.md) : implémentée, relue et auditée le 2026-12-01 ; reste la vérification au navigateur (375 px des rôles et des super-administrateurs, clavier), le guide du super-administrateur et le déploiement de la migration `c41d9e7a2f58` ([tâches](docs/specs/059-roles-et-permissions/tasks.md))
 - [ ] [058 — Forums créés et animés par les encadreurs](docs/specs/058-forums/spec.md) : implémentée, relue, auditée et vérifiée au navigateur le 2026-12-01 ; reste le déploiement de la migration `e2c8a5f0b631`, le droit « Forums » à donner aux modérateurs déjà en poste et, avant la production, l'avis du juriste, la durée de conservation et le contact d'urgence ([ADR-0017](docs/decisions/0017-echanges-dans-les-forums.md), [tâches](docs/specs/058-forums/tasks.md))
 - [ ] [057 — Certification réservée aux élèves](docs/specs/057-certification-reservee-aux-eleves/spec.md) : implémentée, relue et vérifiée au navigateur le 2026-12-01 ; reste le déploiement de la migration `b7d30f5ac914` (compter et prévenir les encadreurs certifiés avant la prod) ([tâches](docs/specs/057-certification-reservee-aux-eleves/tasks.md))
 - [ ] [056 — Rapports d'activité par axe](docs/specs/056-rapports-par-axe/spec.md) : implémentée, relue et vérifiée le 2026-12-01 ; reste le coup d'œil sur l'archive de l'équipe et le déploiement ([tâches](docs/specs/056-rapports-par-axe/tasks.md))
