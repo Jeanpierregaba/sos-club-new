@@ -38,6 +38,8 @@ NIVEAUX_M = (("debutant", 32), ("intermediaire", 24), ("avance", 4))
 NIVEAUX_D = (("avance", 12), ("expert", 8))
 NIVEAUX_100_M = (("debutant", 40), ("intermediaire", 20))
 NIVEAUX_100_D = (("intermediaire", 10), ("avance", 20), ("expert", 10))
+# Le repère « (spec …) » reste dans les données gelées : les migrations s'en servent pour reconnaître leurs quiz. La
+# migration a94e61c7d025 le retire ensuite de ce que les joueurs lisent.
 DESCRIPTION = "Banque officielle des Clubs Santé (spec 049)"
 DESCRIPTION_100 = "Banque officielle des Clubs Santé, 100 quiz (spec 050)"
 

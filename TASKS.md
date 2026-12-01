@@ -77,6 +77,8 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 - [ ] Défi du jour : faire relire les 30 questions de `backend/app/jeux/banque_initiale.py` par l'équipe nationale ; en prod, `python -m app.jeux.banque_initiale` les charge désactivées, à activer après relecture ; agrandir la banque ; écran admin de la banque avec les quiz (R9)
 - [ ] Noms des axes : le document du jeu « Quel axe » (« Gamification & Bourses », « Leadership & Masculinité positive »…) diffère du site (« Bourses & excellence », « Leadership & mentorat »…) : faire trancher et aligner
 - [ ] Faire valider par l'équipe nationale (référentiel du 2026-11-05) : noms, visuels et jalons des 5 badges (provisoires sur `/certification` : 3, 5, 7, 9, 12 quiz), seuil de réussite d'un quiz, plafonds et preuve des partages, barème encadreur
+- [ ] Déployer la migration `a94e61c7d025` (2026-12-01) : elle retire « (spec 049) » et « (spec 050) » des descriptions de quiz lues par les joueurs
+- [ ] Espace admin : des motifs montrent encore « (spec 049) » ou « (spec 050) » (quiz dépubliés, registre des points, certificats) ; les nettoyer à l'affichage seulement, les migrations les comparent à l'identique
 - [ ] Renommer le paquet `tanstack_start_ts`
 - [ ] Suite Playwright des parcours de connexion (garde, en-tête, retour arrière), vérifiés à la main pour l'instant, avant l'ouverture
 

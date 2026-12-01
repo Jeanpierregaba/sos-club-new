@@ -89,7 +89,8 @@ export function EspaceEncadreur({
         {rapports && <AFaireRapports rapports={rapports} />}
         {espace.etat === "actif" && espace.points && <CartesPoints points={espace.points} />}
         {classement && <RangsPersonnels classement={classement} />}
-        <MesPartages />
+        {/* Un compte non vérifié ne partage pas : l'API refuserait la liste. */}
+        {espace.etat === "actif" && <MesPartages />}
         {pointsClub && <PointsClub points={pointsClub} />}
         {espace.etat === "actif" && monClubSante && <ClassementDuClub />}
 

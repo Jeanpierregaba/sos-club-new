@@ -1,15 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowRight,
-  CalendarClock,
-  Check,
-  Crown,
-  HeartPulse,
-  MapPin,
-  UserMinus,
-  UserX,
-  X,
-} from "lucide-react";
+import { ArrowRight, CalendarClock, Check, Crown, MapPin, UserMinus, UserX, X } from "lucide-react";
 import { useState } from "react";
 
 import { Champ, CHAMP_ADMIN, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
@@ -525,10 +515,6 @@ export function EspaceClubSante({
           </select>
         </Champ>
       </DialogueFormulaire>
-      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <HeartPulse aria-hidden className="size-4 text-primary" />
-        Agenda, rapports d'activité et archives arriveront bientôt dans cet espace.
-      </p>
     </div>
   );
 }
