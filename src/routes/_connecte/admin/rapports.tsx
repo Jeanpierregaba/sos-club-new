@@ -33,6 +33,9 @@ export const Route = createFileRoute("/_connecte/admin/rapports")({
     ...(typeof s["dre"] === "string" && /^[a-z0-9-]{1,30}$/.test(s["dre"])
       ? { dre: s["dre"] }
       : {}),
+    ...(typeof s["axe"] === "string" && /^[a-z0-9-]{1,40}$/.test(s["axe"])
+      ? { axe: s["axe"] }
+      : {}),
     ...(typeof s["du"] === "string" && JOUR.test(s["du"]) ? { du: s["du"] } : {}),
     ...(typeof s["au"] === "string" && JOUR.test(s["au"]) ? { au: s["au"] } : {}),
     ...(Number(s["page"]) > 1 ? { page: Number(s["page"]) } : {}),
@@ -123,6 +126,19 @@ function Archive() {
             ))}
           </select>
         )}
+        <select
+          aria-label="Axe"
+          value={recherche.axe ?? ""}
+          onChange={(e) => filtrer({ axe: e.target.value || undefined })}
+          className={`${CHAMP} max-w-full sm:max-w-xs`}
+        >
+          <option value="">Tous les axes</option>
+          {archive.axes.map((a) => (
+            <option key={a.code} value={a.code}>
+              {a.libelle}
+            </option>
+          ))}
+        </select>
         <label className="flex items-center gap-2 text-sm font-semibold">
           Soumis du
           <input
@@ -169,6 +185,9 @@ function Archive() {
                   {r.type_activite && ` · ${r.type_activite}`}
                 </p>
                 <p className="break-words font-bold text-ink">{r.titre}</p>
+                {r.axe && (
+                  <p className="break-words text-xs font-semibold text-logo-blue">{r.axe}</p>
+                )}
                 <p className="break-words text-xs font-semibold text-muted-foreground">
                   {r.club.nom} · {r.dre} · {r.auteur}
                   {r.periode && ` · ${r.periode}`}

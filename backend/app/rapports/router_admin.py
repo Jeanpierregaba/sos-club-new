@@ -17,6 +17,7 @@ from app.rapports import archive, pieces, service
 from app.rapports.models import TYPES_CONTENU, ModeleRapport, Rapport
 from app.rapports.router import document, pdf_de
 from app.rapports.schemas import PageArchive
+from app.referentiel.models import FORMAT_CODE
 
 Base = Annotated[AsyncSession, Depends(get_session)]
 Moderateur = Annotated[Acces, Depends(exiger_permission("moderation", Action.consulter))]
@@ -55,10 +56,13 @@ def _filtres(
     club_id: UUID | None = None,
     dre: Annotated[str | None, Query(max_length=30)] = None,
     recherche: Annotated[str | None, Query(max_length=100)] = None,
+    axe: Annotated[str | None, Query(max_length=40, pattern=FORMAT_CODE)] = None,
     du: date | None = None,
     au: date | None = None,
 ) -> archive.Filtres:
-    return archive.Filtres(modele=modele, etat=etat, club_id=club_id, dre=dre, recherche=recherche, du=du, au=au)
+    return archive.Filtres(
+        modele=modele, etat=etat, club_id=club_id, dre=dre, recherche=recherche, axe=axe, du=du, au=au
+    )
 
 
 Filtres = Annotated[archive.Filtres, Depends(_filtres)]

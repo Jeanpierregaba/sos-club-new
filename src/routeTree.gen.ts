@@ -105,6 +105,7 @@ import { Route as ConnecteMonClubActualitesNouveauRouteImport } from './routes/_
 import { Route as ConnecteMonClubAgendaIndexRouteImport } from './routes/_connecte/mon-club.agenda.index'
 import { Route as ConnecteMonClubAgendaIdRouteImport } from './routes/_connecte/mon-club.agenda.$id'
 import { Route as ConnecteMonClubAgendaNouveauRouteImport } from './routes/_connecte/mon-club.agenda.nouveau'
+import { Route as ConnecteRapportsAxeCodeRouteImport } from './routes/_connecte/rapports.axe.$code'
 import { Route as ConnecteAdminPointsCloturesIndexRouteImport } from './routes/_connecte/admin/points.clotures.index'
 import { Route as ConnecteAdminPointsCloturesSemestreIdRouteImport } from './routes/_connecte/admin/points.clotures.$semestreId'
 
@@ -624,6 +625,11 @@ const ConnecteMonClubAgendaNouveauRoute =
     path: '/mon-club/agenda/nouveau',
     getParentRoute: () => ConnecteRoute,
   } as any)
+const ConnecteRapportsAxeCodeRoute = ConnecteRapportsAxeCodeRouteImport.update({
+  id: '/rapports/axe/$code',
+  path: '/rapports/axe/$code',
+  getParentRoute: () => ConnecteRoute,
+} as any)
 const ConnecteAdminPointsCloturesIndexRoute =
   ConnecteAdminPointsCloturesIndexRouteImport.update({
     id: '/clotures/',
@@ -724,6 +730,7 @@ export interface FileRoutesByFullPath {
   '/mon-club/actualites/nouveau': typeof ConnecteMonClubActualitesNouveauRoute
   '/mon-club/agenda/$id': typeof ConnecteMonClubAgendaIdRoute
   '/mon-club/agenda/nouveau': typeof ConnecteMonClubAgendaNouveauRoute
+  '/rapports/axe/$code': typeof ConnecteRapportsAxeCodeRoute
   '/admin/bibliotheque/': typeof ConnecteAdminBibliothequeIndexRoute
   '/admin/certification/': typeof ConnecteAdminCertificationIndexRoute
   '/admin/collaborateurs/': typeof ConnecteAdminCollaborateursIndexRoute
@@ -817,6 +824,7 @@ export interface FileRoutesByTo {
   '/mon-club/actualites/nouveau': typeof ConnecteMonClubActualitesNouveauRoute
   '/mon-club/agenda/$id': typeof ConnecteMonClubAgendaIdRoute
   '/mon-club/agenda/nouveau': typeof ConnecteMonClubAgendaNouveauRoute
+  '/rapports/axe/$code': typeof ConnecteRapportsAxeCodeRoute
   '/admin/bibliotheque': typeof ConnecteAdminBibliothequeIndexRoute
   '/admin/certification': typeof ConnecteAdminCertificationIndexRoute
   '/admin/collaborateurs': typeof ConnecteAdminCollaborateursIndexRoute
@@ -918,6 +926,7 @@ export interface FileRoutesById {
   '/_connecte/mon-club/actualites/nouveau': typeof ConnecteMonClubActualitesNouveauRoute
   '/_connecte/mon-club/agenda/$id': typeof ConnecteMonClubAgendaIdRoute
   '/_connecte/mon-club/agenda/nouveau': typeof ConnecteMonClubAgendaNouveauRoute
+  '/_connecte/rapports/axe/$code': typeof ConnecteRapportsAxeCodeRoute
   '/_connecte/admin/bibliotheque/': typeof ConnecteAdminBibliothequeIndexRoute
   '/_connecte/admin/certification/': typeof ConnecteAdminCertificationIndexRoute
   '/_connecte/admin/collaborateurs/': typeof ConnecteAdminCollaborateursIndexRoute
@@ -1019,6 +1028,7 @@ export interface FileRouteTypes {
     | '/mon-club/actualites/nouveau'
     | '/mon-club/agenda/$id'
     | '/mon-club/agenda/nouveau'
+    | '/rapports/axe/$code'
     | '/admin/bibliotheque/'
     | '/admin/certification/'
     | '/admin/collaborateurs/'
@@ -1112,6 +1122,7 @@ export interface FileRouteTypes {
     | '/mon-club/actualites/nouveau'
     | '/mon-club/agenda/$id'
     | '/mon-club/agenda/nouveau'
+    | '/rapports/axe/$code'
     | '/admin/bibliotheque'
     | '/admin/certification'
     | '/admin/collaborateurs'
@@ -1212,6 +1223,7 @@ export interface FileRouteTypes {
     | '/_connecte/mon-club/actualites/nouveau'
     | '/_connecte/mon-club/agenda/$id'
     | '/_connecte/mon-club/agenda/nouveau'
+    | '/_connecte/rapports/axe/$code'
     | '/_connecte/admin/bibliotheque/'
     | '/_connecte/admin/certification/'
     | '/_connecte/admin/collaborateurs/'
@@ -1935,6 +1947,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnecteMonClubAgendaNouveauRouteImport
       parentRoute: typeof ConnecteRoute
     }
+    '/_connecte/rapports/axe/$code': {
+      id: '/_connecte/rapports/axe/$code'
+      path: '/rapports/axe/$code'
+      fullPath: '/rapports/axe/$code'
+      preLoaderRoute: typeof ConnecteRapportsAxeCodeRouteImport
+      parentRoute: typeof ConnecteRoute
+    }
     '/_connecte/admin/points/clotures/': {
       id: '/_connecte/admin/points/clotures/'
       path: '/clotures'
@@ -2129,6 +2148,7 @@ interface ConnecteRouteChildren {
   ConnecteMonClubActualitesNouveauRoute: typeof ConnecteMonClubActualitesNouveauRoute
   ConnecteMonClubAgendaIdRoute: typeof ConnecteMonClubAgendaIdRoute
   ConnecteMonClubAgendaNouveauRoute: typeof ConnecteMonClubAgendaNouveauRoute
+  ConnecteRapportsAxeCodeRoute: typeof ConnecteRapportsAxeCodeRoute
   ConnecteCertificationParcoursIndexRoute: typeof ConnecteCertificationParcoursIndexRoute
   ConnecteMonClubAgendaIndexRoute: typeof ConnecteMonClubAgendaIndexRoute
 }
@@ -2156,6 +2176,7 @@ const ConnecteRouteChildren: ConnecteRouteChildren = {
   ConnecteMonClubActualitesNouveauRoute: ConnecteMonClubActualitesNouveauRoute,
   ConnecteMonClubAgendaIdRoute: ConnecteMonClubAgendaIdRoute,
   ConnecteMonClubAgendaNouveauRoute: ConnecteMonClubAgendaNouveauRoute,
+  ConnecteRapportsAxeCodeRoute: ConnecteRapportsAxeCodeRoute,
   ConnecteCertificationParcoursIndexRoute:
     ConnecteCertificationParcoursIndexRoute,
   ConnecteMonClubAgendaIndexRoute: ConnecteMonClubAgendaIndexRoute,

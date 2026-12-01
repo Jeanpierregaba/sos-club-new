@@ -51,6 +51,7 @@
  "/quiz/$id",
  "/rapports",
  "/rapports/$id",
+ "/rapports/axe/$code",
  "/site-officiel",
  "/temoignages"
 ]

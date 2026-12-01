@@ -40,7 +40,10 @@ export function FormulaireRapport({
   semestres,
   activites = [],
   evenements = [],
+  onEnregistre,
 }: {
+  // Le rapport tel que l'API vient de l'enregistrer : la page suit son axe (spec 056).
+  onEnregistre?: (rapport: RapportDetail) => void;
   // Spec 041 : les événements passés et publiés du club, qu'un rapport d'activité peut documenter.
   evenements?: { id: string; libelle: string }[];
   // Spec 038 : les rapports d'activité du club, rappelés dans un mensuel pour le mois choisi.
@@ -58,6 +61,10 @@ export function FormulaireRapport({
   const [occupe, setOccupe] = useState(false);
   const [attestation, setAttestation] = useState(false);
   const modele = rapport.modele;
+  // Un axe fermé depuis la création reste proposé au rapport qui le porte déjà (spec 038).
+  const choixAxes = axes.map((a) => ({ valeur: a.code, libelle: a.libelle }));
+  if (rapport.axe && !choixAxes.some((a) => a.valeur === rapport.axe?.code))
+    choixAxes.push({ valeur: rapport.axe.code, libelle: rapport.axe.libelle });
   const participants = (donnees["participants"] ?? {}) as Record<string, number | null>;
   const videos = ((donnees["videos"] ?? []) as string[]).join("\n");
 
@@ -71,6 +78,7 @@ export function FormulaireRapport({
       if (nouveau) {
         setRapport(nouveau);
         setDonnees(nouveau.donnees);
+        onEnregistre?.(nouveau);
       }
       if (succes) setMessage(succes);
     } catch (e) {
@@ -99,7 +107,21 @@ export function FormulaireRapport({
       </Alert>
 
       {modele === "activite" && (
-        <div className="grid gap-4 sm:grid-cols-3">
+        <Bloc
+          libelle="Axe *"
+          id="axe_code"
+          aide="Tu peux changer d'axe tant que le rapport n'est pas soumis."
+        >
+          <Choix
+            id="axe_code"
+            valeur={donnees["axe_code"] as string | null}
+            options={choixAxes}
+            onChange={(v) => changer("axe_code", v)}
+          />
+        </Bloc>
+      )}
+      {modele === "activite" && (
+        <div className="grid gap-4 sm:grid-cols-2">
           <Bloc libelle="Date de l'activité *" id="date_activite">
             <Input
               id="date_activite"
@@ -114,14 +136,6 @@ export function FormulaireRapport({
               valeur={donnees["type_activite"] as string | null}
               options={types.map((t) => ({ valeur: t.code, libelle: t.libelle }))}
               onChange={(v) => changer("type_activite", v)}
-            />
-          </Bloc>
-          <Bloc libelle="Axe *" id="axe_code">
-            <Choix
-              id="axe_code"
-              valeur={donnees["axe_code"] as string | null}
-              options={axes.map((a) => ({ valeur: a.code, libelle: a.libelle }))}
-              onChange={(v) => changer("axe_code", v)}
             />
           </Bloc>
         </div>

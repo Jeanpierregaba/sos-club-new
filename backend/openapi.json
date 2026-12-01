@@ -12828,6 +12828,48 @@
         }
       }
     },
+    "/api/rapports/axes/{code}": {
+      "get": {
+        "tags": [
+          "rapports"
+        ],
+        "summary": "Lister Par Axe",
+        "operationId": "lister_par_axe_api_rapports_axes__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RapportsDunAxe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/rapports/types-activite": {
       "get": {
         "tags": [
@@ -13587,6 +13629,24 @@
             }
           },
           {
+            "name": "axe",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Axe"
+            }
+          },
+          {
             "name": "du",
             "in": "query",
             "required": false,
@@ -13740,6 +13800,24 @@
                 }
               ],
               "title": "Recherche"
+            }
+          },
+          {
+            "name": "axe",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40,
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Axe"
             }
           },
           {
@@ -16080,6 +16158,24 @@
         ],
         "title": "AxePublic"
       },
+      "AxeRapport": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "libelle"
+        ],
+        "title": "AxeRapport"
+      },
       "BadgeAdmin": {
         "properties": {
           "rang": {
@@ -16940,6 +17036,59 @@
         ],
         "title": "CarteAdmin",
         "description": "La carte dans la fiche d'un inscrit. Le code du QR n'y figure pas."
+      },
+      "CarteAxe": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "ouvert": {
+            "type": "boolean",
+            "title": "Ouvert"
+          },
+          "soumis": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soumis"
+          },
+          "approuves": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approuves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "libelle",
+          "description",
+          "ouvert",
+          "soumis",
+          "approuves"
+        ],
+        "title": "CarteAxe",
+        "description": "Un axe et les rapports du club sur l'année académique (spec 056) ; compteurs nuls sans club en service."
       },
       "CarteDre": {
         "properties": {
@@ -19828,6 +19977,19 @@
         "properties": {
           "modele": {
             "$ref": "#/components/schemas/ModeleRapport"
+          },
+          "axe_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "pattern": "^[a-z0-9-]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axe Code"
           }
         },
         "additionalProperties": false,
@@ -25466,6 +25628,17 @@
               }
             ],
             "title": "Doublon De"
+          },
+          "axe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axe"
           }
         },
         "type": "object",
@@ -25483,7 +25656,8 @@
           "soumis_le",
           "points_auteur",
           "points_club",
-          "doublon_de"
+          "doublon_de",
+          "axe"
         ],
         "title": "LigneArchive"
       },
@@ -26742,13 +26916,21 @@
             },
             "type": "array",
             "title": "Modeles"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/CarteAxe"
+            },
+            "type": "array",
+            "title": "Axes"
           }
         },
         "type": "object",
         "required": [
           "rapports",
           "club",
-          "modeles"
+          "modeles",
+          "axes"
         ],
         "title": "MesRapports"
       },
@@ -27504,6 +27686,13 @@
             },
             "type": "array",
             "title": "Rapports"
+          },
+          "axes": {
+            "items": {
+              "$ref": "#/components/schemas/AxeRapport"
+            },
+            "type": "array",
+            "title": "Axes"
           }
         },
         "type": "object",
@@ -27511,7 +27700,8 @@
           "total",
           "page",
           "par_page",
-          "rapports"
+          "rapports",
+          "axes"
         ],
         "title": "PageArchive"
       },
@@ -30397,6 +30587,16 @@
             ],
             "title": "Periode"
           },
+          "axe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxeRapport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "club": {
             "$ref": "#/components/schemas/ClubRapport"
           },
@@ -30521,6 +30721,7 @@
           "etat",
           "titre",
           "periode",
+          "axe",
           "club",
           "auteur",
           "mien",
@@ -30687,6 +30888,16 @@
             ],
             "title": "Periode"
           },
+          "axe": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AxeRapport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "club": {
             "$ref": "#/components/schemas/ClubRapport"
           },
@@ -30760,6 +30971,7 @@
           "etat",
           "titre",
           "periode",
+          "axe",
           "club",
           "auteur",
           "mien",
@@ -30799,6 +31011,42 @@
           "titre"
         ],
         "title": "RapportVoisin"
+      },
+      "RapportsDunAxe": {
+        "properties": {
+          "axe": {
+            "$ref": "#/components/schemas/CarteAxe"
+          },
+          "rapports": {
+            "items": {
+              "$ref": "#/components/schemas/RapportResume"
+            },
+            "type": "array",
+            "title": "Rapports"
+          },
+          "club": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClubRapport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "peut_deposer": {
+            "type": "boolean",
+            "title": "Peut Deposer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "axe",
+          "rapports",
+          "club",
+          "peut_deposer"
+        ],
+        "title": "RapportsDunAxe"
       },
       "RefusDemandeEntree": {
         "properties": {

@@ -10,11 +10,13 @@ type Document = { id: string; nom: string; type: string; octets: number };
 export function ChampsRapport({
   modele,
   donnees,
+  axe,
   documents = [],
   urlDocument,
 }: {
   modele: ModeleRapport;
   donnees: Record<string, unknown>;
+  axe?: string | undefined;
   documents?: Document[];
   urlDocument?: (id: string) => string;
 }) {
@@ -24,6 +26,14 @@ export function ChampsRapport({
   const nombres = PARTICIPANTS.filter((p) => typeof participants[p.cle] === "number");
   return (
     <div className="space-y-4">
+      {axe && (
+        <section>
+          <h3 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
+            Axe
+          </h3>
+          <p className="mt-1 break-words text-ink">{axe}</p>
+        </section>
+      )}
       {champs.map((c) => (
         <section key={c.cle}>
           <h3 className="text-xs font-extrabold uppercase tracking-wider text-muted-foreground">

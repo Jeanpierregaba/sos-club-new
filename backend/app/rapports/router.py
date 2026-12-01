@@ -30,6 +30,7 @@ from app.rapports.schemas import (
     MesRapports,
     Modification,
     RapportDetail,
+    RapportsDunAxe,
     SemestreRapport,
     TypeActivite,
     VersionEntree,
@@ -57,6 +58,12 @@ async def lister(utilisateur: Connecte, db: Base) -> MesRapports:
         return await service.mes_rapports(db, utilisateur)
 
 
+@router.get("/axes/{code}")
+async def lister_par_axe(code: str, utilisateur: Connecte, db: Base) -> RapportsDunAxe:
+    with _traduire():
+        return await service.rapports_dun_axe(db, utilisateur, code)
+
+
 @router.get("/types-activite")
 async def types_activite(_: Connecte, db: Base) -> list[TypeActivite]:
     return [TypeActivite(code=t.code, libelle=t.libelle) for t in await service.types_activite(db)]
@@ -74,7 +81,7 @@ async def semestres(_: Connecte, db: Base) -> list[SemestreRapport]:
 @router.post("", status_code=status.HTTP_201_CREATED)
 async def creer(entree: Creation, utilisateur: Connecte, db: Base) -> RapportDetail:
     with _traduire():
-        return await service.creer(db, utilisateur, entree.modele)
+        return await service.creer(db, utilisateur, entree.modele, entree.axe_code)
 
 
 @router.get("/{contenu_id}")

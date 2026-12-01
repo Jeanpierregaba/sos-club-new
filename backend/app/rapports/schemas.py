@@ -9,6 +9,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validat
 
 from app.fichiers.youtube import identifiant_youtube
 from app.rapports.models import ModeleRapport
+from app.referentiel.models import FORMAT_CODE
 
 Court = Annotated[str, Field(max_length=200)]
 Texte = Annotated[str, Field(max_length=5000)]
@@ -128,6 +129,8 @@ class Creation(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     modele: ModeleRapport
+    # L'axe d'un rapport d'activité (spec 056), facultatif à la création.
+    axe_code: str | None = Field(default=None, max_length=40, pattern=FORMAT_CODE)
 
 
 class Modification(BaseModel):
@@ -153,6 +156,20 @@ class ClubRapport(BaseModel):
     nom: str
 
 
+class AxeRapport(BaseModel):
+    code: str
+    libelle: str
+
+
+class CarteAxe(AxeRapport):
+    """Un axe et les rapports du club sur l'année académique (spec 056) ; compteurs nuls sans club en service."""
+
+    description: str
+    ouvert: bool
+    soumis: int | None
+    approuves: int | None
+
+
 class Lecture(BaseModel):
     nom: str
     consulte_le: datetime | None
@@ -165,6 +182,8 @@ class RapportResume(BaseModel):
     etat: EtatRapport
     titre: str
     periode: str | None
+    # L'axe de la version que chacun voit (rapport d'activité seulement, spec 056).
+    axe: AxeRapport | None
     club: ClubRapport
     auteur: str
     mien: bool
@@ -227,6 +246,14 @@ class MesRapports(BaseModel):
     # Nul si l'utilisateur n'a plus de club en service : il garde la liste de ses rapports.
     club: ClubRapport | None
     modeles: list[ModeleRapport]
+    axes: list[CarteAxe]
+
+
+class RapportsDunAxe(BaseModel):
+    axe: CarteAxe
+    rapports: list[RapportResume]
+    club: ClubRapport | None
+    peut_deposer: bool
 
 
 class SemestreRapport(BaseModel):
@@ -251,6 +278,7 @@ class LigneArchive(BaseModel):
     points_auteur: int | None
     points_club: int | None
     doublon_de: str | None
+    axe: str | None
 
 
 class PageArchive(BaseModel):
@@ -258,3 +286,5 @@ class PageArchive(BaseModel):
     page: int
     par_page: int
     rapports: list[LigneArchive]
+    # Tous les axes, fermés compris : les choix du filtre (spec 056).
+    axes: list[AxeRapport]

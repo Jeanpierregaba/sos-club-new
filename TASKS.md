@@ -8,6 +8,7 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 
 ## En cours
 
+- [ ] [056 — Rapports d'activité par axe](docs/specs/056-rapports-par-axe/spec.md) : implémentée, relue et vérifiée le 2026-12-01 ; reste le coup d'œil sur l'archive de l'équipe et le déploiement ([tâches](docs/specs/056-rapports-par-axe/tasks.md))
 - [ ] [055 — Mot de passe des collaborateurs](docs/specs/055-mot-de-passe-des-collaborateurs/spec.md) : implémentée, relue et vérifiée au navigateur le 2026-11-30 ; reste le déploiement ([tâches](docs/specs/055-mot-de-passe-des-collaborateurs/tasks.md))
 - [ ] [054 — Annonce « Le site officiel est en ligne » (preprod)](docs/specs/054-annonce-site-officiel/spec.md) : implémentée, relue et vérifiée au navigateur en local le 2026-11-30 ; reste à l'activer sur la preprod ([tâches](docs/specs/054-annonce-site-officiel/tasks.md))
 - [ ] [053 — Statut des élèves, rôle des encadreurs et bureau du club](docs/specs/053-statut-eleves-et-encadreurs/spec.md) : implémentée et relue le 2026-11-30, critères d'acceptation vérifiés par les tests ; reste la vérification au navigateur des écrans connectés, et la migration `5e3a9c71d204` à déployer ([tâches](docs/specs/053-statut-eleves-et-encadreurs/tasks.md))

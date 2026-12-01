@@ -1231,6 +1231,8 @@ export type ModeleRapport = Schemas["ModeleRapport"];
 export type RapportResume = Schemas["RapportResume"];
 export type RapportDetail = Schemas["RapportDetail"];
 export type MesRapports = Schemas["MesRapports"];
+export type RapportsDunAxe = Schemas["RapportsDunAxe"];
+export type CarteAxe = Schemas["CarteAxe"];
 export type TypeActivite = Schemas["TypeActivite"];
 export type RapportModeration = Schemas["RapportModeration"];
 export type TypeActiviteAdmin = Schemas["TypeActiviteAdmin"];
@@ -1242,8 +1244,11 @@ const RAPPORTS = "/api/rapports";
 export const chargerMesRapports = () => requeteApi<MesRapports>(RAPPORTS);
 export const chargerRapport = (id: string) => requeteApi<RapportDetail>(`${RAPPORTS}/${id}`);
 export const chargerTypesActivite = () => requeteApi<TypeActivite[]>(`${RAPPORTS}/types-activite`);
-export const creerRapport = (modele: ModeleRapport) =>
-  envoyerJson<RapportDetail>(RAPPORTS, { modele });
+export const creerRapport = (modele: ModeleRapport, axeCode?: string) =>
+  envoyerJson<RapportDetail>(RAPPORTS, { modele, ...(axeCode ? { axe_code: axeCode } : {}) });
+// Spec 056 : les rapports d'activité d'un axe.
+export const chargerRapportsDunAxe = (code: string) =>
+  requeteApi<RapportsDunAxe>(`${RAPPORTS}/axes/${encodeURIComponent(code)}`);
 export const modifierRapport = (id: string, version: number, donnees: Record<string, unknown>) =>
   envoyerJson<RapportDetail>(`${RAPPORTS}/${id}`, { version, donnees }, "PUT");
 export const soumettreRapport = (id: string, version: number) =>
@@ -1296,6 +1301,7 @@ export type FiltresArchive = {
   etat?: "soumis" | "a_corriger" | "approuve" | "refuse" | undefined;
   dre?: string | undefined;
   recherche?: string | undefined;
+  axe?: string | undefined;
   du?: string | undefined;
   au?: string | undefined;
   page?: number | undefined;

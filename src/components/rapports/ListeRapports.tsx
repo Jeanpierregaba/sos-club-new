@@ -33,6 +33,7 @@ export function ListeRapports({ rapports, vide }: { rapports: RapportResume[]; v
             <p className="mt-1 break-words font-display text-xl text-ink">{r.titre}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
               <EtatRapport etat={r.etat} />
+              {r.axe && <span className="font-semibold text-logo-blue">{r.axe.libelle}</span>}
               {r.periode && <span>{r.periode}</span>}
               {!r.mien && <span>par {r.auteur}</span>}
               <span>Modifié le {dateCourte(r.modifie_le)}</span>

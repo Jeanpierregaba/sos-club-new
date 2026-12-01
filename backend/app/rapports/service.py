@@ -9,7 +9,7 @@ from typing import Any
 from uuid import UUID
 
 from pydantic import ValidationError
-from sqlalchemy import Uuid, delete, literal, select
+from sqlalchemy import ColumnElement, Uuid, delete, literal, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -31,6 +31,7 @@ from app.moderation.service import Introuvable
 from app.notifications.service import notifier
 from app.points.models import Semestre
 from app.points.service import aujourd_hui
+from app.rapports import axes as axes_rapport
 from app.rapports import types as types_rapport
 from app.rapports.models import (
     PREFIXES,
@@ -54,6 +55,7 @@ from app.rapports.schemas import (
     PhotoRapport,
     RapportDetail,
     RapportResume,
+    RapportsDunAxe,
     manquants,
     titre_de,
 )
@@ -211,6 +213,7 @@ async def _resumes(
         (l.contenu_id, l.utilisateur_id): l.consulte_le
         for l in (await db.scalars(select(LectureRapport).where(LectureRapport.contenu_id.in_(ids)))).all()
     }
+    axes = await axes_rapport.tous(db)
     noms = await _noms(db, {c.auteur_id for c, _ in lignes} | {i for e in equipes.values() for i in e})
     resultats = []
     for contenu, rapport in lignes:
@@ -232,6 +235,7 @@ async def _resumes(
                 etat=ETATS.get(contenu.etat, "brouillon"),
                 titre=titre_de(rapport.modele, version.donnees if version else {}),
                 periode=_periode(rapport, semestres),
+                axe=axes_rapport.axe_de(version.donnees if version else {}, axes),
                 club=ClubRapport(id=rapport.club_id, nom=clubs.get(rapport.club_id, "")),
                 auteur=noms.get(contenu.auteur_id, ""),
                 mien=contenu.auteur_id == utilisateur.id,
@@ -337,14 +341,14 @@ async def detail(
 # Liste et lecture ----------------------------------------------------------------------------------------------
 
 
-async def mes_rapports(db: AsyncSession, utilisateur: Utilisateur) -> MesRapports:
-    """Mes rapports, puis ceux du club que je reçois, du plus récent au plus ancien. Un auteur garde toujours la
-    liste des siens, même si son club n'est plus en service ou qu'il l'a quitté (spec 038, 7)."""
+async def _visibles(db: AsyncSession, utilisateur: Utilisateur) -> tuple[ColumnElement[bool], Club | None, bool]:
+    """Ce que cette personne voit, son club en service et si elle en est la présidente ou le président. Un auteur
+    garde toujours la liste des siens, même si son club n'est plus en service ou qu'il l'a quitté (spec 038, 7)."""
     try:
         club, president = await club_de_l_auteur(db, utilisateur)
     except Refus:
         club, president = None, False
-    visibles = Contenu.auteur_id == utilisateur.id
+    visibles: ColumnElement[bool] = Contenu.auteur_id == utilisateur.id
     if club is not None:
         du_club = (Rapport.club_id == club.id) & Rapport.reference.is_not(None)
         if president:
@@ -355,19 +359,55 @@ async def mes_rapports(db: AsyncSession, utilisateur: Utilisateur) -> MesRapport
     ):
         # Ni club ni rapport : la page explique pourquoi.
         await club_de_l_auteur(db, utilisateur)
+    return visibles, club, president
+
+
+async def _liste(db: AsyncSession, utilisateur: Utilisateur, *conditions: ColumnElement[bool]) -> list[RapportResume]:
     lignes = (
         await db.execute(
             select(Contenu, Rapport)
             .join(Rapport, Rapport.contenu_id == Contenu.id)
-            .where(visibles)
+            .where(*conditions)
             .order_by(Contenu.modifie_le.desc())
             .limit(LIMITE_LISTE)
         )
     ).all()
+    return await _resumes(db, utilisateur, [(c, r) for c, r in lignes])
+
+
+async def mes_rapports(db: AsyncSession, utilisateur: Utilisateur) -> MesRapports:
+    """Mes rapports, puis ceux du club que je reçois, du plus récent au plus ancien."""
+    visibles, club, president = await _visibles(db, utilisateur)
     return MesRapports(
-        rapports=await _resumes(db, utilisateur, [(c, r) for c, r in lignes]),
+        rapports=await _liste(db, utilisateur, visibles),
         club=ClubRapport(id=club.id, nom=club.nom) if club is not None else None,
         modeles=[] if club is None else [ModeleRapport.activite] if president else list(ModeleRapport),
+        axes=await axes_rapport.cartes(db, utilisateur.id, club.id if club else None, visibles),
+    )
+
+
+async def rapports_dun_axe(db: AsyncSession, utilisateur: Utilisateur, code: str) -> RapportsDunAxe:
+    """Les rapports d'activité de cet axe que la personne voit déjà, toutes années confondues (spec 056)."""
+    try:
+        visibles, club, _ = await _visibles(db, utilisateur)
+    except Refus as refus:
+        # Ni club ni rapport : un refus, à ne pas confondre avec un axe introuvable.
+        raise Refus(str(refus), 403) from None
+    cartes = await axes_rapport.cartes(db, utilisateur.id, club.id if club else None, visibles)
+    carte = next((c for c in cartes if c.code == code), None)
+    if carte is None:
+        raise Refus("Cet axe est introuvable.", 404)
+    return RapportsDunAxe(
+        axe=carte,
+        rapports=await _liste(
+            db,
+            utilisateur,
+            visibles,
+            Rapport.modele == ModeleRapport.activite,
+            axes_rapport.champ_vu("axe_code", utilisateur.id) == code,
+        ),
+        club=ClubRapport(id=club.id, nom=club.nom) if club is not None else None,
+        peut_deposer=club is not None and carte.ouvert,
     )
 
 
@@ -389,11 +429,21 @@ async def types_activite(db: AsyncSession) -> list[TypeActivite]:
 # Écriture ------------------------------------------------------------------------------------------------------
 
 
-async def creer(db: AsyncSession, utilisateur: Utilisateur, modele: ModeleRapport) -> RapportDetail:
+async def creer(
+    db: AsyncSession, utilisateur: Utilisateur, modele: ModeleRapport, axe_code: str | None = None
+) -> RapportDetail:
     club, president = await club_de_l_auteur(db, utilisateur)
     if president and modele is not ModeleRapport.activite:
         raise Refus("Le rapport mensuel et le bilan semestriel sont réservés aux encadreurs.", 403)
-    contenu = await moteur.creer(db, utilisateur, TYPES_CONTENU[modele], {}, club_id=club.id)
+    donnees: dict[str, Any] = {}
+    if axe_code is not None:
+        if modele is not ModeleRapport.activite:
+            raise Refus("Seul un rapport d'activité porte un axe.", 422)
+        axe = await db.get(Axe, axe_code)
+        if axe is None or not axe.actif:
+            raise Refus("Cet axe n'existe pas ou n'est plus proposé.", 422)
+        donnees["axe_code"] = axe_code
+    contenu = await moteur.creer(db, utilisateur, TYPES_CONTENU[modele], donnees, club_id=club.id)
     rapport = Rapport(contenu_id=contenu.id, modele=modele, club_id=club.id)
     db.add(rapport)
     await db.commit()

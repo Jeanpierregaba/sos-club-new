@@ -67,6 +67,7 @@ def generer(rapport: RapportDetail, genere_le: datetime) -> bytes:
             " · ".join(x for x in (rapport.club.nom, rapport.periode or "", f"par {rapport.auteur}", "approuvé") if x),
             _tete,
         ),
+        *([_p(f"Axe : {rapport.axe.libelle}", _tete)] if rapport.axe else []),
         Spacer(1, 4 * mm),
     ]
     for cle, libelle in TEXTES[rapport.modele.value]:

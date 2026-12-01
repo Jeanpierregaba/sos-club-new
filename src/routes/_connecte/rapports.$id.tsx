@@ -1,5 +1,6 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { ArrowLeft, Download } from "lucide-react";
+import { useState } from "react";
 
 import { ChampsRapport } from "@/components/rapports/ChampsRapport";
 import { EtatRapport } from "@/components/rapports/EtatRapport";
@@ -56,7 +57,7 @@ export const Route = createFileRoute("/_connecte/rapports/$id")({
     ],
   }),
   errorComponent: ServiceIndisponible,
-  component: Rapport,
+  component: PageRapport,
 });
 
 const DECISIONS: Record<string, string> = {
@@ -65,17 +66,31 @@ const DECISIONS: Record<string, string> = {
   refuser: "Refusé",
 };
 
+// Un autre rapport repart de son propre état.
+function PageRapport() {
+  const { id } = Route.useParams();
+  return <Rapport key={id} />;
+}
+
 function Rapport() {
   const { rapport, axes, types, semestres, activites, evenements } = Route.useLoaderData();
+  const [axe, setAxe] = useState(rapport.axe);
   return (
     <main className="min-h-screen bg-carnet px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-3xl space-y-6">
-        <Link
-          to="/rapports"
-          className="inline-flex items-center gap-2 text-sm font-bold text-logo-blue hover:underline"
+        <nav
+          aria-label="Retour"
+          className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold text-logo-blue"
         >
-          <ArrowLeft className="size-4" /> Rapports
-        </Link>
+          <Link to="/rapports" className="inline-flex items-center gap-2 hover:underline">
+            <ArrowLeft className="size-4 shrink-0" /> Rapports
+          </Link>
+          {axe && (
+            <Link to="/rapports/axe/$code" params={{ code: axe.code }} className="hover:underline">
+              Rapports de cet axe
+            </Link>
+          )}
+        </nav>
         <header>
           <p className="text-xs font-extrabold uppercase tracking-wider text-logo-blue">
             {MODELES[rapport.modele].libelle}
@@ -133,12 +148,14 @@ function Rapport() {
             semestres={semestres}
             activites={activites}
             evenements={evenements}
+            onEnregistre={(enregistre) => setAxe(enregistre.axe)}
           />
         ) : (
           <section className="space-y-4 rounded-3xl bg-card p-5 shadow-card">
             <ChampsRapport
               modele={rapport.modele}
               donnees={rapport.donnees}
+              axe={rapport.axe?.libelle}
               documents={rapport.documents}
               urlDocument={(piece) => urlDocumentRapport(rapport.id, piece)}
             />

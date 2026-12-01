@@ -1,4 +1,4 @@
-import type { ModeleRapport, RapportResume } from "@/lib/api/client";
+import type { CarteAxe, ModeleRapport, RapportResume } from "@/lib/api/client";
 
 // Rapports (spec 038) : libellés des modèles, des états et des champs, partagés par l'espace et l'admin.
 export const MODELES: Record<ModeleRapport, { libelle: string; aide: string; points: string }> = {
@@ -81,3 +81,10 @@ export const octetsLisibles = (octets: number) =>
   octets >= 1024 * 1024
     ? `${(octets / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`
     : `${Math.max(1, Math.round(octets / 1024))} Ko`;
+
+// Les nombres d'un axe pour le club, sur l'année académique (spec 056). Sans club en service, pas de nombre.
+export function compteursAxe(axe: CarteAxe): string | null {
+  if (axe.soumis === null || axe.approuves === null) return null;
+  if (axe.soumis + axe.approuves === 0) return "Aucun rapport";
+  return `${axe.soumis} soumis · ${axe.approuves} approuvé${axe.approuves > 1 ? "s" : ""}`;
+}

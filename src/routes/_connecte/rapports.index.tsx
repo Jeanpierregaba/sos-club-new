@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-ro
 import { ArrowLeft, Plus } from "lucide-react";
 import { useState } from "react";
 
+import { CartesAxes } from "@/components/rapports/CartesAxes";
 import { ListeRapports } from "@/components/rapports/ListeRapports";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Button } from "@/components/ui/button";
@@ -49,16 +50,22 @@ function Rapports() {
   const { onglet = "miens" } = Route.useSearch();
   const navigate = useNavigate();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [occupe, setOccupe] = useState(false);
   const miens = mes?.rapports.filter((r) => r.mien) ?? [];
+  // Le rapport d'activité se dépose depuis la page de son axe (spec 056).
+  const autresModeles = mes?.modeles.filter((m) => m !== "activite") ?? [];
   const duClub = mes?.rapports.filter((r) => !r.mien) ?? [];
 
   const nouveau = async (modele: ModeleRapport) => {
     setErreur(null);
+    setOccupe(true);
     try {
       const rapport = await creerRapport(modele);
       await navigate({ to: "/rapports/$id", params: { id: rapport.id } });
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    } finally {
+      setOccupe(false);
     }
   };
 
@@ -89,23 +96,42 @@ function Rapports() {
                 ? `Chaque rapport de ${mes.club.nom} est reçu par les encadreurs du club, puis examiné par l'équipe. Les points arrivent à l'approbation ; rien n'est publié sur le site.`
                 : "Ton club n'est plus en service, ou tu ne le suis plus : tu retrouves ici tes rapports, sans pouvoir en déposer de nouveaux."}
             </p>
-            <div className="mt-6 grid gap-3 sm:grid-cols-3">
-              {mes.modeles.map((modele) => (
-                <Button
-                  key={modele}
-                  variant="outline"
-                  onClick={() => nouveau(modele)}
-                  className="h-auto flex-col items-start gap-1 whitespace-normal rounded-3xl bg-card p-4 text-left shadow-card"
-                >
-                  <span className="inline-flex items-center gap-2 font-bold text-logo-blue">
-                    <Plus className="size-4" /> {MODELES[modele].libelle}
-                  </span>
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {MODELES[modele].aide}
-                  </span>
-                </Button>
-              ))}
-            </div>
+            <section className="mt-6" aria-labelledby="rapports-par-axe">
+              <h2 id="rapports-par-axe" className="font-display text-2xl text-ink">
+                Rapports d'activité par axe
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {mes.club
+                  ? "Choisis l'axe de ton activité. Les nombres sont ceux de ton club pour l'année académique."
+                  : "Retrouve tes rapports par axe."}
+              </p>
+              <div className="mt-4">
+                <CartesAxes axes={mes.axes} />
+              </div>
+            </section>
+            {autresModeles.length > 0 && (
+              <>
+                <h2 className="mt-8 font-display text-2xl text-ink">Rapports du club entier</h2>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {autresModeles.map((modele) => (
+                    <Button
+                      key={modele}
+                      variant="outline"
+                      disabled={occupe}
+                      onClick={() => nouveau(modele)}
+                      className="h-auto flex-col items-start gap-1 whitespace-normal rounded-3xl bg-card p-4 text-left shadow-card"
+                    >
+                      <span className="inline-flex items-center gap-2 font-bold text-logo-blue">
+                        <Plus className="size-4" /> {MODELES[modele].libelle}
+                      </span>
+                      <span className="text-xs font-medium text-muted-foreground">
+                        {MODELES[modele].aide}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
             {erreur && (
               <p role="alert" className="mt-3 font-semibold text-logo-red">
                 {erreur}

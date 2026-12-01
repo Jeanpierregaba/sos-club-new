@@ -4138,6 +4138,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rapports/axes/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Par Axe */
+        get: operations["lister_par_axe_api_rapports_axes__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/rapports/types-activite": {
         parameters: {
             query?: never;
@@ -5259,6 +5276,13 @@ export interface components {
             /** Description */
             description: string;
         };
+        /** AxeRapport */
+        AxeRapport: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+        };
         /** BadgeAdmin */
         BadgeAdmin: {
             /** Rang */
@@ -5591,6 +5615,24 @@ export interface components {
             motif_suspension: string | null;
             /** Historique */
             historique: components["schemas"]["EvenementCarte"][];
+        };
+        /**
+         * CarteAxe
+         * @description Un axe et les rapports du club sur l'année académique (spec 056) ; compteurs nuls sans club en service.
+         */
+        CarteAxe: {
+            /** Code */
+            code: string;
+            /** Libelle */
+            libelle: string;
+            /** Description */
+            description: string;
+            /** Ouvert */
+            ouvert: boolean;
+            /** Soumis */
+            soumis: number | null;
+            /** Approuves */
+            approuves: number | null;
         };
         /** CarteDre */
         CarteDre: {
@@ -6672,6 +6714,8 @@ export interface components {
         /** Creation */
         Creation: {
             modele: components["schemas"]["ModeleRapport"];
+            /** Axe Code */
+            axe_code?: string | null;
         };
         /** DecisionEntree */
         DecisionEntree: {
@@ -8510,6 +8554,8 @@ export interface components {
             points_club: number | null;
             /** Doublon De */
             doublon_de: string | null;
+            /** Axe */
+            axe: string | null;
         };
         /** LigneBaremeAdmin */
         LigneBaremeAdmin: {
@@ -8929,6 +8975,8 @@ export interface components {
             club: components["schemas"]["ClubRapport"] | null;
             /** Modeles */
             modeles: components["schemas"]["ModeleRapport"][];
+            /** Axes */
+            axes: components["schemas"]["CarteAxe"][];
         };
         /** MiseAJourAnnonce */
         MiseAJourAnnonce: {
@@ -9189,6 +9237,8 @@ export interface components {
             par_page: number;
             /** Rapports */
             rapports: components["schemas"]["LigneArchive"][];
+            /** Axes */
+            axes: components["schemas"]["AxeRapport"][];
         };
         /** PageCandidats */
         PageCandidats: {
@@ -10095,6 +10145,7 @@ export interface components {
             titre: string;
             /** Periode */
             periode: string | null;
+            axe: components["schemas"]["AxeRapport"] | null;
             club: components["schemas"]["ClubRapport"];
             /** Auteur */
             auteur: string;
@@ -10172,6 +10223,7 @@ export interface components {
             titre: string;
             /** Periode */
             periode: string | null;
+            axe: components["schemas"]["AxeRapport"] | null;
             club: components["schemas"]["ClubRapport"];
             /** Auteur */
             auteur: string;
@@ -10205,6 +10257,15 @@ export interface components {
             etat: components["schemas"]["EtatContenu"];
             /** Titre */
             titre: string;
+        };
+        /** RapportsDunAxe */
+        RapportsDunAxe: {
+            axe: components["schemas"]["CarteAxe"];
+            /** Rapports */
+            rapports: components["schemas"]["RapportResume"][];
+            club: components["schemas"]["ClubRapport"] | null;
+            /** Peut Deposer */
+            peut_deposer: boolean;
         };
         /** RefusDemandeEntree */
         RefusDemandeEntree: {
@@ -19587,6 +19648,37 @@ export interface operations {
             };
         };
     };
+    lister_par_axe_api_rapports_axes__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RapportsDunAxe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     types_activite_api_rapports_types_activite_get: {
         parameters: {
             query?: never;
@@ -20024,6 +20116,7 @@ export interface operations {
                 club_id?: string | null;
                 dre?: string | null;
                 recherche?: string | null;
+                axe?: string | null;
                 du?: string | null;
                 au?: string | null;
             };
@@ -20061,6 +20154,7 @@ export interface operations {
                 club_id?: string | null;
                 dre?: string | null;
                 recherche?: string | null;
+                axe?: string | null;
                 du?: string | null;
                 au?: string | null;
             };

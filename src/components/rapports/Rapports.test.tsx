@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AFaireRapports } from "./AFaireRapports";
+import { CartesAxes } from "./CartesAxes";
 import { ChampsRapport } from "./ChampsRapport";
 import { FormulaireRapport } from "./FormulaireRapport";
 import { ListeRapports } from "./ListeRapports";
@@ -42,6 +43,7 @@ const resume = (options: Partial<RapportResume> = {}): RapportResume => ({
   etat: "soumis",
   titre: "Causerie sur le paludisme",
   periode: "12/03/2026",
+  axe: { code: "sante-environnement", libelle: "Santé et environnement" },
   club: { id: "c-1", nom: "Club Santé Tokoin" },
   auteur: "Kossi Agbeko",
   mien: true,
@@ -180,5 +182,65 @@ describe("FormulaireRapport (spec 038)", () => {
     expect(api.modifierRapport).toHaveBeenCalledWith("r-1", 1, {});
     expect(api.soumettreRapport).toHaveBeenCalledWith("r-1", 2);
     expect(screen.getByText("Il manque le lieu.")).toBeInTheDocument();
+  });
+});
+
+describe("Rapports par axe (spec 056)", () => {
+  const axe = {
+    code: "sante-environnement",
+    libelle: "Santé et environnement",
+    description: "",
+    ouvert: true,
+    soumis: 2,
+    approuves: 1,
+  };
+
+  it("montre les nombres de chaque axe, l'axe vide et l'axe fermé", async () => {
+    const ferme = { ...axe, code: "ferme", libelle: "Ancien axe", ouvert: false };
+    await afficher(
+      <CartesAxes
+        axes={[
+          axe,
+          { ...axe, code: "vide", libelle: "Axe vide", soumis: 0, approuves: 0 },
+          { ...ferme, soumis: null, approuves: null },
+        ]}
+      />,
+    );
+    expect(screen.getByRole("link", { name: /Santé et environnement/ })).toHaveAttribute(
+      "href",
+      "/rapports/axe/sante-environnement",
+    );
+    expect(screen.getByText("2 soumis · 1 approuvé")).toBeInTheDocument();
+    expect(screen.getByText("Aucun rapport")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Ancien axe/ })).toHaveTextContent("Axe fermé");
+  });
+
+  it("montre l'axe dans la liste et à la lecture", async () => {
+    await afficher(
+      <>
+        <ListeRapports vide="Rien" rapports={[resume()]} />
+        <ChampsRapport modele="activite" donnees={{}} axe="Axe lu" />
+      </>,
+    );
+    expect(screen.getByText("Santé et environnement")).toBeInTheDocument();
+    expect(screen.getByText("Axe lu")).toBeInTheDocument();
+  });
+
+  it("préremplit l'axe du brouillon, même fermé depuis, et permet d'en changer", async () => {
+    api.modifierRapport.mockResolvedValue(detail());
+    await afficher(
+      <FormulaireRapport
+        rapport={detail({ donnees: { axe_code: "sante-environnement" } })}
+        axes={[{ code: "leadership", libelle: "Leadership", description: "" }]}
+        types={[]}
+        semestres={[]}
+      />,
+    );
+    const choix = screen.getByLabelText("Axe *");
+    expect(choix).toHaveValue("sante-environnement");
+    fireEvent.change(choix, { target: { value: "leadership" } });
+    fireEvent.click(screen.getByRole("button", { name: /Enregistrer/ }));
+    await act(async () => {});
+    expect(api.modifierRapport).toHaveBeenCalledWith("r-1", 1, { axe_code: "leadership" });
   });
 });
