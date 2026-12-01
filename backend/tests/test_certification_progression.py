@@ -57,13 +57,6 @@ def eleve(client: TestClient, creer_eleve: Callable[..., Utilisateur]) -> Utilis
     return utilisateur
 
 
-@pytest.fixture
-def encadreur(client: TestClient, creer_encadreur: Callable[..., Utilisateur]) -> Utilisateur:
-    utilisateur = creer_encadreur("kofi")
-    connecter(client, "kofi")
-    return utilisateur
-
-
 def actions(en_base: Callable[..., Any], joueur: Utilisateur, avec_places: bool = False) -> list[tuple[str, int]]:
     """Les gains du joueur ; les +50 des places (spec 034) seulement si `avec_places`."""
     return sorted(
@@ -250,18 +243,6 @@ def test_le_premier_badge_a_la_fin_de_la_1re_thematique_rapporte_500_une_seule_f
     assert avis(en_base, eleve) == ["certification_badge"]
 
 
-def test_un_encadreur_obtient_le_badge_sans_points(
-    client: TestClient, encadreur: Utilisateur, en_base: Callable[..., Any], heure: Horloge
-) -> None:
-    quiz = creer_parcours(en_base, places=range(1, 5))
-    acquerir(en_base, encadreur, quiz, [1, 2, 3])
-
-    jouer(client, quiz[4], justes=10)
-
-    assert [b.nom for b in badges(en_base, encadreur.id)] == ["Ambassadeur Santé Junior"]
-    assert gains(en_base, encadreur.id) == []
-
-
 def test_un_palier_abaisse_delivre_le_badge_au_rattrapage(eleve: Utilisateur, en_base: Callable[..., Any]) -> None:
     quiz = creer_parcours(en_base, places=[1, 2])
     acquerir(en_base, eleve, quiz, [1, 2])
@@ -344,17 +325,6 @@ def test_le_club_de_leleve_affilie_est_enregistre_pour_ses_points(
 
     assert {b.club_id for b in badges(en_base, eleve.id)} == {club.id}
     assert certificats(en_base, eleve.id)[0].club_id == club.id
-
-
-def test_un_encadreur_certifie_gagne_1000_points(encadreur: Utilisateur, en_base: Callable[..., Any]) -> None:
-    quiz = creer_parcours(en_base)
-    acquerir(en_base, encadreur, quiz, range(1, 21))
-
-    mettre_a_jour(en_base, encadreur)
-
-    [certificat] = certificats(en_base, encadreur.id)
-    assert certificat.role == "encadreur"
-    assert actions(en_base, encadreur) == [("encadreur.certification", 1000)]
 
 
 def test_dix_neuf_places_ne_suffisent_pas(eleve: Utilisateur, en_base: Callable[..., Any]) -> None:

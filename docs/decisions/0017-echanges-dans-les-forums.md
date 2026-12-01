@@ -1,6 +1,6 @@
 # 0017 — Échanges dans les forums : publics prémodérés, privés modérés après coup
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-12-01
 
 ## Contexte
@@ -26,7 +26,7 @@ l'équipe : son ouverture et chacun de ses messages. Un forum ne change jamais d
 - **Amende le PRD** : un message de forum privé est visible des membres du club, de ses encadreurs et des
   administrateurs habilités sans approbation préalable. Rien de public n'échappe à la modération.
 - Garde-fous obligatoires du privé : texte seul ; coordonnées, adresses et liens refusés à l'envoi ; pas de message
-  individuel ; signalement par tout lecteur, qui masque le message d'un élève en attendant une décision ; retrait
+  individuel ; signalement par tout lecteur, qui masque le message en attendant une décision ; retrait
   immédiat par un encadreur du club ou l'équipe ; exclusion d'un élève du forum ; fréquence limitée ; journal.
 - Aucun forum privé sans encadreur actif : il passe en lecture seule.
 - Un élève n'y apparaît que par son pseudonyme, même devant son club.

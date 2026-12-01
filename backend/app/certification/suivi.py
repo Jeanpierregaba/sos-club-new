@@ -1,7 +1,7 @@
 """Suivi des certifications par l'équipe (spec 043) : les candidats, l'entonnoir des 20 places, les chiffres par DRE
 et par semaine, et l'export nominatif.
 
-Un candidat est un élève ou un encadreur qui a joué au moins une partie de certification (hors parties d'essai des
+Un candidat est un élève (spec 057) qui a joué au moins une partie de certification (hors parties d'essai des
 collaborateurs). Tout est calculé à partir des tables du parcours (`tentative_quiz`, `place_reussie`,
 `badge_obtenu`, `certificat`) : aucune table de compteurs à tenir à jour.
 
@@ -35,7 +35,7 @@ from app.certification.schemas import (
     StatistiquesCertification,
     TotauxCertification,
 )
-from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
+from app.clubs.models import Adhesion, Club, EtatAdhesion
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.config import settings
@@ -127,11 +127,6 @@ def _candidats(acces: Acces) -> Select:
         .where(Adhesion.etat == EtatAdhesion.active)
         .subquery("adhesion")
     )
-    rattachement = (
-        select(Rattachement.encadreur_id.label("uid"), Rattachement.club_id)
-        .where(Rattachement.etat == EtatRattachement.actif)
-        .subquery("rattachement")
-    )
     nb_places = func.coalesce(places.c.n, 0)
     place_en_cours = case((nb_places < PLACES, nb_places + 1), else_=None)
     tentatives_place = (
@@ -166,17 +161,16 @@ def _candidats(acces: Acces) -> Select:
         .select_from(t)
         .join(Utilisateur, Utilisateur.id == t.c.uid)
         .outerjoin(Eleve, Eleve.utilisateur_id == t.c.uid)
-        .outerjoin(Encadreur, Encadreur.utilisateur_id == t.c.uid)
-        .outerjoin(Etablissement, Etablissement.id == func.coalesce(Eleve.etablissement_id, Encadreur.etablissement_id))
+        .outerjoin(Etablissement, Etablissement.id == Eleve.etablissement_id)
         .outerjoin(Iesg, Iesg.id == Etablissement.iesg_id)
         .outerjoin(Dre, Dre.code == Iesg.dre_code)
         .outerjoin(adhesion, adhesion.c.uid == t.c.uid)
-        .outerjoin(rattachement, rattachement.c.uid == t.c.uid)
-        .outerjoin(Club, Club.id == func.coalesce(adhesion.c.club_id, rattachement.c.club_id))
+        .outerjoin(Club, Club.id == adhesion.c.club_id)
         .outerjoin(places, places.c.uid == t.c.uid)
         .outerjoin(badges, badges.c.uid == t.c.uid)
         .outerjoin(certificat, certificat.c.uid == t.c.uid)
-        .where(Utilisateur.role.in_([Role.eleve, Role.encadreur]))
+        # Spec 057 : les parties d'encadreurs, d'avant la règle, ne comptent plus.
+        .where(Utilisateur.role == Role.eleve)
     )
     if not acces.national:
         requete = requete.where(Dre.code == acces.collaborateur.perimetre_dre)
@@ -189,8 +183,6 @@ def _filtrer(requete: Select, acces: Acces, filtres: FiltresCandidats, instant: 
         requete = requete.where(c.dre_code == filtres.dre)
     if filtres.club_id:
         requete = requete.where(c.club_id == filtres.club_id)
-    if filtres.role:
-        requete = requete.where(c.role == Role(filtres.role))
     if filtres.etat == "certifie":
         requete = requete.where(c.certificat.is_not(None))
     elif filtres.etat == "inactif":
@@ -203,21 +195,20 @@ def _filtrer(requete: Select, acces: Acces, filtres: FiltresCandidats, instant: 
         motif = f"%{echappe}%"
         nom_complet = func.concat(c.prenom, " ", c.nom)
         # Le nom réel d'un élève n'est cherchable que par ceux qui peuvent le voir ; sinon, son pseudonyme seulement.
-        nom_cherchable = nom_complet.ilike(motif, escape="\\")
-        if not voit_les_noms(acces):
-            nom_cherchable = and_(c.role == Role.encadreur, nom_cherchable)
-        requete = requete.where(or_(c.pseudonyme.ilike(motif, escape="\\"), nom_cherchable))
+        criteres = [c.pseudonyme.ilike(motif, escape="\\")]
+        if voit_les_noms(acces):
+            criteres.append(nom_complet.ilike(motif, escape="\\"))
+        requete = requete.where(or_(*criteres))
     return requete
 
 
 def _candidat(ligne: Any, acces: Acces) -> CandidatCertification:
-    eleve = ligne.role is Role.eleve
     nom = nom_affiche(acces, ligne.role, ligne.prenom, ligne.nom, ligne.pseudonyme)
     return CandidatCertification(
         id=ligne.uid,
         nom=nom,
         pseudonyme=ligne.pseudonyme,
-        role="eleve" if eleve else "encadreur",
+        role="eleve",
         ancien_eleve=ligne.ancien_eleve_le is not None,
         club=ClubCandidat(id=ligne.club_id, nom=ligne.club_nom) if ligne.club_id else None,
         etablissement=ligne.etablissement,
@@ -441,7 +432,7 @@ async def exporter(
             [
                 neutraliser(c.nom),
                 neutraliser(c.pseudonyme or ""),
-                "Élève" if c.role == "eleve" else "Encadreur",
+                "Élève",
                 neutraliser(c.club.nom if c.club else ""),
                 neutraliser(c.etablissement or ""),
                 c.dre or "",

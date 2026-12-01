@@ -49,6 +49,8 @@ const CONNUS: Record<string, () => string> = {
   "Les quiz sont réservés aux comptes inscrits.": m.erreur_quiz_inscrits,
   "Ton compte est restreint : complète ta fiche d'adhésion dans ton espace pour retrouver les jeux.":
     m.erreur_fiche_incomplete,
+  "La certification Génie Imhotep est réservée aux élèves des Clubs Santé.":
+    m.erreur_certification_eleves,
   "La certification est réservée aux membres des clubs : demande à un encadreur de ton club de valider ton adhésion.":
     m.erreur_non_membre,
   "Tu as joué tes 3 quiz. Pour continuer, demande à un encadreur de ton club de valider ton adhésion.":

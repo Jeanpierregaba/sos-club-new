@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, extract, func, literal_column, select
+from sqlalchemy import Select, and_, extract, func, literal_column, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql import ColumnElement
@@ -356,8 +356,14 @@ def _abandonnee() -> ColumnElement[bool]:
     )
 
 
+def _eleves() -> Select[tuple[UUID]]:
+    return select(Utilisateur.id).where(Utilisateur.role == Role.eleve)
+
+
 def _parties(p: Periode, parcours: str) -> list[ColumnElement[bool]]:
-    return [Quiz.parcours == parcours, TentativeQuiz.essai.is_(False), p.contient(TentativeQuiz.commencee_le)]
+    conditions = [Quiz.parcours == parcours, TentativeQuiz.essai.is_(False), p.contient(TentativeQuiz.commencee_le)]
+    # Spec 057 : la certification est le parcours des élèves ; les parties d'encadreurs, d'avant, ne comptent plus.
+    return [*conditions, TentativeQuiz.joueur_id.in_(_eleves())] if parcours == "certification" else conditions
 
 
 async def _comptes_parties(db: AsyncSession, q: Periode, parcours: str) -> dict[str, int]:
@@ -535,7 +541,15 @@ async def certification(db: AsyncSession, p: Periode) -> Bloc:
         .group_by(Quiz.place)
     )  # fmt: skip
     par_place = {place: (t, r, m) for place, t, r, m in places}
-    atteintes = dict((await db.execute(select(PlaceReussie.place, func.count()).group_by(PlaceReussie.place))).all())
+    atteintes = dict(
+        (
+            await db.execute(
+                select(PlaceReussie.place, func.count())
+                .where(PlaceReussie.utilisateur_id.in_(_eleves()))
+                .group_by(PlaceReussie.place)
+            )
+        ).all()
+    )
     lignes = []
     for place in range(1, 21):
         t, r, m = par_place.get(place, (0, 0, None))
@@ -543,14 +557,22 @@ async def certification(db: AsyncSession, p: Periode) -> Bloc:
             {"place": place, "candidats": int(atteintes.get(place, 0)), "tentatives": t, "echec": _taux(t - r, t),
              "temps": round(float(m)) if m is not None else None}
         )  # fmt: skip
-    badges = await db.scalar(select(func.count()).select_from(BadgeObtenu).where(p.contient(BadgeObtenu.obtenu_le)))
-    badges_av = await db.scalar(
-        select(func.count()).select_from(BadgeObtenu).where(p.precedente.contient(BadgeObtenu.obtenu_le))
-    )
-    certificats = await db.scalar(select(func.count()).select_from(Certificat).where(p.contient(Certificat.delivre_le)))
-    certificats_av = await db.scalar(
-        select(func.count()).select_from(Certificat).where(p.precedente.contient(Certificat.delivre_le))
-    )
+    badges, badges_av = [
+        await db.scalar(
+            select(func.count())
+            .select_from(BadgeObtenu)
+            .where(q.contient(BadgeObtenu.obtenu_le), BadgeObtenu.utilisateur_id.in_(_eleves()))
+        )
+        for q in (p, p.precedente)
+    ]
+    certificats, certificats_av = [
+        await db.scalar(
+            select(func.count())
+            .select_from(Certificat)
+            .where(q.contient(Certificat.delivre_le), Certificat.role == Role.eleve.value)
+        )
+        for q in (p, p.precedente)
+    ]
     return _bloc(
         "certification",
         p,

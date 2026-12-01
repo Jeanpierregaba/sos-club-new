@@ -1,7 +1,7 @@
 # 058 — Forums créés et animés par les encadreurs
 
-**Statut : spec, plan et tâches proposés le 2026-12-01, à valider avant tout code. Dépend de
-l'[ADR-0017](../../decisions/0017-echanges-dans-les-forums.md), à accepter.**
+**Statut : validée le 2026-12-01, avec les cinq ajustements de la relecture critique. Dépend de
+l'[ADR-0017](../../decisions/0017-echanges-dans-les-forums.md).**
 
 Sources : demande du 2026-12-01 ; R18 ; Q26 ; cahier des charges encadreur, § 5, 12, 13 et 18 ; ADR-0009.
 
@@ -11,7 +11,8 @@ Décisions du porteur du projet (2026-12-01) :
 - **privé** : réservé aux membres du club et aux administrateurs, sans validation préalable des messages ;
 - **public** : lu par tous ; y écrivent les élèves confirmés et les encadreurs vérifiés, quel que soit leur club ; chaque
   message est validé par l'équipe avant de paraître ;
-- seul gain : **+30** à l'encadreur quand son forum public est validé. Rien pour un forum privé ni pour un message.
+- seul gain : **+30** à l'encadreur quand son forum public est validé, pour **2 forums récompensés par mois** au plus.
+  Rien pour un forum privé ni pour un message.
 
 ## Objectif
 
@@ -23,17 +24,17 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 ### 1. Créer un forum (encadreur)
 
 1. Dans **Mes forums**, l'encadreur vérifié d'un club en service choisit public ou privé, un titre (5 à 120 caractères),
-   un axe, une présentation (20 à 2 000 caractères) et, s'il le souhaite, une date de fin.
+   un axe et une présentation (20 à 2 000 caractères).
 2. **Privé** : le forum ouvre aussitôt ; les membres confirmés et les autres encadreurs du club sont prévenus.
 3. **Public** : il suit brouillon, en attente, à corriger, refusé ou publié, comme un article. L'équipe décide. À la
-   première publication, l'auteur gagne +30 et les membres de son club sont prévenus.
+   première publication, l'auteur gagne +30 (deux fois par mois au plus) et les membres de son club sont prévenus.
 4. La visibilité se choisit à la création et ne change plus. Au plus 10 forums privés ouverts par club et 3 forums
    publics en attente par encadreur.
 
 ### 2. Animer
 
 1. Tous les encadreurs actifs du club animent les forums du club, avec les mêmes droits (règle de Mon Club Santé) :
-   répondre, épingler un message, clore et rouvrir le forum, exclure ou réadmettre un élève, traiter les signalements.
+   répondre, clore et rouvrir le forum, exclure ou réadmettre un élève, traiter les signalements.
 2. **Privé** : ils retirent un message, avec un motif lu par son auteur. **Public** : ils signalent à l'équipe ; seule
    l'équipe retire.
 3. Un encadreur qui quitte le club perd ces droits aussitôt ; ses messages restent.
@@ -56,8 +57,9 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 1. Un message contenant un numéro de téléphone, une adresse e-mail, un lien ou un identifiant de réseau social est
    refusé à l'envoi, avec une explication.
 2. **Signaler** : tout lecteur connecté qui peut écrire signale un message, avec un motif. En privé, un message d'élève
-   signalé est **masqué aussitôt** jusqu'à la décision ; les encadreurs du club et l'équipe sont prévenus. Un message
-   d'encadreur signalé va à l'équipe seule, et reste visible.
+   signalé est **masqué aussitôt** jusqu'à la décision ; les encadreurs du club et l'équipe en décident. Un message
+   d'encadreur signalé est masqué de la même façon, et l'équipe seule en décide. Un message **rétabli** n'est plus masqué
+   par un nouveau signalement : personne ne peut censurer les autres en signalant.
 3. Chaque forum rappelle en tête : pas de noms ni de coordonnées, pas de diagnostic, et vers qui se tourner en cas
    d'urgence.
 4. Un compte restreint ou suspendu, un élève exclu du forum ou retiré du club n'écrit plus.
@@ -71,7 +73,7 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 
 ### 6. Cycle de vie
 
-- **Ouvert**, **clos** (lecture seule, par un animateur, l'équipe, ou à la date de fin), **retiré** (par l'équipe).
+- **Ouvert**, **clos** (lecture seule, par un animateur ou l'équipe), **retiré** (par l'équipe).
 - Un club suspendu, ou sans encadreur actif, met ses forums en lecture seule. Ils rouvrent avec lui.
 
 ## Critères d'acceptation
@@ -99,14 +101,17 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 **Protection**
 
 - [ ] Aucune réponse de l'API destinée à un élève, un encadreur ou au public ne contient le nom d'un élève.
-- [ ] Un message d'élève signalé en privé est masqué aussitôt ; l'animateur le rétablit ou le retire, une seule fois.
+- [ ] Un message signalé en privé, d'élève ou d'encadreur, est masqué aussitôt ; il est rétabli ou retiré une seule fois,
+      et un message rétabli n'est plus masqué par un nouveau signalement.
+- [ ] Un message public ne peut pas être approuvé si son forum a été clos ou retiré entre-temps.
 - [ ] Un encadreur ne traite pas un signalement qui vise son message ou celui d'un collègue.
 - [ ] Un élève exclu lit encore le forum et ne peut plus y écrire ni y signaler.
 - [ ] Ouvrir un forum privé depuis l'admin écrit une ligne au journal, sans le texte des messages.
 
 **Points et cycle**
 
-- [ ] +30 une seule fois par forum public, à sa première approbation, même après un retrait puis une nouvelle approbation.
+- [ ] +30 une seule fois par forum public, à sa première approbation, même après un retrait puis une nouvelle approbation,
+      et 2 forums récompensés au plus par encadreur et par mois.
       Aucun point pour un forum privé ni pour un message.
 - [ ] Un forum clos, ou d'un club suspendu ou sans encadreur actif, refuse tout nouveau message.
 - [ ] Les écrans tiennent à 375 px et s'utilisent au clavier.
@@ -119,11 +124,11 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 - **Auteur supprimé ou suspendu** : ses messages privés restent, signés « Compte fermé ».
 - **Élève qui change d'établissement** : il perd l'ancien forum ; ses messages y restent sous son pseudonyme.
 - **Fusion d'établissements** : les forums suivent le club conservé.
-- **Date de fin passée** : clos à la lecture, sans tâche planifiée.
 - **Service indisponible** : le texte saisi n'est pas perdu.
 
 ## Hors périmètre
 
+- Épinglage d'un message et date de fin d'un forum (version 2).
 - Messages individuels, photos, pièces jointes, réactions, votes, temps réel, e-mails.
 - Invitations de co-animateurs à accepter (CDC § 18) : tous les encadreurs du club animent déjà.
 - +50 « discussion animée » et +10 « réponse utile » : critères et plafonds à définir.

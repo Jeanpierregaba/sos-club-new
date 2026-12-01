@@ -24,7 +24,7 @@ export const Route = createFileRoute("/_connecte/certification/parcours/$place")
   gcTime: 0,
   beforeLoad: ({ context }) => {
     if (context.moi.role === "admin") throw redirect({ to: "/admin/certification" });
-    // La certification est réservée aux élèves et aux encadreurs (spec 030) : un visiteur joue aux quiz.
+    // La certification est réservée aux élèves (spec 057) : un visiteur joue aux quiz.
     if (context.moi.role === "visiteur") throw redirect({ to: "/quiz" });
   },
   // La partie ne commence qu'au clic : un chargement ou un préchargement ne consomme aucune tentative.
@@ -61,7 +61,6 @@ export const Route = createFileRoute("/_connecte/certification/parcours/$place")
 
 function JouerPlace() {
   const { place, quizId, nbQuestions, seuil, vies } = Route.useLoaderData();
-  const { moi } = Route.useRouteContext();
   const [partie, setPartie] = useState<EtatPartie | null>(null);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -117,8 +116,8 @@ function JouerPlace() {
             <PartieQuiz
               depart={partie}
               appels={partieJoueur}
-              // Spec 034 : un quiz validé rapporte +50 à l'élève (rien à l'encadreur), en plus des badges.
-              avecPoints={moi.role === "eleve"}
+              // Spec 034 : un quiz validé rapporte +50 à l'élève, en plus des badges.
+              avecPoints
               onRejouer={async () => setPartie(await lancerQuiz(quizId))}
               actions={retour}
             />

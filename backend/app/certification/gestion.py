@@ -24,7 +24,7 @@ from app.certification.schemas import (
 )
 from app.certification.suivi import comptes_de_la_dre, nom_affiche
 from app.clubs.models import Club
-from app.comptes.models import Utilisateur
+from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.notifications.service import notifier
 from app.points import service as points
@@ -132,6 +132,7 @@ async def lister_badges(db: AsyncSession, acces: Acces) -> ListeBadges:
         select(BadgeObtenu, Utilisateur.prenom, Utilisateur.nom, Utilisateur.role, Eleve.pseudonyme)
         .join(Utilisateur, Utilisateur.id == BadgeObtenu.utilisateur_id)
         .outerjoin(Eleve, Eleve.utilisateur_id == BadgeObtenu.utilisateur_id)
+        .where(Utilisateur.role == Role.eleve)
         .order_by(BadgeObtenu.obtenu_le.desc(), BadgeObtenu.rang.desc())
         .limit(LIMITE_BADGES)
     )
@@ -206,6 +207,8 @@ async def reemettre(db: AsyncSession, acces: Acces, certificat_id: UUID, ip: str
     if ancien.archive_le is not None:
         # Spec 049 : révoqué par la remise à zéro de l'ouverture ; seul un nouveau parcours le redonne.
         raise EtatInvalide("Ce certificat date de la phase de test : il ne se réémet pas.")
+    if ancien.role != Role.eleve.value:
+        raise EtatInvalide("La certification est réservée aux élèves : ce certificat ne se réémet pas.")
     titulaire = await db.get(Utilisateur, ancien.utilisateur_id)
     assert titulaire is not None
     maintenant = horloge.maintenant()

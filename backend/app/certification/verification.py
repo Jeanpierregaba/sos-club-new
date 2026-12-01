@@ -6,7 +6,7 @@ import re
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.certification.models import Certificat
+from app.certification.models import Certificat, EtatCertificat
 from app.certification.progression import ALPHABET
 from app.certification.schemas import TitulaireEleve, TitulaireEncadreur, Verification
 from app.clubs.models import Club
@@ -45,7 +45,10 @@ async def verifier(db: AsyncSession, numero: str) -> Verification | None:
     remplace_par = await db.scalar(select(Certificat.numero).where(Certificat.remplace_id == certificat.id))
     return Verification(
         numero=certificat.numero,
-        etat=certificat.etat,
+        # Spec 057 : un certificat d'encadreur n'est plus jamais valide, même délivré pendant le déploiement de la règle.
+        etat=EtatCertificat.revoque
+        if certificat.role != "eleve" and certificat.etat is EtatCertificat.valide
+        else certificat.etat,
         delivre_le=certificat.delivre_le,
         titulaire=titulaire,
         remplace_par=remplace_par,

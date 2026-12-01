@@ -20,18 +20,18 @@ sur une route publique ne peut donc pas l'exposer.
 
 ## Données
 
-- `forum` : club, créateur, visibilité, état, date de fin ; pour un privé, titre, axe et présentation ; pour un public,
-  `contenu_id` unique. Contrainte : privé sans `contenu_id`, public avec. Un déclencheur ou l'absence de route interdit
-  de changer la visibilité ; un test le vérifie.
+- `forum` : club, créateur, visibilité, état ; pour un privé, titre, axe et présentation ; pour un public,
+  `contenu_id` unique. Contrainte : privé sans `contenu_id`, public avec. Aucune route ne change la visibilité ; un
+  test le vérifie.
 - `forum_message` (privé) : forum, auteur, texte, réponse à, état (visible, masqué, retiré), motif, version.
 - `forum_signalement` : message privé **ou** contenu public (l'un des deux), unique par personne et par message.
-- `forum_exclusion` : forum, élève, par qui, motif, levée. `forum_epingle` : un message par forum.
+- `forum_exclusion` : forum, élève, par qui, motif, levée.
 - Migration additive, réversible tant qu'aucun forum n'existe ; sinon le retour arrière refuse.
 
 ## API / interfaces
 
 - Public : `GET /forums`, `GET /forums/{id}`, `GET /forums/{id}/messages`.
-- Encadreur : `POST|PUT /mes-forums`, soumettre, retirer, clore, rouvrir, épingler.
+- Encadreur : `POST|PUT /mes-forums`, soumettre, retirer, clore, rouvrir.
 - Club : `GET /clubs/moi/forums`, `.../{id}`, `.../messages` (lire, écrire, retirer).
 - Commun : `POST /forums/messages/{id}/signalement`. Animation : signalements, exclusions.
 - Admin : liste, lecture journalisée d'un privé, signalements, retrait, clôture.

@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_connecte/certification/parcours/")({
   gcTime: 0,
   beforeLoad: ({ context }) => {
     if (context.moi.role === "admin") throw redirect({ to: "/admin/certification" });
-    // La certification est réservée aux élèves et aux encadreurs (spec 030) : un visiteur joue aux quiz.
+    // La certification est réservée aux élèves (spec 057) : un visiteur joue aux quiz.
     if (context.moi.role === "visiteur") throw redirect({ to: "/quiz" });
   },
   loader: async () => {
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_connecte/certification/parcours/")({
         acquis: null as AcquisCertification | null,
       };
     } catch (e) {
-      // Un encadreur pas encore vérifié, ou un compte suspendu : l'API refuse, la page l'explique.
+      // Un encadreur (spec 057), un élève sans club : l'API refuse, la page l'explique.
       if (e instanceof ErreurApi && e.statut === 403)
         return {
           parcours: null as MaCertification | null,
@@ -53,6 +53,7 @@ export const Route = createFileRoute("/_connecte/certification/parcours/")({
 
 function MaCertificationPage() {
   const { parcours, refus, acquis } = Route.useLoaderData();
+  const encadreur = Route.useRouteContext().moi.role === "encadreur";
   const prochain = parcours ? prochainBadge(parcours.badges, parcours.reussies) : null;
 
   return (
@@ -84,7 +85,26 @@ function MaCertificationPage() {
           )}
         </header>
 
-        {refus && <p className="rounded-3xl bg-card p-6 font-semibold shadow-card">{refus}</p>}
+        {refus && (
+          <div className="rounded-3xl bg-card p-6 shadow-card">
+            <p className="font-semibold">{refus}</p>
+            {encadreur && (
+              <>
+                <p className="mt-2 text-muted-foreground">
+                  Ton rôle : confirmer tes élèves dans Mon Club Santé, puis les encourager à se
+                  certifier. Une fois ton compte vérifié, les quiz santé te restent ouverts pour
+                  réviser.
+                </p>
+                <Link
+                  to="/quiz"
+                  className="btn-fx mt-4 inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground"
+                >
+                  Jouer aux quiz
+                </Link>
+              </>
+            )}
+          </div>
+        )}
 
         {acquis && acquis.badges.length > 0 && (
           <section

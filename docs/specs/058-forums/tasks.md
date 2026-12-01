@@ -6,7 +6,7 @@
 - [ ] 4. Tests, puis détection des coordonnées (`contact.py`)
 - [ ] 5. Forums privés : créer, lister, lire, clore
 - [ ] 6. Messages privés : écrire, répondre, retirer, plafonds
-- [ ] 7. Signalements, masquage, exclusions, épingle
+- [ ] 7. Signalements, masquage, exclusions
 - [ ] 8. Forums publics par le moteur de modération, et +30
 - [ ] 9. Messages publics par le moteur de modération
 - [ ] 10. Équipe : droits, lecture journalisée, signalements, retraits

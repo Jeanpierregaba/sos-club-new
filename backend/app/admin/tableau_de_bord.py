@@ -83,9 +83,16 @@ async def calculer(db: AsyncSession, acces: Acces) -> TableauDeBord:
         .where(TentativeQuiz.etat == EtatTentative.terminee, TentativeQuiz.essai.is_(False))
     )
     certifications = await db.scalar(
-        select(func.count()).select_from(Certificat).where(Certificat.etat == EtatCertificat.valide)
+        select(func.count())
+        .select_from(Certificat)
+        .where(Certificat.etat == EtatCertificat.valide, Certificat.role == Role.eleve.value)
     )
-    badges = await db.scalar(select(func.count()).select_from(BadgeObtenu))
+    badges = await db.scalar(
+        select(func.count())
+        .select_from(BadgeObtenu)
+        .join(Utilisateur, Utilisateur.id == BadgeObtenu.utilisateur_id)
+        .where(Utilisateur.role == Role.eleve)
+    )
 
     indicateurs = [
         Indicateur(id="collaborateurs_actifs", libelle="Collaborateurs actifs", valeur=collaborateurs_actifs or 0),

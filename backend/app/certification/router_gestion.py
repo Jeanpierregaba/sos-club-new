@@ -24,7 +24,6 @@ from app.certification.schemas import (
     PageCandidats,
     ReglesEntree,
     ReglesSortie,
-    RoleCandidat,
     StatistiquesCertification,
 )
 from app.db import get_session
@@ -103,13 +102,12 @@ async def lister_candidats(
     acces: Lecteur,
     dre: str | None = None,
     club_id: UUID | None = None,
-    role: RoleCandidat | None = None,
     etat: EtatCandidat | None = None,
     recherche: Annotated[str | None, Query(max_length=100)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     par_page: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> PageCandidats:
-    filtres = FiltresCandidats(dre=dre, club_id=club_id, role=role, etat=etat, recherche=recherche or None)
+    filtres = FiltresCandidats(dre=dre, club_id=club_id, etat=etat, recherche=recherche or None)
     return await suivi.lister(db, acces, filtres, page=page, par_page=par_page)
 
 

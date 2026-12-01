@@ -7,10 +7,12 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.certification.models import Certificat, EtatCertificat
 from app.comptes.models import Utilisateur
 from tests.certification import acquerir, certificats, creer_parcours, mettre_a_jour
+from tests.quiz import DEBUT
 
 pytestmark = pytest.mark.eleves_membres
 
@@ -69,8 +71,18 @@ def test_un_eleve_sans_club_napparait_que_par_son_pseudonyme(
 def test_un_certificat_dencadreur_montre_son_prenom_son_initiale_et_sa_fonction(
     client: TestClient, creer_encadreur: Callable[..., Utilisateur], en_base: Callable[..., Any]
 ) -> None:
+    # Un certificat d'avant la spec 057 : il reste vérifiable, révoqué.
     encadreur = creer_encadreur("kofi")
-    certificat = certifier(en_base, encadreur)
+    certificat = Certificat(
+        numero="GI-AAAA-AAAA-AAAA", utilisateur_id=encadreur.id, role="encadreur", titulaire_prenom="Jean",
+        titulaire_nom="Kodjo", etat=EtatCertificat.revoque, delivre_le=DEBUT, decide_le=DEBUT,
+    )  # fmt: skip
+
+    async def creer(db: AsyncSession) -> None:
+        db.add(certificat)
+        await db.commit()
+
+    en_base(creer)
 
     corps = client.get(f"{PUBLIC}/{certificat.numero}").json()
 

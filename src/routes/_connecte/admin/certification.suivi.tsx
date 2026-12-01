@@ -15,13 +15,11 @@ import {
 
 const PAR_PAGE = 25;
 const ETATS = { en_cours: "En cours", inactif: "Inactifs depuis 30 jours", certifie: "Certifiés" };
-const ROLES = { eleve: "Élèves", encadreur: "Encadreurs" };
 
 type Recherche = {
   dre?: string | undefined;
   club_id?: string | undefined;
   club?: string | undefined;
-  role?: "eleve" | "encadreur" | undefined;
   etat?: "en_cours" | "inactif" | "certifie" | undefined;
   recherche?: string | undefined;
   page?: number | undefined;
@@ -37,7 +35,6 @@ export const Route = createFileRoute("/_connecte/admin/certification/suivi")({
     ...texte(s, "club_id"),
     ...texte(s, "club"),
     ...texte(s, "recherche"),
-    ...(s["role"] === "eleve" || s["role"] === "encadreur" ? { role: s["role"] } : {}),
     ...(s["etat"] === "en_cours" || s["etat"] === "inactif" || s["etat"] === "certifie"
       ? { etat: s["etat"] }
       : {}),
@@ -147,19 +144,6 @@ function Suivi() {
             </select>
           )}
           <select
-            aria-label="Rôle"
-            value={filtres.role ?? ""}
-            onChange={(e) => filtrer({ role: (e.target.value || undefined) as Recherche["role"] })}
-            className={`${CHAMP_ADMIN} w-auto`}
-          >
-            <option value="">Élèves et encadreurs</option>
-            {Object.entries(ROLES).map(([cle, libelle]) => (
-              <option key={cle} value={cle}>
-                {libelle}
-              </option>
-            ))}
-          </select>
-          <select
             aria-label="État"
             value={filtres.etat ?? ""}
             onChange={(e) => filtrer({ etat: (e.target.value || undefined) as Recherche["etat"] })}
@@ -206,7 +190,7 @@ function Suivi() {
                     )}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {c.role === "eleve" ? (c.ancien_eleve ? "Ancien élève" : "Élève") : "Encadreur"}
+                    {c.ancien_eleve ? "Ancien élève" : "Élève"}
                     {c.etablissement && ` · ${c.etablissement}`}
                     {c.dre && ` · DRE ${c.dre}`}
                   </p>

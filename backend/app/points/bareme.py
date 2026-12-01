@@ -48,6 +48,7 @@ ETOILE_NIVEAU: dict[str, str] = {
 QUIZ_CERTIFICATION_ELEVE = "eleve.quiz_certification"
 BADGE_ELEVE = "eleve.badge"
 CERTIFICATION_ELEVE = "eleve.certification"
+# Fermée aux encadreurs (spec 057) : la ligne reste pour l'historique du registre.
 CERTIFICATION_ENCADREUR = "encadreur.certification"
 # Spec 049 : la certification et les étoiles repartent de zéro à l'ouverture au public. Les clés de leurs gains
 # uniques portent la saison, pour que les anciennes, annulées par la remise à zéro, ne bloquent pas les nouvelles.
@@ -91,7 +92,7 @@ GRILLE: tuple[Action, ...] = (
     Action(ARTICLE_ENCADREUR, "encadreur", "Article personnel approuvé", 50, propose=True),
     Action("encadreur.partage", "encadreur", "Partage de son article, par réseau, vérifié", 50, propose=True),
     Action("encadreur.quiz", "encadreur", "Quiz réussi, première fois", 0, propose=True),
-    Action(CERTIFICATION_ENCADREUR, "encadreur", "Certification Génie Imhotep", 1000, propose=True),
+    Action(CERTIFICATION_ENCADREUR, "encadreur", "Certification Génie Imhotep", 1000, actif=False),
     Action("encadreur.sujet_forum", "encadreur", "Sujet de forum validé", 30, propose=True),
     Action("encadreur.discussion", "encadreur", "Discussion animée et attestée", 50, propose=True),
     Action("encadreur.reponse_utile", "encadreur", "Réponse utile validée à un élève", 10, propose=True),
@@ -139,7 +140,6 @@ EN_SERVICE: frozenset[str] = frozenset(
         QUIZ_CERTIFICATION_ELEVE,
         BADGE_ELEVE,
         CERTIFICATION_ELEVE,
-        CERTIFICATION_ENCADREUR,
         # Spec 036 : la correction manuelle, utilisée par le registre admin.
         ACTION_CORRECTION,
         # Spec 038 : les rapports d'activité, mensuels et bilans, pour l'encadreur et le compte collectif du club.

@@ -114,9 +114,7 @@ async def lancer(db: AsyncSession, joueur: Utilisateur, quiz_id: UUID, *, essai:
     )
     if quiz is None or (not essai and quiz.etat is not EtatQuiz.publie):
         raise Introuvable
-    if quiz.parcours == PARCOURS_CERTIFICATION and joueur.role in (Role.visiteur, Role.invite):
-        # Le parcours de certification est réservé aux élèves et aux encadreurs (spec 030).
-        raise ReserveCertification
+    _reserver_aux_eleves(joueur, quiz, essai)
     # Sérialise les lancements d'un même joueur : le plafond et la tentative en cours restent exacts.
     await _verrouiller_joueur(db, joueur)
     membre = essai or (await statut.droits(db, joueur)).membre
@@ -338,8 +336,15 @@ async def _verrouiller_joueur(db: AsyncSession, joueur: Utilisateur) -> None:
     await db.execute(select(Utilisateur.id).where(Utilisateur.id == joueur.id).with_for_update(key_share=True))
 
 
+def _reserver_aux_eleves(joueur: Utilisateur, quiz: Quiz, essai: bool) -> None:
+    """Spec 057 : seuls les élèves passent la certification. Un collaborateur l'essaie depuis l'espace admin."""
+    if quiz.parcours == PARCOURS_CERTIFICATION and not essai and joueur.role is not Role.eleve:
+        raise ReserveCertification
+
+
 async def _exiger_membre(db: AsyncSession, joueur: Utilisateur, quiz: Quiz, essai: bool) -> None:
     """Une partie de certification ne continue pas si l'adhésion a pris fin. Une partie des jeux, si."""
+    _reserver_aux_eleves(joueur, quiz, essai)
     if not essai and quiz.parcours == PARCOURS_CERTIFICATION and not (await statut.droits(db, joueur)).membre:
         raise NonMembre
 

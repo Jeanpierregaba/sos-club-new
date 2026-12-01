@@ -14521,26 +14521,6 @@
             }
           },
           {
-            "name": "role",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "eleve",
-                    "encadreur"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Role"
-            }
-          },
-          {
             "name": "etat",
             "in": "query",
             "required": false,
@@ -16809,10 +16789,7 @@
           },
           "role": {
             "type": "string",
-            "enum": [
-              "eleve",
-              "encadreur"
-            ],
+            "const": "eleve",
             "title": "Role"
           },
           "ancien_eleve": {
@@ -24217,21 +24194,6 @@
               }
             ],
             "title": "Club Id"
-          },
-          "role": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "eleve",
-                  "encadreur"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Role"
           },
           "etat": {
             "anyOf": [

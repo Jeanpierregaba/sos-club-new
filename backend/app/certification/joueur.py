@@ -18,7 +18,7 @@ from app.certification.schemas import (
     PlaceParcours,
 )
 from app.clubs.models import Club
-from app.comptes.models import Utilisateur
+from app.comptes.models import Role, Utilisateur
 from app.quiz import horloge, parametres, partie, vies
 from app.quiz.models import (
     PARCOURS_CERTIFICATION,
@@ -153,13 +153,19 @@ async def _badges(db: AsyncSession, joueur_id: UUID) -> list[BadgeParcours]:
 
 
 async def acquis(db: AsyncSession, joueur: Utilisateur) -> AcquisCertification:
-    badges = [b for b in await _badges(db, joueur.id) if b.obtenu_le is not None]
+    # Spec 057 : les badges d'un encadreur, d'avant la règle, ne s'affichent plus.
+    badges = [b for b in await _badges(db, joueur.id) if b.obtenu_le is not None] if joueur.role is Role.eleve else []
     return AcquisCertification(badges=badges, certificat=await _certificat(db, joueur.id))
 
 
 async def certificat_valide(db: AsyncSession, utilisateur_id: UUID) -> Certificat | None:
     return await db.scalar(
-        select(Certificat).where(Certificat.utilisateur_id == utilisateur_id, Certificat.etat == EtatCertificat.valide)
+        select(Certificat).where(
+            Certificat.utilisateur_id == utilisateur_id,
+            Certificat.etat == EtatCertificat.valide,
+            # Spec 057 : jamais celui d'un encadreur, même délivré pendant le déploiement de la règle.
+            Certificat.role == Role.eleve.value,
+        )
     )
 
 

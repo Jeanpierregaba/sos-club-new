@@ -1,7 +1,7 @@
 """Qui peut jouer (spec 027) : un élève au compte actif, ou un encadreur vérifié. Un collaborateur ne joue qu'en
 mode test, depuis l'espace admin. Un visiteur confirmé (spec 030) joue aux quiz « jeux », sans points ni
-certification : `peut_certifier` le tient à l'écart du parcours. Depuis la spec 053, un élève restreint ne joue plus,
-et seul un élève membre d'un club accède à la certification."""
+certification. Depuis la spec 053, un élève restreint ne joue plus. La certification (spec 057) est le parcours des seuls
+élèves, membres d'un club : un encadreur joue aux quiz « jeux », sans points."""
 
 from typing import Annotated
 
@@ -15,7 +15,7 @@ from app.eleves import statut as statut_eleve
 from app.encadreurs.models import Encadreur, EtatVerification
 
 MESSAGE = "Les quiz sont réservés aux comptes inscrits."
-MESSAGE_CERTIFICATION = "La certification Génie Imhotep est réservée aux élèves et aux encadreurs inscrits."
+MESSAGE_CERTIFICATION = "La certification Génie Imhotep est réservée aux élèves des Clubs Santé."
 
 
 async def peut_jouer(db: AsyncSession, utilisateur: Utilisateur) -> bool:
@@ -23,7 +23,10 @@ async def peut_jouer(db: AsyncSession, utilisateur: Utilisateur) -> bool:
         return utilisateur.statut is StatutCompte.actif and utilisateur.email_confirme_le is not None
     if utilisateur.role is Role.eleve:
         return utilisateur.statut is StatutCompte.actif and not (await statut_eleve.droits(db, utilisateur)).restreint
-    return await peut_certifier(db, utilisateur)
+    if utilisateur.role is Role.encadreur and utilisateur.statut is StatutCompte.actif:
+        encadreur = await db.get(Encadreur, utilisateur.id)
+        return encadreur is not None and encadreur.etat is EtatVerification.actif
+    return False
 
 
 async def refuser_restreint(db: AsyncSession, utilisateur: Utilisateur) -> None:
@@ -33,14 +36,10 @@ async def refuser_restreint(db: AsyncSession, utilisateur: Utilisateur) -> None:
 
 
 async def peut_certifier(db: AsyncSession, utilisateur: Utilisateur) -> bool:
-    if utilisateur.statut is not StatutCompte.actif:
+    """Un élève seulement (spec 057), membre d'un club et non restreint."""
+    if utilisateur.role is not Role.eleve or utilisateur.statut is not StatutCompte.actif:
         return False
-    if utilisateur.role is Role.eleve:
-        return (await statut_eleve.droits(db, utilisateur)).gagne
-    if utilisateur.role is Role.encadreur:
-        encadreur = await db.get(Encadreur, utilisateur.id)
-        return encadreur is not None and encadreur.etat is EtatVerification.actif
-    return False
+    return (await statut_eleve.droits(db, utilisateur)).gagne
 
 
 async def joueur_actif(

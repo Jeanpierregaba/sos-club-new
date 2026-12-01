@@ -8,8 +8,8 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 
 ## En cours
 
-- [ ] [058 — Forums créés et animés par les encadreurs](docs/specs/058-forums/spec.md) : spec, plan, tâches et [ADR-0017](docs/decisions/0017-echanges-dans-les-forums.md) proposés le 2026-12-01, à valider avant tout code ([tâches](docs/specs/058-forums/tasks.md))
-- [ ] [057 — Certification réservée aux élèves](docs/specs/057-certification-reservee-aux-eleves/spec.md) : spec, plan et tâches proposés le 2026-12-01, à valider avant tout code ([tâches](docs/specs/057-certification-reservee-aux-eleves/tasks.md))
+- [ ] [058 — Forums créés et animés par les encadreurs](docs/specs/058-forums/spec.md) : spec et [ADR-0017](docs/decisions/0017-echanges-dans-les-forums.md) validés le 2026-12-01, implémentation en cours ([tâches](docs/specs/058-forums/tasks.md))
+- [ ] [057 — Certification réservée aux élèves](docs/specs/057-certification-reservee-aux-eleves/spec.md) : implémentée et relue le 2026-12-01 ; reste la vérification au navigateur, le guide super administrateur et le déploiement de la migration `b7d30f5ac914` (compter et prévenir les encadreurs certifiés avant la prod) ([tâches](docs/specs/057-certification-reservee-aux-eleves/tasks.md))
 - [ ] [056 — Rapports d'activité par axe](docs/specs/056-rapports-par-axe/spec.md) : implémentée, relue et vérifiée le 2026-12-01 ; reste le coup d'œil sur l'archive de l'équipe et le déploiement ([tâches](docs/specs/056-rapports-par-axe/tasks.md))
 - [ ] [055 — Mot de passe des collaborateurs](docs/specs/055-mot-de-passe-des-collaborateurs/spec.md) : implémentée, relue et vérifiée au navigateur le 2026-11-30 ; reste le déploiement ([tâches](docs/specs/055-mot-de-passe-des-collaborateurs/tasks.md))
 - [ ] [054 — Annonce « Le site officiel est en ligne » (preprod)](docs/specs/054-annonce-site-officiel/spec.md) : implémentée, relue et vérifiée au navigateur en local le 2026-11-30 ; reste à l'activer sur la preprod ([tâches](docs/specs/054-annonce-site-officiel/tasks.md))

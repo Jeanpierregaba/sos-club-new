@@ -30,14 +30,14 @@ Santé ! »
 
 ## Utilisateurs cibles
 
-| Profil        | Qui                                                                           | Ce qu'il veut accomplir                                                                                    | Niveau technique                   |
-| ------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| Visiteur      | Grand public, parent, partenaire ; avec ou sans compte léger                  | Découvrir les clubs, l'agenda, les vidéos ; jouer aux quiz sans points ; commenter après modération        | Variable                           |
-| Élève         | Collégien ou lycéen, souvent mineur, avec ou sans club                        | Apprendre, réussir des quiz, se certifier, publier, gagner des points, faire briller son club              | Téléphone, parfois sans email      |
-| Président     | Élève désigné pour gérer l'espace officiel de son club, avec son compte élève | Présenter le club, publier en son nom, proposer des événements, déposer des rapports, inviter les membres  | Téléphone                          |
-| Encadreur     | Enseignant ou accompagnateur rattaché à un ou plusieurs clubs                 | Suivre ses clubs et ses élèves, publier, animer des forums, déposer les rapports d'activités, se certifier | Bureautique simple, téléphone      |
-| Club          | Entité collective d'un établissement, rattachée à une DRE (pas une personne)  | Avoir un espace officiel, un score collectif et un rang DRE et national                                    | Sans objet : géré par le président |
-| Collaborateur | Équipe nationale AIMES-AFRIQUE et SOS DOCTEUR TV, avec des droits ciblés      | Valider les comptes, clubs et contenus, piloter les quiz, les points et les récompenses                    | Bureautique                        |
+| Profil        | Qui                                                                           | Ce qu'il veut accomplir                                                                                   | Niveau technique                   |
+| ------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| Visiteur      | Grand public, parent, partenaire ; avec ou sans compte léger                  | Découvrir les clubs, l'agenda, les vidéos ; jouer aux quiz sans points ; commenter après modération       | Variable                           |
+| Élève         | Collégien ou lycéen, souvent mineur, avec ou sans club                        | Apprendre, réussir des quiz, se certifier, publier, gagner des points, faire briller son club             | Téléphone, parfois sans email      |
+| Président     | Élève désigné pour gérer l'espace officiel de son club, avec son compte élève | Présenter le club, publier en son nom, proposer des événements, déposer des rapports, inviter les membres | Téléphone                          |
+| Encadreur     | Enseignant ou accompagnateur rattaché à un ou plusieurs clubs                 | Suivre ses clubs et ses élèves, publier, animer des forums, déposer les rapports d'activités              | Bureautique simple, téléphone      |
+| Club          | Entité collective d'un établissement, rattachée à une DRE (pas une personne)  | Avoir un espace officiel, un score collectif et un rang DRE et national                                   | Sans objet : géré par le président |
+| Collaborateur | Équipe nationale AIMES-AFRIQUE et SOS DOCTEUR TV, avec des droits ciblés      | Valider les comptes, clubs et contenus, piloter les quiz, les points et les récompenses                   | Bureautique                        |
 
 ## Parcours principaux
 
@@ -103,6 +103,7 @@ groupe deviendra une ou plusieurs specs dans `docs/specs/`.
 
 **Quiz et certification**
 
+- [ ] Seuls les élèves membres d'un club passent la certification (spec 057).
 - [ ] Un élève ou un encadreur passe un quiz chronométré par le serveur ; seule la première réussite
       rapporte des points.
 - [ ] Aucun encadreur, président ou élève ne peut créer ni modifier un quiz, même par l'API.
@@ -215,25 +216,24 @@ changement d'établissement ne transfère pas les points déjà acquis.
 
 Les actions des encadreurs gardent le barème de la spec 022 (montants « proposés », Q22) :
 
-| Action validée                               | Encadreur        |
-| -------------------------------------------- | ---------------- |
-| Compte validé                                | +100 (proposé)   |
-| Commentaire approuvé                         | +5 (proposé)     |
-| Republication d'un article du site, vérifiée | +10 (proposé)    |
-| Article personnel approuvé                   | +50 (proposé)    |
-| Partage de son article, par réseau, vérifié  | +50 (proposé)    |
-| Quiz réussi, première fois                   | 0 (proposé)      |
-| Certification Génie Imhotep                  | +1 000 (proposé) |
-| Sujet de forum validé                        | +30 (proposé)    |
-| Discussion animée et attestée                | +50 (proposé)    |
-| Réponse utile validée à un élève             | +10 (proposé)    |
-| Événement approuvé dans l'agenda             | +30 (proposé)    |
-| Rapport d'activité validé                    | +100 (proposé)   |
-| Rapport mensuel validé                       | +75 (proposé)    |
-| Bilan semestriel validé                      | +200 (proposé)   |
-| Projet d'élèves accompagné et réalisé        | +150 (proposé)   |
-| Élève accompagné jusqu'à la certification    | +50 (proposé)    |
-| Mobilisation vérifiée de 10 participants     | +50 (proposé)    |
+| Action validée                               | Encadreur      |
+| -------------------------------------------- | -------------- |
+| Compte validé                                | +100 (proposé) |
+| Commentaire approuvé                         | +5 (proposé)   |
+| Republication d'un article du site, vérifiée | +10 (proposé)  |
+| Article personnel approuvé                   | +50 (proposé)  |
+| Partage de son article, par réseau, vérifié  | +50 (proposé)  |
+| Quiz réussi, première fois                   | 0 (proposé)    |
+| Sujet de forum validé                        | +30 (proposé)  |
+| Discussion animée et attestée                | +50 (proposé)  |
+| Réponse utile validée à un élève             | +10 (proposé)  |
+| Événement approuvé dans l'agenda             | +30 (proposé)  |
+| Rapport d'activité validé                    | +100 (proposé) |
+| Rapport mensuel validé                       | +75 (proposé)  |
+| Bilan semestriel validé                      | +200 (proposé) |
+| Projet d'élèves accompagné et réalisé        | +150 (proposé) |
+| Élève accompagné jusqu'à la certification    | +50 (proposé)  |
+| Mobilisation vérifiée de 10 participants     | +50 (proposé)  |
 
 Le compte collectif du club garde ses propres actions, hors de la règle des 50 % : rapport d'activité validé (+50,
 proposé), bilan semestriel validé (+100, proposé). « Quel axe est fait pour toi ? » ne rapporte rien : 7 questions,

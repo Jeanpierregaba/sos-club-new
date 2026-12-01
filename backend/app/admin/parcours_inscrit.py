@@ -372,8 +372,10 @@ async def certification_de(db: AsyncSession, utilisateur_id: UUID) -> Certificat
     precedent: datetime | None = None
     for b in (
         await db.scalars(
+            # Spec 057 : les badges d'un encadreur, d'avant la règle, ne s'affichent plus.
             select(BadgeObtenu)
-            .where(BadgeObtenu.utilisateur_id == utilisateur_id)
+            .join(Utilisateur, Utilisateur.id == BadgeObtenu.utilisateur_id)
+            .where(BadgeObtenu.utilisateur_id == utilisateur_id, Utilisateur.role == Role.eleve)
             .order_by(BadgeObtenu.obtenu_le, BadgeObtenu.rang)
         )
     ).all():

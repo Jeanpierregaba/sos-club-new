@@ -121,23 +121,20 @@ def test_les_parties_d_essai_et_les_joueurs_sans_compte_sont_exclus(
     assert lire(national)["total"] == 0
 
 
-def test_un_encadreur_candidat_et_le_filtre_par_role(
+def test_un_encadreur_n_est_pas_un_candidat(
     national: TestClient,
     creer_eleve: Callable[..., Utilisateur],
     creer_encadreur: Callable[..., Utilisateur],
     en_base: Callable[..., Any],
     parcours: dict[int, Quiz],
 ) -> None:
-    jouer(en_base, creer_eleve("ama"), parcours[1])
-    kofi = creer_encadreur("kofi", dre="kara")
-    jouer(en_base, kofi, parcours[1])
+    ama = creer_eleve("ama")
+    jouer(en_base, ama, parcours[1])
+    # Une partie d'avant la spec 057.
+    jouer(en_base, creer_encadreur("kofi", dre="kara"), parcours[1])
 
-    page = lire(national, role="encadreur")
-    assert [c["id"] for c in page["candidats"]] == [str(kofi.id)]
-    assert page["candidats"][0]["dre"] == "Kara"
-    assert page["candidats"][0]["club"] is None
-    assert lire(national, dre="kara")["total"] == 1
-    assert lire(national)["total"] == 2
+    assert [c["id"] for c in lire(national)["candidats"]] == [str(ama.id)]
+    assert lire(national, dre="kara")["total"] == 0
 
 
 def test_le_filtre_par_club(
@@ -405,8 +402,8 @@ def test_un_national_sans_double_authentification_voit_les_pseudonymes(
     connecter_admin(client, "lecteur")
 
     noms = {c["role"]: c["nom"] for c in lire(client)["candidats"]}
-    assert noms == {"eleve": "Ama du Golfe", "encadreur": "Jean Kodjo"}
-    assert [c["role"] for c in lire(client, recherche="Kodjo")["candidats"]] == ["encadreur"]
+    assert noms == {"eleve": "Ama du Golfe"}
+    assert lire(client, recherche="Kodjo")["candidats"] == []
 
 
 def test_certificats_et_badges_suivent_le_perimetre_et_la_regle_des_noms(
@@ -451,8 +448,11 @@ def test_l_export_csv_reprend_les_filtres_et_est_journalise(
     jouer(en_base, ama, parcours[1])
     jouer(en_base, creer_encadreur("kofi"), parcours[1])
 
+    jouer(en_base, creer_eleve("yao", "Yao de Kara", dre="kara"), parcours[1])
+
     reponse = national.post(
-        f"{SUIVI}/candidats/export", json={"filtres": {"role": "eleve"}, "finalite": "Relance des candidats"}
+        f"{SUIVI}/candidats/export",
+        json={"filtres": {"dre": "grand-lome"}, "finalite": "Relance des candidats"},
     )
 
     assert reponse.status_code == 200, reponse.text
@@ -464,7 +464,7 @@ def test_l_export_csv_reprend_les_filtres_et_est_journalise(
     [entree] = journal_export(en_base)
     assert entree.details["finalite"] == "Relance des candidats"
     assert entree.details["lignes"] == 1
-    assert entree.details["filtres"]["role"] == "eleve"
+    assert entree.details["filtres"]["dre"] == "grand-lome"
 
 
 def test_l_export_demande_une_finalite(national: TestClient) -> None:

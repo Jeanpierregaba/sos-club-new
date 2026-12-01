@@ -5551,9 +5551,9 @@ export interface components {
             pseudonyme: string | null;
             /**
              * Role
-             * @enum {string}
+             * @constant
              */
-            role: "eleve" | "encadreur";
+            role: "eleve";
             /** Ancien Eleve */
             ancien_eleve: boolean;
             club: components["schemas"]["ClubCandidat"] | null;
@@ -8117,8 +8117,6 @@ export interface components {
             dre?: string | null;
             /** Club Id */
             club_id?: string | null;
-            /** Role */
-            role?: ("eleve" | "encadreur") | null;
             /** Etat */
             etat?: ("en_cours" | "inactif" | "certifie") | null;
             /** Recherche */
@@ -20671,7 +20669,6 @@ export interface operations {
             query?: {
                 dre?: string | null;
                 club_id?: string | null;
-                role?: ("eleve" | "encadreur") | null;
                 etat?: ("en_cours" | "inactif" | "certifie") | null;
                 recherche?: string | null;
                 page?: number;

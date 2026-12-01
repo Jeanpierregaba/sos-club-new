@@ -183,7 +183,8 @@ class Motif(BaseModel):
 # Le suivi des certifications par l'équipe (spec 043) ---------------------------------------------------------------
 
 EtatCandidat = Literal["en_cours", "inactif", "certifie"]
-RoleCandidat = Literal["eleve", "encadreur"]
+# Spec 057 : seuls les élèves passent la certification.
+RoleCandidat = Literal["eleve"]
 
 
 class FiltresCandidats(BaseModel):
@@ -191,7 +192,6 @@ class FiltresCandidats(BaseModel):
 
     dre: str | None = None
     club_id: UUID | None = None
-    role: RoleCandidat | None = None
     etat: EtatCandidat | None = None
     recherche: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] | None = None
 
@@ -203,7 +203,7 @@ class ClubCandidat(BaseModel):
 
 class CandidatCertification(BaseModel):
     id: UUID
-    # Prénom et nom pour un collaborateur national ou un encadreur ; le pseudonyme d'un élève sinon (RULES).
+    # Prénom et nom pour un collaborateur national ; le pseudonyme de l'élève sinon (RULES).
     nom: str
     pseudonyme: str | None
     role: RoleCandidat

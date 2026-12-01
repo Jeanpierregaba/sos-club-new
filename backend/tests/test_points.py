@@ -355,7 +355,6 @@ def test_le_bareme_initial_contient_toute_la_grille(en_base: Callable[..., Any])
             ARTICLE_ENCADREUR,
             BIENVENUE_ENCADREUR,
             "encadreur.bilan_semestriel",
-            "encadreur.certification",
             "encadreur.commentaire",
             "encadreur.evenement",
             "encadreur.partage",

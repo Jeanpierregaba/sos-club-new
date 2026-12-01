@@ -26,7 +26,6 @@ from app.points import service as points
 from app.points.bareme import (
     BADGE_ELEVE,
     CERTIFICATION_ELEVE,
-    CERTIFICATION_ENCADREUR,
     QUIZ_CERTIFICATION_ELEVE,
     SAISON,
 )
@@ -76,7 +75,8 @@ async def enregistrer_reussite(
     (spec 034), puis ce qui est dû est délivré. Renvoie le gain de la place."""
     assert quiz.place is not None
     # Spec 053 : une partie close après coup n'ouvre pas une place à un élève restreint ou sorti de son club.
-    if not (await statut.droits(db, joueur)).gagne:
+    # Spec 057 : ni à un encadreur, dont une partie d'avant cette spec se clôt.
+    if joueur.role is not Role.eleve or not (await statut.droits(db, joueur)).gagne:
         return None
     # L'ordre est vérifié au lancement, et de nouveau ici : un quiz déplacé pendant une partie ne fait pas sauter
     # de place.
@@ -95,12 +95,7 @@ async def enregistrer_reussite(
         .returning(PlaceReussie.place)
     )
     gain = None
-    if (
-        acquise is not None
-        and joueur.role is Role.eleve
-        and joueur.statut is StatutCompte.actif
-        and joueur.ancien_eleve_le is None
-    ):
+    if acquise is not None and joueur.statut is StatutCompte.actif and joueur.ancien_eleve_le is None:
         gain = await points.crediter(
             db, QUIZ_CERTIFICATION_ELEVE, joueur.id, f"certification:place:{quiz.place}:{joueur.id}:{SAISON}"
         )
@@ -110,10 +105,10 @@ async def enregistrer_reussite(
 
 async def mettre_a_jour(db: AsyncSession, joueur: Utilisateur) -> None:
     """Délivre les badges dont le palier est atteint et, les 20 places réussies, le certificat. Rien pour un compte
-    qui ne peut pas jouer (suspendu, encadreur non vérifié) : il sera rattrapé à son retour."""
+    qui ne peut pas la passer (suspendu, encadreur) : un élève sera rattrapé à son retour."""
     if not await peut_certifier(db, joueur):
         return
-    if joueur.role is Role.eleve and joueur.ancien_eleve_le is not None:
+    if joueur.ancien_eleve_le is not None:
         # Un ancien élève (spec 034) garde ses places, ses badges et son certificat, mais n'en gagne plus.
         return
     reussies = len(await places_reussies(db, joueur.id))
@@ -121,15 +116,14 @@ async def mettre_a_jour(db: AsyncSession, joueur: Utilisateur) -> None:
         return
     maintenant = horloge.maintenant()
     club_id = await club_beneficiaire(db, joueur)
-    eleve = joueur.role is Role.eleve and joueur.statut is StatutCompte.actif
 
-    if eleve:
-        # Spec 034 : le +50 d'une place acquise quand il n'a pas pu être versé (compte suspendu, action désactivée)
-        # se rattrape ici ; la clé du registre le garde unique.
-        cles = {f"certification:place:{place}:{joueur.id}:{SAISON}" for place in await places_reussies(db, joueur.id)}
-        deja = set(await db.scalars(select(MouvementPoints.cle).where(MouvementPoints.cle.in_(cles))))
-        for cle in sorted(cles - deja):
-            await points.crediter(db, QUIZ_CERTIFICATION_ELEVE, joueur.id, cle)
+    # `peut_certifier` l'a vérifié : un élève au compte actif.
+    # Spec 034 : le +50 d'une place acquise quand il n'a pas pu être versé (compte suspendu, action désactivée)
+    # se rattrape ici ; la clé du registre le garde unique.
+    cles = {f"certification:place:{place}:{joueur.id}:{SAISON}" for place in await places_reussies(db, joueur.id)}
+    deja = set(await db.scalars(select(MouvementPoints.cle).where(MouvementPoints.cle.in_(cles))))
+    for cle in sorted(cles - deja):
+        await points.crediter(db, QUIZ_CERTIFICATION_ELEVE, joueur.id, cle)
 
     en_cours = await regles.en_cours(db)
     obtenus = set((await db.scalars(select(BadgeObtenu.rang).where(BadgeObtenu.utilisateur_id == joueur.id))).all())
@@ -153,11 +147,10 @@ async def mettre_a_jour(db: AsyncSession, joueur: Utilisateur) -> None:
         if badge is None:
             continue
         message = f"Tu as réussi {palier} quiz du parcours Génie Imhotep."
-        if eleve:
-            gain = await points.crediter(db, BADGE_ELEVE, joueur.id, f"badge:{rang}:{joueur.id}:{SAISON}")
-            if gain is not None:
-                badge.mouvement_id = gain.id
-                message += f" +{gain.montant} points."
+        gain = await points.crediter(db, BADGE_ELEVE, joueur.id, f"badge:{rang}:{joueur.id}:{SAISON}")
+        if gain is not None:
+            badge.mouvement_id = gain.id
+            message += f" +{gain.montant} points."
         notifier(db, joueur.id, "certification_badge", f"Badge {nom} obtenu", message, LIEN)
 
     if reussies >= PLACES:
@@ -187,8 +180,7 @@ async def _delivrer_certificat(
     )
     if certificat is None:
         return
-    action = CERTIFICATION_ELEVE if joueur.role is Role.eleve else CERTIFICATION_ENCADREUR
-    gain = await points.crediter(db, action, joueur.id, f"certification:{joueur.id}:{SAISON}")
+    gain = await points.crediter(db, CERTIFICATION_ELEVE, joueur.id, f"certification:{joueur.id}:{SAISON}")
     message = f"Ton certificat porte le numéro {certificat.numero}."
     if gain is not None:
         certificat.mouvement_id = gain.id

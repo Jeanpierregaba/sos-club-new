@@ -170,7 +170,7 @@ encadreurs, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans
 - **Suivi** (Admin → Certification → « Suivi ») : en tête, des tuiles (candidats, actifs sur 30 jours, certifiés,
   badges par badge) ; l'entonnoir des 20 places en barres horizontales (tentés, réussis, taux, tentatives moyennes) ;
   un tableau par DRE et un graphique des 12 dernières semaines (nouveaux candidats, nouveaux certifiés).
-- **Candidats** : filtres DRE, club, rôle et état (en cours, inactif depuis 30 jours, certifié), recherche, pagination ;
+- **Candidats** : filtres DRE, club et état (en cours, inactif depuis 30 jours, certifié), recherche, pagination ;
   tableau sur bureau, cartes à 375 px (nom ou pseudonyme, club, places sur 20, badges, place en cours, dernière
   activité). Un collaborateur de DRE voit le pseudonyme des élèves.
 - **Exporter** : réservé au national qui a le droit d'exporter les inscrits ; une boîte demande la finalité.
