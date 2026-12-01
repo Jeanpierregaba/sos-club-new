@@ -1393,3 +1393,98 @@ export const adminModifierEvenement = (
 ) => envoyerJson<EvenementPublic>(`/api/admin/agenda/${id}`, corps, "PUT");
 export const adminAnnulerEvenement = (id: string, motif: string) =>
   envoyerJson<EvenementPublic>(`/api/admin/agenda/${id}/annuler`, { motif });
+
+// Spec 058 : les forums. Publics (lus par tous), privés (le club seul), animés par les encadreurs du club.
+export type ForumResume = Schemas["ForumResume"];
+export type ForumDetail = Schemas["ForumDetail"];
+export type ForumAnime = Schemas["ForumAnime"];
+export type PageForums = Schemas["PageForums"];
+export type MesForums = Schemas["MesForums"];
+export type MessageForum = Schemas["MessageForum"];
+export type PageMessages = Schemas["PageMessages"];
+export type MessagePublicAuteur = Schemas["MessagePublicAuteur"];
+export type AnimationForum = Schemas["AnimationForum"];
+export type ForumAdmin = Schemas["ForumAdmin"];
+export type ForumAdminDetail = Schemas["ForumAdminDetail"];
+export type PageForumsAdmin = Schemas["PageForumsAdmin"];
+export type PageMessagesAdmin = Schemas["PageMessagesAdmin"];
+export type SignalementForum = Schemas["SignalementForumAdmin"];
+export type VisibiliteForum = Schemas["VisibiliteForum"];
+export type SujetForum = { titre: string; axe_code: string; presentation: string };
+
+// Les mêmes routes pour un public et un privé, sous deux adresses : l'API décide de qui lit et écrit.
+const racineForum = (v: VisibiliteForum) =>
+  v === "prive" ? "/api/clubs/moi/forums" : "/api/forums";
+export const chargerForums = (axe?: string, page = 1) =>
+  requeteApi<PageForums>(avecParametres("/api/forums", { axe, page }));
+export const chargerForumsDuClub = (page = 1) =>
+  requeteApi<PageForums>(avecParametres("/api/clubs/moi/forums", { page }));
+export const chargerForum = (v: VisibiliteForum, id: string) =>
+  requeteApi<ForumDetail>(`${racineForum(v)}/${encodeURIComponent(id)}`);
+export const chargerMessagesForum = (v: VisibiliteForum, id: string, page: number) =>
+  requeteApi<PageMessages>(avecParametres(`${racineForum(v)}/${id}/messages`, { page }));
+export const ecrireDansForum = (
+  v: VisibiliteForum,
+  id: string,
+  corps: { texte: string; reponse_a: string | null; afficher_club: boolean },
+) => envoyerJson<unknown>(`${racineForum(v)}/${id}/messages`, corps);
+export const retirerMonMessage = (v: VisibiliteForum, messageId: string) =>
+  requeteApi<void>(`${racineForum(v)}/messages/${messageId}`, { method: "DELETE" });
+export const signalerMessage = (v: VisibiliteForum, messageId: string, motif: string) =>
+  envoyerJson<void>(`${racineForum(v)}/messages/${messageId}/signalement`, { motif });
+export const chargerMesMessagesForum = (id: string) =>
+  requeteApi<MessagePublicAuteur[]>(`/api/forums/${id}/mes-messages`);
+
+export const chargerMesForums = () => requeteApi<MesForums>("/api/mes-forums");
+export const chargerForumAnime = (id: string) =>
+  requeteApi<ForumAnime>(`/api/mes-forums/${encodeURIComponent(id)}`);
+export const creerForum = (corps: SujetForum & { visibilite: VisibiliteForum }) =>
+  envoyerJson<ForumAnime>("/api/mes-forums", corps);
+export const modifierForum = (id: string, version: number, sujet: SujetForum) =>
+  envoyerJson<ForumAnime>(`/api/mes-forums/${id}`, { ...sujet, version }, "PUT");
+export const soumettreForum = (id: string, version: number) =>
+  envoyerJson<ForumAnime>(`/api/mes-forums/${id}/soumettre`, { version });
+export const reprendreForum = (id: string, version: number) =>
+  envoyerJson<ForumAnime>(`/api/mes-forums/${id}/reprendre`, { version });
+export const supprimerForum = (id: string, version: number) =>
+  requeteApi<void>(`/api/mes-forums/${id}?version=${version}`, { method: "DELETE" });
+export const cloreForum = (id: string) =>
+  envoyerJson<ForumAnime>(`/api/mes-forums/${id}/clore`, {});
+export const rouvrirForum = (id: string) =>
+  envoyerJson<ForumAnime>(`/api/mes-forums/${id}/rouvrir`, {});
+export const chargerAnimation = (id: string) =>
+  requeteApi<AnimationForum>(`/api/mes-forums/${id}/animation`);
+// `etat` : celui du message quand la personne a décidé. Si un collègue a décidé entre-temps, l'API refuse.
+export type MotifAnimation = Schemas["MotifAnimation"];
+export type EtatMessageLu = Schemas["RetraitEntree"]["etat"];
+export const retirerMessage = (messageId: string, motif: MotifAnimation, etat: EtatMessageLu) =>
+  envoyerJson<void>(`/api/mes-forums/messages/${messageId}/retirer`, { motif, etat });
+export const retablirMessage = (messageId: string) =>
+  envoyerJson<void>(`/api/mes-forums/messages/${messageId}/retablir`, {});
+export const exclureDuForum = (id: string, messageId: string, motif: MotifAnimation) =>
+  envoyerJson<void>(`/api/mes-forums/${id}/exclusions`, { message_id: messageId, motif });
+export const readmettreDansForum = (id: string, exclusionId: string) =>
+  requeteApi<void>(`/api/mes-forums/${id}/exclusions/${exclusionId}`, { method: "DELETE" });
+
+export const adminChargerForums = (
+  filtres: { visibilite?: VisibiliteForum; recherche?: string; page?: number } = {},
+) => requeteApi<PageForumsAdmin>(avecParametres("/api/admin/forums", filtres));
+export const adminChargerSignalementsForums = () =>
+  requeteApi<SignalementForum[]>("/api/admin/forums/signalements");
+export const adminChargerForum = (id: string) =>
+  requeteApi<ForumAdminDetail>(`/api/admin/forums/${encodeURIComponent(id)}`);
+export const adminChargerMessagesForum = (id: string, page = 1) =>
+  requeteApi<PageMessagesAdmin>(avecParametres(`/api/admin/forums/${id}/messages`, { page }));
+export const adminRetirerMessageForum = (messageId: string, motif: string, etat: EtatMessageLu) =>
+  envoyerJson<void>(`/api/admin/forums/messages/${messageId}/retirer`, { motif, etat });
+export const adminClasserMessageForum = (messageId: string) =>
+  envoyerJson<void>(`/api/admin/forums/messages/${messageId}/classer`, {});
+export const adminChangerForum = (
+  id: string,
+  action: "clore" | "retirer" | "rouvrir",
+  motif?: string,
+) => envoyerJson<ForumAdminDetail>(`/api/admin/forums/${id}/${action}`, motif ? { motif } : {});
+export const adminExclureDuForum = (id: string, messageId: string, motif: string) =>
+  envoyerJson<void>(`/api/admin/forums/${id}/exclusions`, { message_id: messageId, motif });
+export const adminReadmettreDansForum = (id: string, exclusionId: string) =>
+  requeteApi<void>(`/api/admin/forums/${id}/exclusions/${exclusionId}`, { method: "DELETE" });

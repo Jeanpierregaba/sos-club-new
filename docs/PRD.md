@@ -91,7 +91,8 @@ groupe deviendra une ou plusieurs specs dans `docs/specs/`.
 **Modération et publications**
 
 - [ ] Aucun contenu d'un élève, d'un président ou d'un encadreur n'est visible par un autre utilisateur,
-      une API publique, une recherche ou une notification avant son approbation.
+      une API publique, une recherche ou une notification avant son approbation. Seule exception : les messages des
+      forums **privés**, lus par le seul club, sans validation ([ADR-0017](decisions/0017-echanges-dans-les-forums.md)).
 - [ ] L'admin approuve, refuse avec motif, demande une correction ou dépublie depuis une file centrale ;
       un auteur ne valide jamais son propre contenu.
 - [ ] Une modification d'un contenu publié reste masquée jusqu'à sa validation ; la version approuvée
@@ -139,7 +140,8 @@ groupe deviendra une ou plusieurs specs dans `docs/specs/`.
 - Cartes numériques de l'élève et de l'encadreur avec QR code de vérification.
 - Agenda : propositions d'événements, invitations des membres et réponses (R16, [spec 041](specs/041-agenda-et-invitations/spec.md)).
 - Partage du classement en visuel, republication et partage d'articles avec preuve vérifiée.
-- Forums prémodérés et co-animation entre encadreurs.
+- Forums créés et animés par les encadreurs : publics et prémodérés, ou privés et réservés au club
+  ([spec 058](specs/058-forums/spec.md), [ADR-0017](decisions/0017-echanges-dans-les-forums.md)).
 - Comptes visiteurs légers : avancés et livrés par la spec 030 (quiz « jeux » sans points), commentaires restant à faire.
 - Capsules vidéo, campagnes, pages institutionnelles.
 - Détection avancée des anomalies, analyses comparatives, relances, chatbot SOS.

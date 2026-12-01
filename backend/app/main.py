@@ -44,6 +44,10 @@ from app.db import engine, get_session
 from app.eleves.router import router as router_eleves
 from app.encadreurs.router import router as router_encadreurs
 from app.encadreurs.router import router_admin as router_encadreurs_admin
+from app.forums.router import router_animation as router_forums_animation
+from app.forums.router import router_club as router_forums_club
+from app.forums.router import router_public as router_forums
+from app.forums.router_admin import router_admin as router_forums_admin
 from app.jeux.router import router as router_jeux
 from app.jeux.router_admin import router as router_jeux_admin
 from app.jeux.router_quiz import router as router_jeux_quiz
@@ -120,6 +124,10 @@ api.include_router(router_actualites)
 api.include_router(router_agenda_club)
 api.include_router(router_agenda)
 api.include_router(router_agenda_admin)
+api.include_router(router_forums_club)
+api.include_router(router_forums_animation)
+api.include_router(router_forums)
+api.include_router(router_forums_admin)
 api.include_router(router_clubs)
 api.include_router(router_clubs_admin)
 api.include_router(router_jeux)

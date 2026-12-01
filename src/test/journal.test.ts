@@ -78,6 +78,8 @@ const TYPES = [
   "fiche_club",
   "evenement",
   "partage",
+  "forum",
+  "message_forum",
   "rapport_activite",
   "rapport_mensuel",
   "bilan_semestriel",

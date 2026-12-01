@@ -15,6 +15,8 @@ const TYPES = [
   { valeur: "evenement", libelle: "Événements" },
   { valeur: "commentaire", libelle: "Commentaires" },
   { valeur: "partage", libelle: "Partages" },
+  { valeur: "forum", libelle: "Forums publics" },
+  { valeur: "message_forum", libelle: "Messages de forum" },
   { valeur: "rapport_activite", libelle: "Rapports d'activité" },
   { valeur: "rapport_mensuel", libelle: "Rapports mensuels" },
   { valeur: "bilan_semestriel", libelle: "Bilans semestriels" },

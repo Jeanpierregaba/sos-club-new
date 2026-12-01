@@ -22,6 +22,8 @@ export const PAGES_TRADUITES = [
   "/articles/:adresse",
   "/agenda",
   "/agenda/:id",
+  "/forums",
+  "/forums/:id",
   "/carte-des-clubs",
   "/clubs/:id",
   "/hall-of-fame",

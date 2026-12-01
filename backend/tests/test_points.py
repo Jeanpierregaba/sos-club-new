@@ -361,5 +361,6 @@ def test_le_bareme_initial_contient_toute_la_grille(en_base: Callable[..., Any])
             "encadreur.rapport_activite",
             "encadreur.rapport_mensuel",
             "encadreur.republication",
+            "encadreur.sujet_forum",
         ],
     )

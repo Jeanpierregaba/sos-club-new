@@ -8,6 +8,7 @@ import {
   IdCard,
   LogOut,
   MessageCircle,
+  MessagesSquare,
   PenLine,
   Star,
   Trophy,
@@ -33,8 +34,14 @@ export function EnTeteEspace({
   carte = false,
   agendaClub = false,
   evenements = false,
+  forumsClub = false,
+  mesForums = false,
   children,
 }: {
+  // « Forums du club » (spec 058) : l'élève membre d'un club.
+  forumsClub?: boolean;
+  // « Mes forums » (spec 058) : l'encadreur vérifié d'un club.
+  mesForums?: boolean;
   // « Agenda du club » (spec 041) : l'encadreur vérifié d'un club, ou le président.
   agendaClub?: boolean;
   // « Mes événements » (spec 041) : l'élève membre d'un club.
@@ -129,6 +136,14 @@ export function EnTeteEspace({
               className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-logo-blue shadow-sm hover:bg-mist"
             >
               <CalendarDays className="size-4" /> Mes événements
+            </Link>
+          )}
+          {(mesForums || forumsClub) && (
+            <Link
+              to={mesForums ? "/mes-forums" : "/mon-club/forums"}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-logo-blue shadow-sm hover:bg-mist"
+            >
+              <MessagesSquare className="size-4" /> {mesForums ? "Mes forums" : "Forums du club"}
             </Link>
           )}
           {articles && (

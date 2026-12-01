@@ -10,7 +10,7 @@ sur une route publique ne peut donc pas l'exposer.
 ## Fichiers touchés
 
 - `backend/app/forums/` (créé) : `models`, `schemas`, `acces`, `service` (forums), `messages_prives`, `messages_publics`,
-  `types` (moteur), `contact` (détection des coordonnées), `signalements`, `animation`, `administration`, `router`,
+  `types` (moteur), `contact` (détection des coordonnées), `animation` (signalements compris), `administration`, `router`,
   `router_admin`.
 - `backend/app/moderation/models.py` : contraintes étendues aux deux types. `backend/app/admin/catalogue.py` : module
   `forums`. `backend/app/points/bareme.py` : `encadreur.sujet_forum` en service.
@@ -35,7 +35,7 @@ sur une route publique ne peut donc pas l'exposer.
 - Club : `GET /clubs/moi/forums`, `.../{id}`, `.../messages` (lire, écrire, retirer).
 - Commun : `POST /forums/messages/{id}/signalement`. Animation : signalements, exclusions.
 - Admin : liste, lecture journalisée d'un privé, signalements, retrait, clôture.
-- Pagination par curseur ; pas de temps réel.
+- Pagination par page (50 messages) ; pas de temps réel.
 
 ## Dépendances
 

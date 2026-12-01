@@ -150,6 +150,8 @@ EN_SERVICE: frozenset[str] = frozenset(
         "club.bilan_semestriel",
         # Spec 041 : l'événement de club approuvé dans l'agenda.
         "encadreur.evenement",
+        # Spec 058 : le forum public approuvé, deux par mois au plus.
+        "encadreur.sujet_forum",
         # Spec 044 : les partages et republications vérifiés.
         "eleve.partage",
         "eleve.republication",

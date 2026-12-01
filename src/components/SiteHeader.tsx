@@ -24,6 +24,7 @@ const menu = (): { t: string; items: { t: string; href: string }[] }[] => [
       { t: m.menu_7_axes(), href: "/les-7-axes" },
       { t: m.menu_carte_des_clubs(), href: "/carte-des-clubs" },
       { t: m.menu_bibliotheque(), href: "/bibliotheque" },
+      { t: m.menu_forums(), href: "/forums" },
       { t: m.menu_galerie(), href: "/galerie" },
     ],
   },

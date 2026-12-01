@@ -2308,6 +2308,572 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clubs/moi/forums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forums Du Club */
+        get: operations["forums_du_club_api_clubs_moi_forums_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/moi/forums/{forum_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forum Prive */
+        get: operations["forum_prive_api_clubs_moi_forums__forum_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/moi/forums/{forum_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages Du Forum */
+        get: operations["messages_du_forum_api_clubs_moi_forums__forum_id__messages_get"];
+        put?: never;
+        /** Ecrire En Prive */
+        post: operations["ecrire_en_prive_api_clubs_moi_forums__forum_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/moi/forums/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Mon Message */
+        delete: operations["retirer_mon_message_api_clubs_moi_forums_messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/moi/forums/messages/{message_id}/signalement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signaler Un Message */
+        post: operations["signaler_un_message_api_clubs_moi_forums_messages__message_id__signalement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes Forums */
+        get: operations["mes_forums_api_mes_forums_get"];
+        put?: never;
+        /** Creer */
+        post: operations["creer_api_mes_forums_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forum Anime */
+        get: operations["forum_anime_api_mes_forums__forum_id__get"];
+        /** Modifier */
+        put: operations["modifier_api_mes_forums__forum_id__put"];
+        post?: never;
+        /** Supprimer */
+        delete: operations["supprimer_api_mes_forums__forum_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/soumettre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Soumettre */
+        post: operations["soumettre_api_mes_forums__forum_id__soumettre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/reprendre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reprendre */
+        post: operations["reprendre_api_mes_forums__forum_id__reprendre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/clore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clore */
+        post: operations["clore_api_mes_forums__forum_id__clore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/rouvrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir */
+        post: operations["rouvrir_api_mes_forums__forum_id__rouvrir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/animation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tableau */
+        get: operations["tableau_api_mes_forums__forum_id__animation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/messages/{message_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer Un Message */
+        post: operations["retirer_un_message_api_mes_forums_messages__message_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/messages/{message_id}/retablir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retablir Un Message */
+        post: operations["retablir_un_message_api_mes_forums_messages__message_id__retablir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/exclusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclure */
+        post: operations["exclure_api_mes_forums__forum_id__exclusions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mes-forums/{forum_id}/exclusions/{exclusion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Readmettre */
+        delete: operations["readmettre_api_mes_forums__forum_id__exclusions__exclusion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forums Publics */
+        get: operations["forums_publics_api_forums_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums/{forum_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Forum Public */
+        get: operations["forum_public_api_forums__forum_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums/{forum_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages Publics Du Forum */
+        get: operations["messages_publics_du_forum_api_forums__forum_id__messages_get"];
+        put?: never;
+        /** Ecrire En Public */
+        post: operations["ecrire_en_public_api_forums__forum_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums/{forum_id}/mes-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mes Messages */
+        get: operations["mes_messages_api_forums__forum_id__mes_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Mon Message Public */
+        delete: operations["retirer_mon_message_public_api_forums_messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/forums/messages/{message_id}/signalement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signaler Un Message Public */
+        post: operations["signaler_un_message_public_api_forums_messages__message_id__signalement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_forums_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/signalements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signalements */
+        get: operations["signalements_api_admin_forums_signalements_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_admin_forums__forum_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Messages */
+        get: operations["messages_api_admin_forums__forum_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/messages/{message_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer Message */
+        post: operations["retirer_message_api_admin_forums_messages__message_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/messages/{message_id}/classer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Classer */
+        post: operations["classer_api_admin_forums_messages__message_id__classer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/clore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clore */
+        post: operations["clore_api_admin_forums__forum_id__clore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer */
+        post: operations["retirer_api_admin_forums__forum_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/rouvrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rouvrir */
+        post: operations["rouvrir_api_admin_forums__forum_id__rouvrir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/exclusions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exclure */
+        post: operations["exclure_api_admin_forums__forum_id__exclusions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/forums/{forum_id}/exclusions/{exclusion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Readmettre */
+        delete: operations["readmettre_api_admin_forums__forum_id__exclusions__exclusion_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clubs/moi": {
         parameters: {
             query?: never;
@@ -4925,6 +5491,14 @@ export interface components {
             /** Evenements */
             evenements: components["schemas"]["EvenementDuClub"][];
         };
+        /** AnimationForum */
+        AnimationForum: {
+            forum: components["schemas"]["ForumDetail"];
+            /** Signalements */
+            signalements: components["schemas"]["SignalementAnime"][];
+            /** Exclusions */
+            exclusions: components["schemas"]["ExclusionAnimee"][];
+        };
         /** AnneeAdmin */
         AnneeAdmin: {
             /**
@@ -6717,6 +7291,16 @@ export interface components {
             /** Axe Code */
             axe_code?: string | null;
         };
+        /** CreationForum */
+        CreationForum: {
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Presentation */
+            presentation: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+        };
         /** DecisionEntree */
         DecisionEntree: {
             /** Version */
@@ -7026,6 +7610,17 @@ export interface components {
             fin_acces?: string | null;
             /** Motif */
             motif: string;
+        };
+        /** DroitsForum */
+        DroitsForum: {
+            /** Ecrire */
+            ecrire: boolean;
+            /** Signaler */
+            signaler: boolean;
+            /** Animer */
+            animer: boolean;
+            /** Raison */
+            raison: string | null;
         };
         /** Ecart */
         Ecart: {
@@ -7520,6 +8115,11 @@ export interface components {
          * @enum {string}
          */
         EtatContenu: "brouillon" | "en_attente" | "a_corriger" | "refuse" | "publie" | "depublie" | "retire";
+        /**
+         * EtatForum
+         * @enum {string}
+         */
+        EtatForum: "ouvert" | "clos" | "retire";
         /** EtatInscription */
         EtatInscription: {
             /** Ouvertes */
@@ -7539,6 +8139,11 @@ export interface components {
             /** Active Le */
             active_le: string | null;
         };
+        /**
+         * EtatMessage
+         * @enum {string}
+         */
+        EtatMessage: "visible" | "masque" | "retire";
         /**
          * EtatPartagesArticle
          * @description Ce que la personne connectée peut encore déclarer sur un article.
@@ -7812,6 +8417,47 @@ export interface components {
              * @default false
              */
             entree: boolean;
+        };
+        /** ExclusionAnimee */
+        ExclusionAnimee: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Pseudonyme */
+            pseudonyme: string;
+            /** Motif */
+            motif: string;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Par Equipe */
+            par_equipe: boolean;
+        };
+        /**
+         * ExclusionEntree
+         * @description L'élève se désigne par un de ses messages : l'encadreur ne connaît pas son compte.
+         */
+        ExclusionEntree: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            motif: components["schemas"]["MotifAnimation"];
+        };
+        /** ExclusionEquipeEntree */
+        ExclusionEquipeEntree: {
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Motif */
+            motif: string;
         };
         /** ExportCandidats */
         ExportCandidats: {
@@ -8143,6 +8789,193 @@ export interface components {
          * @enum {string}
          */
         FormatExport: "csv" | "xlsx";
+        /** ForumAdmin */
+        ForumAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            etat: components["schemas"]["EtatForum"];
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Club */
+            club: string;
+            anime_par: components["schemas"]["Signature"] | null;
+            /** Messages */
+            messages: number;
+            /** Participants */
+            participants: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Dernier Message Le */
+            dernier_message_le: string | null;
+            /** Dre Code */
+            dre_code: string | null;
+            /** En Ligne */
+            en_ligne: boolean;
+            /** Signalements */
+            signalements: number;
+        };
+        /** ForumAdminDetail */
+        ForumAdminDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            etat: components["schemas"]["EtatForum"];
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Club */
+            club: string;
+            anime_par: components["schemas"]["Signature"] | null;
+            /** Messages */
+            messages: number;
+            /** Participants */
+            participants: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Dernier Message Le */
+            dernier_message_le: string | null;
+            /** Dre Code */
+            dre_code: string | null;
+            /** En Ligne */
+            en_ligne: boolean;
+            /** Signalements */
+            signalements: number;
+            /** Presentation */
+            presentation: string;
+            /** Motif */
+            motif: string | null;
+            /** Contenu Id */
+            contenu_id: string | null;
+            /** Exclusions */
+            exclusions: components["schemas"]["ExclusionAnimee"][];
+        };
+        /**
+         * ForumAnime
+         * @description Un forum du club, vu par un de ses encadreurs : l'état de modération d'un public en plus.
+         */
+        ForumAnime: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            etat: components["schemas"]["EtatForum"];
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Club */
+            club: string;
+            anime_par: components["schemas"]["Signature"] | null;
+            /** Messages */
+            messages: number;
+            /** Participants */
+            participants: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Dernier Message Le */
+            dernier_message_le: string | null;
+            etat_contenu: components["schemas"]["EtatContenu"] | null;
+            /** Motif Decision */
+            motif_decision: string | null;
+            /** Version */
+            version: number;
+            /** Presentation */
+            presentation: string;
+            /** Mien */
+            mien: boolean;
+            /** Modifiable */
+            modifiable: boolean;
+            /** Soumettable */
+            soumettable: boolean;
+            /** Retirable */
+            retirable: boolean;
+            /** Supprimable */
+            supprimable: boolean;
+            /** En Ligne */
+            en_ligne: boolean;
+            /** Signalements */
+            signalements: number;
+        };
+        /** ForumDetail */
+        ForumDetail: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            etat: components["schemas"]["EtatForum"];
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Club */
+            club: string;
+            anime_par: components["schemas"]["Signature"] | null;
+            /** Messages */
+            messages: number;
+            /** Participants */
+            participants: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Dernier Message Le */
+            dernier_message_le: string | null;
+            /** Presentation */
+            presentation: string;
+            droits: components["schemas"]["DroitsForum"];
+        };
+        /** ForumResume */
+        ForumResume: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            etat: components["schemas"]["EtatForum"];
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Club */
+            club: string;
+            anime_par: components["schemas"]["Signature"] | null;
+            /** Messages */
+            messages: number;
+            /** Participants */
+            participants: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Dernier Message Le */
+            dernier_message_le: string | null;
+        };
         /**
          * Fusion
          * @description Fusionne `absorbe_id` dans l'établissement de la route (le gardé). `nom` : le nom final, celui du gardé ou
@@ -8961,6 +9794,17 @@ export interface components {
             /** Commentaires */
             commentaires: components["schemas"]["CommentaireAuteur"][];
         };
+        /** MesForums */
+        MesForums: {
+            /** Forums */
+            forums: components["schemas"]["ForumAnime"][];
+            /** Club */
+            club: string;
+            /** Peut Creer */
+            peut_creer: boolean;
+            /** Raison */
+            raison: string | null;
+        };
         /** MesPartages */
         MesPartages: {
             /** Partages */
@@ -8975,6 +9819,97 @@ export interface components {
             modeles: components["schemas"]["ModeleRapport"][];
             /** Axes */
             axes: components["schemas"]["CarteAxe"][];
+        };
+        /** MessageAdmin */
+        MessageAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texte */
+            texte: string;
+            etat: components["schemas"]["EtatMessage"];
+            /** Auteur */
+            auteur: string;
+            /** Role */
+            role: string | null;
+            /** Utilisateur Id */
+            utilisateur_id: string | null;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Motif */
+            motif: string | null;
+            /** Signalements */
+            signalements: number;
+        };
+        /** MessageEntree */
+        MessageEntree: {
+            /** Texte */
+            texte: string;
+            /** Reponse A */
+            reponse_a?: string | null;
+            /**
+             * Afficher Club
+             * @default true
+             */
+            afficher_club: boolean;
+        };
+        /** MessageForum */
+        MessageForum: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texte */
+            texte: string | null;
+            etat: components["schemas"]["EtatMessage"];
+            signature: components["schemas"]["Signature"] | null;
+            /** Animateur */
+            animateur: boolean;
+            /** Mien */
+            mien: boolean;
+            /** Reponse A */
+            reponse_a: string | null;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** Signale */
+            signale: boolean;
+            /** Motif */
+            motif?: string | null;
+            /**
+             * Retire Par Auteur
+             * @default false
+             */
+            retire_par_auteur: boolean;
+        };
+        /**
+         * MessagePublicAuteur
+         * @description Un message public vu par son auteur, en attente ou refusé.
+         */
+        MessagePublicAuteur: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Texte */
+            texte: string;
+            etat: components["schemas"]["EtatContenu"];
+            /** Motif */
+            motif: string | null;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
         };
         /** MiseAJourAnnonce */
         MiseAJourAnnonce: {
@@ -9011,6 +9946,17 @@ export interface components {
             champs: {
                 [key: string]: unknown;
             };
+        };
+        /** ModificationForum */
+        ModificationForum: {
+            /** Titre */
+            titre: string;
+            /** Axe Code */
+            axe_code: string;
+            /** Presentation */
+            presentation: string;
+            /** Version */
+            version: number;
         };
         /**
          * ModificationInscrit
@@ -9128,6 +10074,13 @@ export interface components {
             /** Motif */
             motif: string;
         };
+        /**
+         * MotifAnimation
+         * @description Les motifs d'un encadreur, en liste fermée : un texte libre, lu du seul élève, serait un message individuel
+         *     d'adulte à mineur, ce que l'ADR-0017 interdit.
+         * @enum {string}
+         */
+        MotifAnimation: "propos_blessants" | "coordonnees" | "conseil_sante" | "hors_sujet" | "repetition" | "regles";
         /** MotifCarte */
         MotifCarte: {
             /** Motif */
@@ -9135,11 +10088,6 @@ export interface components {
         };
         /** MotifCloture */
         MotifCloture: {
-            /** Motif */
-            motif: string;
-        };
-        /** MotifEntree */
-        MotifEntree: {
             /** Motif */
             motif: string;
         };
@@ -9276,6 +10224,30 @@ export interface components {
             /** Etablissements */
             etablissements: components["schemas"]["EtablissementAdmin"][];
         };
+        /** PageForums */
+        PageForums: {
+            /** Forums */
+            forums: components["schemas"]["ForumResume"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+        };
+        /** PageForumsAdmin */
+        PageForumsAdmin: {
+            /** Forums */
+            forums: components["schemas"]["ForumAdmin"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+            /** Signalements En Attente */
+            signalements_en_attente: number;
+        };
         /** PageInscrits */
         PageInscrits: {
             /** Total */
@@ -9297,6 +10269,28 @@ export interface components {
             par_page: number;
             /** Evenements */
             evenements: components["schemas"]["EvenementJournal"][];
+        };
+        /** PageMessages */
+        PageMessages: {
+            /** Messages */
+            messages: components["schemas"]["MessageForum"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+        };
+        /** PageMessagesAdmin */
+        PageMessagesAdmin: {
+            /** Messages */
+            messages: components["schemas"]["MessageAdmin"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
         };
         /** PageRegistre */
         PageRegistre: {
@@ -10625,6 +11619,25 @@ export interface components {
             /** Temps Moyen S */
             temps_moyen_s: number;
         };
+        /** RetraitEntree */
+        RetraitEntree: {
+            motif: components["schemas"]["MotifAnimation"];
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "visible" | "masque";
+        };
+        /** RetraitEquipeEntree */
+        RetraitEquipeEntree: {
+            /** Motif */
+            motif: string;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "visible" | "masque";
+        };
         /**
          * Role
          * @enum {string}
@@ -10856,6 +11869,73 @@ export interface components {
             motif_decision: string | null;
             /** Version */
             version: number;
+        };
+        /** SignalementAnime */
+        SignalementAnime: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Message Id
+             * Format: uuid
+             */
+            message_id: string;
+            /** Texte */
+            texte: string;
+            signature: components["schemas"]["Signature"] | null;
+            /** Motifs */
+            motifs: string[];
+            /** Nombre */
+            nombre: number;
+            /**
+             * Signale Le
+             * Format: date-time
+             */
+            signale_le: string;
+            /** Masque */
+            masque: boolean;
+            /** Decidable */
+            decidable: boolean;
+        };
+        /** SignalementForumAdmin */
+        SignalementForumAdmin: {
+            /**
+             * Cible
+             * @enum {string}
+             */
+            cible: "message" | "contenu";
+            /**
+             * Cible Id
+             * Format: uuid
+             */
+            cible_id: string;
+            /**
+             * Forum Id
+             * Format: uuid
+             */
+            forum_id: string;
+            /** Forum */
+            forum: string;
+            visibilite: components["schemas"]["VisibiliteForum"];
+            /** Texte */
+            texte: string;
+            /** Auteur */
+            auteur: string;
+            /** Role */
+            role: string | null;
+            /** Masque */
+            masque: boolean;
+            /** Motifs */
+            motifs: string[];
+            /** Nombre */
+            nombre: number;
+            /**
+             * Signale Le
+             * Format: date-time
+             */
+            signale_le: string;
         };
         /** SignalementResume */
         SignalementResume: {
@@ -11234,6 +12314,11 @@ export interface components {
             en_cours: number;
         };
         /**
+         * VisibiliteForum
+         * @enum {string}
+         */
+        VisibiliteForum: "prive" | "public";
+        /**
          * Vue
          * @enum {string}
          */
@@ -11246,6 +12331,11 @@ export interface components {
             identifiant: string;
             /** Mot De Passe */
             mot_de_passe: string;
+        };
+        /** MotifEntree */
+        app__admin__schemas__MotifEntree: {
+            /** Motif */
+            motif: string;
         };
         /** VersionEntree */
         app__agenda__schemas__VersionEntree: {
@@ -11261,6 +12351,16 @@ export interface components {
         app__encadreurs__schemas__ActivationEntree: {
             /** Version */
             version?: number | null;
+        };
+        /** MotifEntree */
+        app__forums__schemas__MotifEntree: {
+            /** Motif */
+            motif: string;
+        };
+        /** VersionEntree */
+        app__forums__schemas__VersionEntree: {
+            /** Version */
+            version: number;
         };
         /** VersionEntree */
         app__rapports__schemas__VersionEntree: {
@@ -12030,7 +13130,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12100,7 +13200,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12135,7 +13235,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12170,7 +13270,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12205,7 +13305,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12240,7 +13340,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12576,7 +13676,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12611,7 +13711,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -12681,7 +13781,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MotifEntree"];
+                "application/json": components["schemas"]["app__admin__schemas__MotifEntree"];
             };
         };
         responses: {
@@ -15971,6 +17071,1217 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EvenementPublic"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forums_du_club_api_clubs_moi_forums_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageForums"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forum_prive_api_clubs_moi_forums__forum_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    messages_du_forum_api_clubs_moi_forums__forum_id__messages_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMessages"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ecrire_en_prive_api_clubs_moi_forums__forum_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageEntree"];
+            };
+        };
+        responses: {
+            /** @description Double envoi : le message déjà enregistré. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageForum"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_mon_message_api_clubs_moi_forums_messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signaler_un_message_api_clubs_moi_forums_messages__message_id__signalement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mes_forums_api_mes_forums_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MesForums"];
+                };
+            };
+        };
+    };
+    creer_api_mes_forums_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreationForum"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forum_anime_api_mes_forums__forum_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_api_mes_forums__forum_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModificationForum"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_api_mes_forums__forum_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    soumettre_api_mes_forums__forum_id__soumettre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__VersionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprendre_api_mes_forums__forum_id__reprendre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__VersionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clore_api_mes_forums__forum_id__clore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rouvrir_api_mes_forums__forum_id__rouvrir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAnime"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tableau_api_mes_forums__forum_id__animation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimationForum"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_un_message_api_mes_forums_messages__message_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetraitEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retablir_un_message_api_mes_forums_messages__message_id__retablir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclure_api_mes_forums__forum_id__exclusions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readmettre_api_mes_forums__forum_id__exclusions__exclusion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+                exclusion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forums_publics_api_forums_get: {
+        parameters: {
+            query?: {
+                axe?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageForums"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forum_public_api_forums__forum_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    messages_publics_du_forum_api_forums__forum_id__messages_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMessages"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ecrire_en_public_api_forums__forum_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageEntree"];
+            };
+        };
+        responses: {
+            /** @description Double envoi : le message déjà enregistré. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePublicAuteur"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mes_messages_api_forums__forum_id__mes_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessagePublicAuteur"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_mon_message_public_api_forums_messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signaler_un_message_public_api_forums_messages__message_id__signalement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_forums_get: {
+        parameters: {
+            query?: {
+                visibilite?: components["schemas"]["VisibiliteForum"] | null;
+                recherche?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageForumsAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signalements_api_admin_forums_signalements_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalementForumAdmin"][];
+                };
+            };
+        };
+    };
+    detail_api_admin_forums__forum_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAdminDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    messages_api_admin_forums__forum_id__messages_get: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageMessagesAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_message_api_admin_forums_messages__message_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetraitEquipeEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    classer_api_admin_forums_messages__message_id__classer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clore_api_admin_forums__forum_id__clore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAdminDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_api_admin_forums__forum_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__forums__schemas__MotifEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAdminDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rouvrir_api_admin_forums__forum_id__rouvrir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForumAdminDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exclure_api_admin_forums__forum_id__exclusions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExclusionEquipeEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readmettre_api_admin_forums__forum_id__exclusions__exclusion_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forum_id: string;
+                exclusion_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

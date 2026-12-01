@@ -94,8 +94,9 @@ async def _nouvelle_version(db: AsyncSession, contenu: Contenu, donnees: dict[st
 
 
 async def verrouiller_auteur(db: AsyncSession, auteur: Utilisateur) -> None:
-    """Sérialise les créations et soumissions d'un même auteur : les plafonds se comptent sans course."""
-    await db.execute(select(Utilisateur.id).where(Utilisateur.id == auteur.id).with_for_update())
+    """Sérialise les créations et soumissions d'un même auteur : les plafonds se comptent sans course. Sans bloquer les
+    clés étrangères : prévenir cette personne dans une autre transaction n'a pas à attendre celle-ci."""
+    await db.execute(select(Utilisateur.id).where(Utilisateur.id == auteur.id).with_for_update(key_share=True))
 
 
 async def dre_de(db: AsyncSession, auteur: Utilisateur) -> str | None:

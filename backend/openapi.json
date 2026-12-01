@@ -1068,7 +1068,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -1174,7 +1174,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -1227,7 +1227,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -1280,7 +1280,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -1333,7 +1333,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -1386,7 +1386,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -2064,7 +2064,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -2117,7 +2117,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -2223,7 +2223,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MotifEntree"
+                "$ref": "#/components/schemas/app__admin__schemas__MotifEntree"
               }
             }
           }
@@ -7392,6 +7392,1759 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/moi/forums": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Forums Du Club",
+        "operationId": "forums_du_club_api_clubs_moi_forums_get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageForums"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/moi/forums/{forum_id}": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Forum Prive",
+        "operationId": "forum_prive_api_clubs_moi_forums__forum_id__get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/moi/forums/{forum_id}/messages": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Messages Du Forum",
+        "operationId": "messages_du_forum_api_clubs_moi_forums__forum_id__messages_get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageMessages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Ecrire En Prive",
+        "operationId": "ecrire_en_prive_api_clubs_moi_forums__forum_id__messages_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageForum"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Double envoi : le message déjà enregistré."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/moi/forums/messages/{message_id}": {
+      "delete": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Retirer Mon Message",
+        "operationId": "retirer_mon_message_api_clubs_moi_forums_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/moi/forums/messages/{message_id}/signalement": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Signaler Un Message",
+        "operationId": "signaler_un_message_api_clubs_moi_forums_messages__message_id__signalement_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Mes Forums",
+        "operationId": "mes_forums_api_mes_forums_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MesForums"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Creer",
+        "operationId": "creer_api_mes_forums_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreationForum"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Forum Anime",
+        "operationId": "forum_anime_api_mes_forums__forum_id__get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Modifier",
+        "operationId": "modifier_api_mes_forums__forum_id__put",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModificationForum"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Supprimer",
+        "operationId": "supprimer_api_mes_forums__forum_id__delete",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/soumettre": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Soumettre",
+        "operationId": "soumettre_api_mes_forums__forum_id__soumettre_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__VersionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/reprendre": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Reprendre",
+        "operationId": "reprendre_api_mes_forums__forum_id__reprendre_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__VersionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/clore": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Clore",
+        "operationId": "clore_api_mes_forums__forum_id__clore_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/rouvrir": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Rouvrir",
+        "operationId": "rouvrir_api_mes_forums__forum_id__rouvrir_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAnime"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/animation": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Tableau",
+        "operationId": "tableau_api_mes_forums__forum_id__animation_get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimationForum"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/messages/{message_id}/retirer": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Retirer Un Message",
+        "operationId": "retirer_un_message_api_mes_forums_messages__message_id__retirer_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetraitEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/messages/{message_id}/retablir": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Retablir Un Message",
+        "operationId": "retablir_un_message_api_mes_forums_messages__message_id__retablir_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/exclusions": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Exclure",
+        "operationId": "exclure_api_mes_forums__forum_id__exclusions_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExclusionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mes-forums/{forum_id}/exclusions/{exclusion_id}": {
+      "delete": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Readmettre",
+        "operationId": "readmettre_api_mes_forums__forum_id__exclusions__exclusion_id__delete",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "exclusion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exclusion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Forums Publics",
+        "operationId": "forums_publics_api_forums_get",
+        "parameters": [
+          {
+            "name": "axe",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Axe"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageForums"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums/{forum_id}": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Forum Public",
+        "operationId": "forum_public_api_forums__forum_id__get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums/{forum_id}/messages": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Messages Publics Du Forum",
+        "operationId": "messages_publics_du_forum_api_forums__forum_id__messages_get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageMessages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Ecrire En Public",
+        "operationId": "ecrire_en_public_api_forums__forum_id__messages_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagePublicAuteur"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Double envoi : le message déjà enregistré."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums/{forum_id}/mes-messages": {
+      "get": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Mes Messages",
+        "operationId": "mes_messages_api_forums__forum_id__mes_messages_get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessagePublicAuteur"
+                  },
+                  "title": "Response Mes Messages Api Forums  Forum Id  Mes Messages Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums/messages/{message_id}": {
+      "delete": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Retirer Mon Message Public",
+        "operationId": "retirer_mon_message_public_api_forums_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forums/messages/{message_id}/signalement": {
+      "post": {
+        "tags": [
+          "forums"
+        ],
+        "summary": "Signaler Un Message Public",
+        "operationId": "signaler_un_message_public_api_forums_messages__message_id__signalement_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister",
+        "operationId": "lister_api_admin_forums_get",
+        "parameters": [
+          {
+            "name": "visibilite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VisibiliteForum"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Visibilite"
+            }
+          },
+          {
+            "name": "recherche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageForumsAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/signalements": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Signalements",
+        "operationId": "signalements_api_admin_forums_signalements_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignalementForumAdmin"
+                  },
+                  "type": "array",
+                  "title": "Response Signalements Api Admin Forums Signalements Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_admin_forums__forum_id__get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAdminDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/messages": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Messages",
+        "operationId": "messages_api_admin_forums__forum_id__messages_get",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageMessagesAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/messages/{message_id}/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Message",
+        "operationId": "retirer_message_api_admin_forums_messages__message_id__retirer_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetraitEquipeEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/messages/{message_id}/classer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Classer",
+        "operationId": "classer_api_admin_forums_messages__message_id__classer_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/clore": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Clore",
+        "operationId": "clore_api_admin_forums__forum_id__clore_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAdminDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer",
+        "operationId": "retirer_api_admin_forums__forum_id__retirer_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__forums__schemas__MotifEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAdminDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/rouvrir": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Rouvrir",
+        "operationId": "rouvrir_api_admin_forums__forum_id__rouvrir_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForumAdminDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/exclusions": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Exclure",
+        "operationId": "exclure_api_admin_forums__forum_id__exclusions_post",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExclusionEquipeEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/forums/{forum_id}/exclusions/{exclusion_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Readmettre",
+        "operationId": "readmettre_api_admin_forums__forum_id__exclusions__exclusion_id__delete",
+        "parameters": [
+          {
+            "name": "forum_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Forum Id"
+            }
+          },
+          {
+            "name": "exclusion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exclusion Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -15125,6 +16878,34 @@
         ],
         "title": "AgendaDuClub"
       },
+      "AnimationForum": {
+        "properties": {
+          "forum": {
+            "$ref": "#/components/schemas/ForumDetail"
+          },
+          "signalements": {
+            "items": {
+              "$ref": "#/components/schemas/SignalementAnime"
+            },
+            "type": "array",
+            "title": "Signalements"
+          },
+          "exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/ExclusionAnimee"
+            },
+            "type": "array",
+            "title": "Exclusions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forum",
+          "signalements",
+          "exclusions"
+        ],
+        "title": "AnimationForum"
+      },
       "AnneeAdmin": {
         "properties": {
           "id": {
@@ -19976,6 +21757,37 @@
         ],
         "title": "Creation"
       },
+      "CreationForum": {
+        "properties": {
+          "titre": {
+            "type": "string",
+            "maxLength": 480,
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Axe Code"
+          },
+          "presentation": {
+            "type": "string",
+            "maxLength": 8000,
+            "title": "Presentation"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "titre",
+          "axe_code",
+          "presentation",
+          "visibilite"
+        ],
+        "title": "CreationForum"
+      },
       "DecisionEntree": {
         "properties": {
           "version": {
@@ -20876,6 +22688,41 @@
           "motif"
         ],
         "title": "DroitsEntree"
+      },
+      "DroitsForum": {
+        "properties": {
+          "ecrire": {
+            "type": "boolean",
+            "title": "Ecrire"
+          },
+          "signaler": {
+            "type": "boolean",
+            "title": "Signaler"
+          },
+          "animer": {
+            "type": "boolean",
+            "title": "Animer"
+          },
+          "raison": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ecrire",
+          "signaler",
+          "animer",
+          "raison"
+        ],
+        "title": "DroitsForum"
       },
       "Ecart": {
         "properties": {
@@ -22260,6 +24107,15 @@
         ],
         "title": "EtatContenu"
       },
+      "EtatForum": {
+        "type": "string",
+        "enum": [
+          "ouvert",
+          "clos",
+          "retire"
+        ],
+        "title": "EtatForum"
+      },
       "EtatInscription": {
         "properties": {
           "ouvertes": {
@@ -22316,6 +24172,15 @@
           "active_le"
         ],
         "title": "EtatMaintenance"
+      },
+      "EtatMessage": {
+        "type": "string",
+        "enum": [
+          "visible",
+          "masque",
+          "retire"
+        ],
+        "title": "EtatMessage"
       },
       "EtatPartagesArticle": {
         "properties": {
@@ -23108,6 +24973,83 @@
           "chemin"
         ],
         "title": "EvenementSite"
+      },
+      "ExclusionAnimee": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          },
+          "motif": {
+            "type": "string",
+            "title": "Motif"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "par_equipe": {
+            "type": "boolean",
+            "title": "Par Equipe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pseudonyme",
+          "motif",
+          "cree_le",
+          "par_equipe"
+        ],
+        "title": "ExclusionAnimee"
+      },
+      "ExclusionEntree": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "motif": {
+            "$ref": "#/components/schemas/MotifAnimation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message_id",
+          "motif"
+        ],
+        "title": "ExclusionEntree",
+        "description": "L'élève se désigne par un de ses messages : l'encadreur ne connaît pas son compte."
+      },
+      "ExclusionEquipeEntree": {
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message_id",
+          "motif"
+        ],
+        "title": "ExclusionEquipeEntree"
       },
       "ExportCandidats": {
         "properties": {
@@ -24308,6 +26250,551 @@
           "xlsx"
         ],
         "title": "FormatExport"
+      },
+      "ForumAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatForum"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "title": "Axe Code"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "anime_par": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "dernier_message_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Message Le"
+          },
+          "dre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre Code"
+          },
+          "en_ligne": {
+            "type": "boolean",
+            "title": "En Ligne"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "visibilite",
+          "etat",
+          "titre",
+          "axe_code",
+          "club",
+          "anime_par",
+          "messages",
+          "participants",
+          "cree_le",
+          "dernier_message_le",
+          "dre_code",
+          "en_ligne",
+          "signalements"
+        ],
+        "title": "ForumAdmin"
+      },
+      "ForumAdminDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatForum"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "title": "Axe Code"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "anime_par": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "dernier_message_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Message Le"
+          },
+          "dre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre Code"
+          },
+          "en_ligne": {
+            "type": "boolean",
+            "title": "En Ligne"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          },
+          "presentation": {
+            "type": "string",
+            "title": "Presentation"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "contenu_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contenu Id"
+          },
+          "exclusions": {
+            "items": {
+              "$ref": "#/components/schemas/ExclusionAnimee"
+            },
+            "type": "array",
+            "title": "Exclusions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "visibilite",
+          "etat",
+          "titre",
+          "axe_code",
+          "club",
+          "anime_par",
+          "messages",
+          "participants",
+          "cree_le",
+          "dernier_message_le",
+          "dre_code",
+          "en_ligne",
+          "signalements",
+          "presentation",
+          "motif",
+          "contenu_id",
+          "exclusions"
+        ],
+        "title": "ForumAdminDetail"
+      },
+      "ForumAnime": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatForum"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "title": "Axe Code"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "anime_par": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "dernier_message_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Message Le"
+          },
+          "etat_contenu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtatContenu"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motif_decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Decision"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "presentation": {
+            "type": "string",
+            "title": "Presentation"
+          },
+          "mien": {
+            "type": "boolean",
+            "title": "Mien"
+          },
+          "modifiable": {
+            "type": "boolean",
+            "title": "Modifiable"
+          },
+          "soumettable": {
+            "type": "boolean",
+            "title": "Soumettable"
+          },
+          "retirable": {
+            "type": "boolean",
+            "title": "Retirable"
+          },
+          "supprimable": {
+            "type": "boolean",
+            "title": "Supprimable"
+          },
+          "en_ligne": {
+            "type": "boolean",
+            "title": "En Ligne"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "visibilite",
+          "etat",
+          "titre",
+          "axe_code",
+          "club",
+          "anime_par",
+          "messages",
+          "participants",
+          "cree_le",
+          "dernier_message_le",
+          "etat_contenu",
+          "motif_decision",
+          "version",
+          "presentation",
+          "mien",
+          "modifiable",
+          "soumettable",
+          "retirable",
+          "supprimable",
+          "en_ligne",
+          "signalements"
+        ],
+        "title": "ForumAnime",
+        "description": "Un forum du club, vu par un de ses encadreurs : l'état de modération d'un public en plus."
+      },
+      "ForumDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatForum"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "title": "Axe Code"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "anime_par": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "dernier_message_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Message Le"
+          },
+          "presentation": {
+            "type": "string",
+            "title": "Presentation"
+          },
+          "droits": {
+            "$ref": "#/components/schemas/DroitsForum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "visibilite",
+          "etat",
+          "titre",
+          "axe_code",
+          "club",
+          "anime_par",
+          "messages",
+          "participants",
+          "cree_le",
+          "dernier_message_le",
+          "presentation",
+          "droits"
+        ],
+        "title": "ForumDetail"
+      },
+      "ForumResume": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatForum"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "title": "Axe Code"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "anime_par": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "type": "integer",
+            "title": "Messages"
+          },
+          "participants": {
+            "type": "integer",
+            "title": "Participants"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "dernier_message_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dernier Message Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "visibilite",
+          "etat",
+          "titre",
+          "axe_code",
+          "club",
+          "anime_par",
+          "messages",
+          "participants",
+          "cree_le",
+          "dernier_message_le"
+        ],
+        "title": "ForumResume"
       },
       "Fusion": {
         "properties": {
@@ -26837,6 +29324,44 @@
         ],
         "title": "MesCommentaires"
       },
+      "MesForums": {
+        "properties": {
+          "forums": {
+            "items": {
+              "$ref": "#/components/schemas/ForumAnime"
+            },
+            "type": "array",
+            "title": "Forums"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "peut_creer": {
+            "type": "boolean",
+            "title": "Peut Creer"
+          },
+          "raison": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raison"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forums",
+          "club",
+          "peut_creer",
+          "raison"
+        ],
+        "title": "MesForums"
+      },
       "MesPartages": {
         "properties": {
           "partages": {
@@ -26895,6 +29420,247 @@
           "axes"
         ],
         "title": "MesRapports"
+      },
+      "MessageAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "texte": {
+            "type": "string",
+            "title": "Texte"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatMessage"
+          },
+          "auteur": {
+            "type": "string",
+            "title": "Auteur"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "utilisateur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Id"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texte",
+          "etat",
+          "auteur",
+          "role",
+          "utilisateur_id",
+          "cree_le",
+          "motif",
+          "signalements"
+        ],
+        "title": "MessageAdmin"
+      },
+      "MessageEntree": {
+        "properties": {
+          "texte": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Texte"
+          },
+          "reponse_a": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reponse A"
+          },
+          "afficher_club": {
+            "type": "boolean",
+            "title": "Afficher Club",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "texte"
+        ],
+        "title": "MessageEntree"
+      },
+      "MessageForum": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "texte": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texte"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatMessage"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "animateur": {
+            "type": "boolean",
+            "title": "Animateur"
+          },
+          "mien": {
+            "type": "boolean",
+            "title": "Mien"
+          },
+          "reponse_a": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reponse A"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "signale": {
+            "type": "boolean",
+            "title": "Signale"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "retire_par_auteur": {
+            "type": "boolean",
+            "title": "Retire Par Auteur",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texte",
+          "etat",
+          "signature",
+          "animateur",
+          "mien",
+          "reponse_a",
+          "cree_le",
+          "signale"
+        ],
+        "title": "MessageForum"
+      },
+      "MessagePublicAuteur": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "texte": {
+            "type": "string",
+            "title": "Texte"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatContenu"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "texte",
+          "etat",
+          "motif",
+          "cree_le"
+        ],
+        "title": "MessagePublicAuteur",
+        "description": "Un message public vu par son auteur, en attente ou refusé."
       },
       "MiseAJourAnnonce": {
         "properties": {
@@ -26973,6 +29739,39 @@
         ],
         "title": "ModificationEntree",
         "description": "Les champs restent bruts ici : le service les valide et nomme le champ fautif dans son message."
+      },
+      "ModificationForum": {
+        "properties": {
+          "titre": {
+            "type": "string",
+            "maxLength": 480,
+            "title": "Titre"
+          },
+          "axe_code": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Axe Code"
+          },
+          "presentation": {
+            "type": "string",
+            "maxLength": 8000,
+            "title": "Presentation"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "titre",
+          "axe_code",
+          "presentation",
+          "version"
+        ],
+        "title": "ModificationForum"
       },
       "ModificationInscrit": {
         "properties": {
@@ -27374,6 +30173,19 @@
         ],
         "title": "Motif"
       },
+      "MotifAnimation": {
+        "type": "string",
+        "enum": [
+          "propos_blessants",
+          "coordonnees",
+          "conseil_sante",
+          "hors_sujet",
+          "repetition",
+          "regles"
+        ],
+        "title": "MotifAnimation",
+        "description": "Les motifs d'un encadreur, en liste fermée : un texte libre, lu du seul élève, serait un message individuel\nd'adulte à mineur, ce que l'ADR-0017 interdit."
+      },
       "MotifCarte": {
         "properties": {
           "motif": {
@@ -27405,21 +30217,6 @@
           "motif"
         ],
         "title": "MotifCloture"
-      },
-      "MotifEntree": {
-        "properties": {
-          "motif": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Motif"
-          }
-        },
-        "type": "object",
-        "required": [
-          "motif"
-        ],
-        "title": "MotifEntree"
       },
       "MotifReinitialisation": {
         "properties": {
@@ -27774,6 +30571,73 @@
         ],
         "title": "PageEtablissements"
       },
+      "PageForums": {
+        "properties": {
+          "forums": {
+            "items": {
+              "$ref": "#/components/schemas/ForumResume"
+            },
+            "type": "array",
+            "title": "Forums"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forums",
+          "total",
+          "page",
+          "pages"
+        ],
+        "title": "PageForums"
+      },
+      "PageForumsAdmin": {
+        "properties": {
+          "forums": {
+            "items": {
+              "$ref": "#/components/schemas/ForumAdmin"
+            },
+            "type": "array",
+            "title": "Forums"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "signalements_en_attente": {
+            "type": "integer",
+            "title": "Signalements En Attente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "forums",
+          "total",
+          "page",
+          "pages",
+          "signalements_en_attente"
+        ],
+        "title": "PageForumsAdmin"
+      },
       "PageInscrits": {
         "properties": {
           "total": {
@@ -27835,6 +30699,68 @@
           "evenements"
         ],
         "title": "PageJournal"
+      },
+      "PageMessages": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageForum"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "total",
+          "page",
+          "pages"
+        ],
+        "title": "PageMessages"
+      },
+      "PageMessagesAdmin": {
+        "properties": {
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/MessageAdmin"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "messages",
+          "total",
+          "page",
+          "pages"
+        ],
+        "title": "PageMessagesAdmin"
       },
       "PageRegistre": {
         "properties": {
@@ -32071,6 +34997,53 @@
         ],
         "title": "ResumeQuiz"
       },
+      "RetraitEntree": {
+        "properties": {
+          "motif": {
+            "$ref": "#/components/schemas/MotifAnimation"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "masque"
+            ],
+            "title": "Etat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "motif",
+          "etat"
+        ],
+        "title": "RetraitEntree"
+      },
+      "RetraitEquipeEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "masque"
+            ],
+            "title": "Etat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "motif",
+          "etat"
+        ],
+        "title": "RetraitEquipeEntree"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -32567,6 +35540,155 @@
           "version"
         ],
         "title": "SignalementAdmin"
+      },
+      "SignalementAnime": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "message_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Message Id"
+          },
+          "texte": {
+            "type": "string",
+            "title": "Texte"
+          },
+          "signature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Signature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motifs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motifs"
+          },
+          "nombre": {
+            "type": "integer",
+            "title": "Nombre"
+          },
+          "signale_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signale Le"
+          },
+          "masque": {
+            "type": "boolean",
+            "title": "Masque"
+          },
+          "decidable": {
+            "type": "boolean",
+            "title": "Decidable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message_id",
+          "texte",
+          "signature",
+          "motifs",
+          "nombre",
+          "signale_le",
+          "masque",
+          "decidable"
+        ],
+        "title": "SignalementAnime"
+      },
+      "SignalementForumAdmin": {
+        "properties": {
+          "cible": {
+            "type": "string",
+            "enum": [
+              "message",
+              "contenu"
+            ],
+            "title": "Cible"
+          },
+          "cible_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Cible Id"
+          },
+          "forum_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Forum Id"
+          },
+          "forum": {
+            "type": "string",
+            "title": "Forum"
+          },
+          "visibilite": {
+            "$ref": "#/components/schemas/VisibiliteForum"
+          },
+          "texte": {
+            "type": "string",
+            "title": "Texte"
+          },
+          "auteur": {
+            "type": "string",
+            "title": "Auteur"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "masque": {
+            "type": "boolean",
+            "title": "Masque"
+          },
+          "motifs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Motifs"
+          },
+          "nombre": {
+            "type": "integer",
+            "title": "Nombre"
+          },
+          "signale_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Signale Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cible",
+          "cible_id",
+          "forum_id",
+          "forum",
+          "visibilite",
+          "texte",
+          "auteur",
+          "role",
+          "masque",
+          "motifs",
+          "nombre",
+          "signale_le"
+        ],
+        "title": "SignalementForumAdmin"
       },
       "SignalementResume": {
         "properties": {
@@ -33681,6 +36803,14 @@
         "title": "Vies",
         "description": "Spec 048 : les vies du jour, communes aux jeux et à la certification."
       },
+      "VisibiliteForum": {
+        "type": "string",
+        "enum": [
+          "prive",
+          "public"
+        ],
+        "title": "VisibiliteForum"
+      },
       "Vue": {
         "type": "string",
         "enum": [
@@ -33718,6 +36848,21 @@
           "mot_de_passe"
         ],
         "title": "ActivationEntree"
+      },
+      "app__admin__schemas__MotifEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motif"
+        ],
+        "title": "MotifEntree"
       },
       "app__agenda__schemas__VersionEntree": {
         "properties": {
@@ -33764,6 +36909,37 @@
         "additionalProperties": false,
         "type": "object",
         "title": "ActivationEntree"
+      },
+      "app__forums__schemas__MotifEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "motif"
+        ],
+        "title": "MotifEntree"
+      },
+      "app__forums__schemas__VersionEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "VersionEntree"
       },
       "app__rapports__schemas__VersionEntree": {
         "properties": {

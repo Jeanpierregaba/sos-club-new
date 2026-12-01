@@ -35,7 +35,8 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 
 1. Tous les encadreurs actifs du club animent les forums du club, avec les mêmes droits (règle de Mon Club Santé) :
    répondre, clore et rouvrir le forum, exclure ou réadmettre un élève, traiter les signalements.
-2. **Privé** : ils retirent un message, avec un motif lu par son auteur. **Public** : ils signalent à l'équipe ; seule
+2. **Privé** : ils retirent un message, avec un motif **choisi dans une liste** et lu par son auteur (un texte libre
+   serait un message individuel d'adulte à mineur). **Public** : ils signalent à l'équipe ; seule
    l'équipe retire.
 3. Un encadreur qui quitte le club perd ces droits aussitôt ; ses messages restent.
 4. L'animateur voit le nombre de participants, de messages et de signalements. Aucun nom d'élève, jamais.
@@ -49,7 +50,8 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 3. Un message : texte seul, 1 à 1 000 caractères, sans photo, sans lien, sans pièce jointe. Il peut répondre à un autre
    message, sur un seul niveau.
 4. Signature : élève = pseudonyme (et son club s'il le choisit, en public) ; encadreur = prénom, initiale et fonction.
-5. L'auteur retire son message, sans le modifier. Les autres voient « Message retiré par son auteur ».
+5. L'auteur retire son message, sans le modifier. En privé, les autres voient « Message retiré par son
+   auteur » ; en public, il disparaît.
 6. On est prévenu d'une réponse à son message, d'une décision sur son message et de l'ouverture d'un forum de son club.
 
 ### 4. Protéger
@@ -80,41 +82,41 @@ sans messagerie privée et sans exposer l'identité d'un élève.
 
 **Accès**
 
-- [ ] Seul un encadreur vérifié d'un club en service crée un forum ; élève, président, visiteur et encadreur en attente
+- [x] Seul un encadreur vérifié d'un club en service crée un forum ; élève, président, visiteur et encadreur en attente
       reçoivent 403, même par l'API.
-- [ ] Un forum privé, ses messages et son existence sont invisibles (404) pour un visiteur, un élève non confirmé, un
+- [x] Un forum privé, ses messages et son existence sont invisibles (404) pour un visiteur, un élève non confirmé, un
       élève ou un encadreur d'un autre club et un collaborateur sans le droit « Forums ».
-- [ ] Un membre retiré, ou un encadreur dont le rattachement a pris fin, perd l'accès à la requête suivante.
-- [ ] Aucun forum privé n'apparaît dans une recherche, une liste publique, un plan du site ou une notification adressée
+- [x] Un membre retiré, ou un encadreur dont le rattachement a pris fin, perd l'accès à la requête suivante.
+- [x] Aucun forum privé n'apparaît dans une recherche, une liste publique, un plan du site ou une notification adressée
       hors du club.
-- [ ] La visibilité d'un forum ne peut pas changer, même par l'API.
+- [x] La visibilité d'un forum ne peut pas changer, même par l'API.
 
 **Messages**
 
-- [ ] Public : un message non approuvé n'est visible que de son auteur et de l'équipe ; un auteur ne décide jamais du sien.
-- [ ] Privé : un message paraît aussitôt pour le club, et jamais ailleurs.
-- [ ] Un message avec un numéro, un e-mail, un lien ou un identifiant de réseau est refusé, y compris écrit avec des
+- [x] Public : un message non approuvé n'est visible que de son auteur et de l'équipe ; un auteur ne décide jamais du sien.
+- [x] Privé : un message paraît aussitôt pour le club, et jamais ailleurs.
+- [x] Un message avec un numéro, un e-mail, un lien ou un identifiant de réseau est refusé, y compris écrit avec des
       espaces ou des points ; un nombre ordinaire (« 120 élèves », une date) passe.
-- [ ] Le HTML et le Markdown d'un message s'affichent tels quels, sans être interprétés.
-- [ ] Un double envoi ne crée qu'un message ; au-delà de 20 messages publics ou 100 privés par jour, refus 429.
+- [x] Le HTML et le Markdown d'un message s'affichent tels quels, sans être interprétés.
+- [x] Un double envoi ne crée qu'un message ; au-delà de 20 messages publics ou 100 privés par jour, refus 429.
 
 **Protection**
 
-- [ ] Aucune réponse de l'API destinée à un élève, un encadreur ou au public ne contient le nom d'un élève.
-- [ ] Un message signalé en privé, d'élève ou d'encadreur, est masqué aussitôt ; il est rétabli ou retiré une seule fois,
+- [x] Aucune réponse de l'API destinée à un élève, un encadreur ou au public ne contient le nom d'un élève.
+- [x] Un message signalé en privé, d'élève ou d'encadreur, est masqué aussitôt ; il est rétabli ou retiré une seule fois,
       et un message rétabli n'est plus masqué par un nouveau signalement.
-- [ ] Un message public ne peut pas être approuvé si son forum a été clos ou retiré entre-temps.
-- [ ] Un encadreur ne traite pas un signalement qui vise son message ou celui d'un collègue.
-- [ ] Un élève exclu lit encore le forum et ne peut plus y écrire ni y signaler.
-- [ ] Ouvrir un forum privé depuis l'admin écrit une ligne au journal, sans le texte des messages.
+- [x] Un message public ne peut pas être approuvé si son forum a été clos ou retiré entre-temps.
+- [x] Un encadreur ne traite pas un signalement qui vise son message ou celui d'un collègue.
+- [x] Un élève exclu lit encore le forum et ne peut plus y écrire ni y signaler.
+- [x] Ouvrir un forum privé depuis l'admin écrit une ligne au journal, sans le texte des messages.
 
 **Points et cycle**
 
-- [ ] +30 une seule fois par forum public, à sa première approbation, même après un retrait puis une nouvelle approbation,
+- [x] +30 une seule fois par forum public, à sa première approbation, même après un retrait puis une nouvelle approbation,
       et 2 forums récompensés au plus par encadreur et par mois.
       Aucun point pour un forum privé ni pour un message.
-- [ ] Un forum clos, ou d'un club suspendu ou sans encadreur actif, refuse tout nouveau message.
-- [ ] Les écrans tiennent à 375 px et s'utilisent au clavier.
+- [x] Un forum clos, ou d'un club suspendu ou sans encadreur actif, refuse tout nouveau message.
+- [x] Les écrans tiennent à 375 px et s'utilisent au clavier.
 
 ## Cas limites et erreurs
 

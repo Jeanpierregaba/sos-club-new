@@ -111,7 +111,7 @@ Les distinctions des encadreurs restent hors périmètre (Q25).
 | R15  | Cartes numériques                                 | Carte membre de l'élève et carte encadreur : numéro unique, PDF ou image, page de vérification publique réduite au statut, suspension                 | M      | Q8, Q30   |
 | R16  | Agenda et invitations                             | Le président et l'encadreur proposent un événement, l'admin le valide ; agenda public filtrable ; invitations des membres et réponses (+30 encadreur) | M      | Q22       |
 | R17  | Partages ([spec 044](specs/044-partages/spec.md)) | « Partager mon classement » (visuel sans donnée sensible) ; republication et partage d'articles avec preuve vérifiée (+10, +50 par réseau)            | M      | Q23       |
-| R18  | Forums et co-animation                            | Sujets et réponses prémodérés, co-animation entre encadreurs d'un même club, invitations des élèves, points des forums                                | L      | Q26       |
+| R18  | Forums ([spec 058](specs/058-forums/spec.md))     | Forums créés et animés par les encadreurs d'un club : publics et prémodérés, ou privés et réservés au club ; +30                                      | L      | Q26       |
 | R19  | Comptes visiteurs                                 | Avancé et livré par la spec 030 : inscription confirmée par un code e-mail, quiz sans points. Reste : commentaires modérés                            | S      | Q27       |
 
 R15 peut remonter juste après R5 si le porteur du projet veut la carte membre dès la démo : elle ne

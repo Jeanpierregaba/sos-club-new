@@ -28,6 +28,8 @@ l'équipe : son ouverture et chacun de ses messages. Un forum ne change jamais d
 - Garde-fous obligatoires du privé : texte seul ; coordonnées, adresses et liens refusés à l'envoi ; pas de message
   individuel ; signalement par tout lecteur, qui masque le message en attendant une décision ; retrait
   immédiat par un encadreur du club ou l'équipe ; exclusion d'un élève du forum ; fréquence limitée ; journal.
+- Un encadreur choisit ses motifs (retrait, exclusion) dans une liste fermée : un texte libre, lu du seul élève, serait un
+  message individuel. Le motif d'un signalement passe par le même filtre qu'un message.
 - Aucun forum privé sans encadreur actif : il passe en lecture seule.
 - Un élève n'y apparaît que par son pseudonyme, même devant son club.
 - Le risque résiduel (un message lu avant son retrait) est accepté par le porteur du projet. Il est à faire valider par

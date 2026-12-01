@@ -41,6 +41,7 @@ from app.eleves.schemas_fiche import FicheEntree, Responsable
 from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.fichiers import images
 from app.fichiers.stockage import stockage
+from app.forums.models import EtatMessage, Forum, ForumMessage, VisibiliteForum
 from app.jeux import banque_initiale
 from app.moderation.models import (
     Contenu,
@@ -443,6 +444,62 @@ async def _preparer_agenda(db: AsyncSession) -> None:
     db.add(national)
 
 
+async def _preparer_forums(db: AsyncSession) -> None:
+    """Spec 058 : un forum privé du club de démonstration avec deux messages, et un forum public en attente de l'équipe.
+    Une fois : rien n'est ajouté s'il existe déjà un forum."""
+    club = await db.scalar(select(Club).where(Club.nom == "Club Santé Tokoin", Club.etat == EtatClub.actif))
+    comptes = ("dev.encadreur", "dev.eleve1")
+    ids = {
+        identifiant: id_
+        for identifiant, id_ in await db.execute(
+            select(Utilisateur.identifiant, Utilisateur.id).where(Utilisateur.identifiant.in_(comptes))
+        )
+    }
+    if club is None or len(ids) < len(comptes) or await db.scalar(select(Forum.id).limit(1)):
+        return
+    maintenant = datetime.now(UTC)
+    prive = Forum(
+        id=uuid7(), club_id=club.id, cree_par=ids["dev.encadreur"], visibilite=VisibiliteForum.prive,
+        titre="[Test] Notre journée sans plastique", axe_code="sante-environnement",
+        presentation="Contenu de démonstration : on prépare ici la journée du mois prochain.",
+        dernier_message_le=maintenant,
+    )  # fmt: skip
+    db.add(prive)
+    await db.flush()
+    for auteur, texte in (
+        ("dev.encadreur", "Contenu de démonstration : quelles sont tes idées ?"),
+        ("dev.eleve1", "Contenu de démonstration : je peux m'occuper des affiches."),
+    ):
+        db.add(
+            ForumMessage(
+                id=uuid7(), forum_id=prive.id, auteur_id=ids[auteur], texte=texte, etat=EtatMessage.visible,
+                cree_le=maintenant,
+            )
+        )  # fmt: skip
+    contenu = Contenu(
+        id=uuid7(), type="forum", auteur_id=ids["dev.encadreur"], etat=EtatContenu.en_attente, dre_code="grand-lome",
+        club_id=club.id, soumis_le=maintenant,
+    )  # fmt: skip
+    db.add(contenu)
+    await db.flush()
+    version = VersionContenu(
+        id=uuid7(), contenu_id=contenu.id, numero=1, etat=EtatVersion.soumise, soumise_le=maintenant,
+        donnees={
+            "titre": "[Test] Bien dormir avant les examens", "axe_code": "sante-environnement",
+            "presentation": "Contenu de démonstration : comment t'organises-tu pour garder des nuits complètes ?",
+        },
+    )  # fmt: skip
+    db.add(version)
+    await db.flush()
+    contenu.version_travail_id = version.id
+    db.add(
+        Forum(
+            id=uuid7(), club_id=club.id, cree_par=ids["dev.encadreur"], visibilite=VisibiliteForum.public,
+            contenu_id=contenu.id,
+        )
+    )  # fmt: skip
+
+
 async def _preparer_quiz(db: AsyncSession) -> None:
     """Trois quiz de démonstration (spec 027), une fois : un publié (18 questions), un soumis par le gestionnaire
     pédagogique (à publier par un autre compte), un brouillon. Marqués « Contenu de test » : des calculs, aucun
@@ -713,6 +770,7 @@ async def semer(db: AsyncSession) -> list[dict[str, str]]:
     await _preparer_commentaires(db)
     await _preparer_contenus_du_club(db)
     await _preparer_agenda(db)
+    await _preparer_forums(db)
     await _preparer_quiz(db)
     await _preparer_bibliotheque(db)
     await _preparer_certification(db)

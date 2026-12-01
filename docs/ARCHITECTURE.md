@@ -139,6 +139,9 @@ Champs structurants :
   `demande_le`, `decide_le`, `decide_par`, `motif_refus`, `charte_version`. L'état est distinct de
   `utilisateur.statut` (la suspension, qui prime). Seul un encadreur actif passera la dépendance
   `encadreur_actif`, que les clubs et les rattachements (R4, R5) utiliseront.
+- `forum`, `forum_message`, `forum_signalement`, `forum_exclusion` (spec 058, ADR-0017) : un forum public et ses messages
+  sont des `contenu` (types `forum` et `message_forum`) ; un forum privé et ses messages vivent dans ces tables seules,
+  et tout accès passe par `forums/acces.py`.
 - `contenu`, `version_contenu`, `decision_moderation` (spec 023, ADR-0009) : le moteur commun de modération.
   Un commentaire (spec 025) est un `contenu` de type `commentaire`, rattaché à son article par `parent_id`.
   Une actualité du club et une proposition de fiche (spec 026) sont des `contenu` rattachés à leur club par

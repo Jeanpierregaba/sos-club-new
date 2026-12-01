@@ -68,6 +68,7 @@ export function EspaceEncadreur({
           monClubSante={monClubSante !== null}
           rapports={espace.etat === "actif" && monClubSante !== null}
           agendaClub={espace.etat === "actif" && monClubSante !== null}
+          mesForums={espace.etat === "actif" && monClubSante !== null}
           carte={espace.etat === "actif"}
         >
           {motDePasseChange && <MotDePasseChange />}

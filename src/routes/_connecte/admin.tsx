@@ -21,6 +21,7 @@ import {
   LogOut,
   MapPinned,
   Menu,
+  MessagesSquare,
   ScrollText,
   ShieldCheck,
   Star,
@@ -139,6 +140,12 @@ function entrees(admin: AdminMoi): Entree[] {
       i: Flag,
       visible: peut(admin, "clubs", "consulter"),
       compteur: admin.clubs_a_valider ?? 0,
+    },
+    {
+      to: "/admin/forums",
+      libelle: "Forums",
+      i: MessagesSquare,
+      visible: peut(admin, "forums", "consulter"),
     },
     {
       to: "/admin/agenda",

@@ -61,7 +61,9 @@ type TypeContenu =
   | "rapport_mensuel"
   | "bilan_semestriel"
   | "evenement"
-  | "partage";
+  | "partage"
+  | "forum"
+  | "message_forum";
 const TYPES: { code: TypeContenu; libelle: string }[] = [
   { code: "article", libelle: "Articles" },
   { code: "actualite", libelle: "Actualités des clubs" },
@@ -75,9 +77,14 @@ const TYPES: { code: TypeContenu; libelle: string }[] = [
   { code: "evenement", libelle: "Événements de l'agenda" },
   // Spec 044 : décidés avec le droit « partages : approuver ».
   { code: "partage", libelle: "Partages déclarés" },
+  // Spec 058 : les forums publics et chacun de leurs messages.
+  { code: "forum", libelle: "Forums publics" },
+  { code: "message_forum", libelle: "Messages des forums" },
 ];
 const BADGES: Partial<Record<string, string>> = {
   commentaire: "Commentaire",
+  forum: "Forum public",
+  message_forum: "Message de forum",
   actualite: "Actualité du club",
   fiche_club: "Fiche du club",
   rapport_activite: "Rapport d'activité",
@@ -101,6 +108,7 @@ const CHAMPS: { cle: string; libelle: string }[] = [
   { cle: "chapo", libelle: "Chapô" },
   { cle: "axe_code", libelle: "Axe" },
   { cle: "texte", libelle: "Texte" },
+  { cle: "presentation", libelle: "Présentation" },
   { cle: "afficher_club", libelle: "Club affiché" },
 ];
 
@@ -284,7 +292,7 @@ function Moderation() {
           valeur={recherche.club ?? ""}
           onChange={(club) => void navigate({ search: { ...recherche, club: club || undefined } })}
         />
-        <label className="flex items-center gap-2 text-sm font-semibold">
+        <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           Soumis du
           <input
             type="date"
@@ -342,7 +350,8 @@ function Moderation() {
                 <p className="mt-2 text-lg font-extrabold text-logo-blue">{c.titre}</p>
                 {c.parent && (
                   <p className="text-sm font-semibold text-muted-foreground">
-                    Sur l'article « {c.parent.titre} »
+                    {c.type === "message_forum" ? "Dans le forum" : "Sur l'article"} «{" "}
+                    {c.parent.titre} »
                   </p>
                 )}
                 {c.club && (
@@ -430,7 +439,9 @@ function Apercu({
   const publiee = apercu?.publiee as Record<string, string> | null | undefined;
   const enAttente = apercu?.etat === "en_attente";
   // Un commentaire (spec 025) : un texte simple, jugé avec l'article qu'il commente.
-  const commentaire = apercu?.type === "commentaire";
+  const commentaire = apercu?.type === "commentaire" || apercu?.type === "message_forum";
+  // Un forum public (spec 058) : son titre, son axe et sa présentation.
+  const forum = apercu?.type === "forum";
   // Une proposition de fiche (spec 026) : l'avant est la fiche actuelle du club, l'après la proposition.
   const fiche = apercu?.type === "fiche_club";
   // Un événement de l'agenda (spec 041) : décider exige aussi le droit de l'agenda ; sans lui, lecture seule.
@@ -468,7 +479,9 @@ function Apercu({
         <DialogHeader>
           <DialogTitle className="pr-6 text-2xl text-logo-blue">
             {commentaire
-              ? "Commentaire"
+              ? apercu?.type === "message_forum"
+                ? "Message de forum"
+                : "Commentaire"
               : partage
                 ? `${affichee?.["nature"] === "partage" ? "Partage" : "Republication"} sur ${nomDuReseau((affichee?.["reseau"] ?? "facebook") as ReseauPartage)}`
                 : fiche
@@ -509,7 +522,7 @@ function Apercu({
               )}
               {apercu.parent && (
                 <span className="font-semibold">
-                  Sur{" "}
+                  {apercu.type === "message_forum" ? "Dans le forum" : "Sur"}{" "}
                   {apercu.parent.adresse ? (
                     <a
                       href={`/articles/${apercu.parent.adresse}`}
@@ -595,6 +608,10 @@ function Apercu({
               />
             ) : partage ? (
               <ApercuPartage champs={affichee} />
+            ) : forum ? (
+              <p className="whitespace-pre-line break-words rounded-2xl bg-carnet p-5 text-ink">
+                {affichee["presentation"]}
+              </p>
             ) : commentaire ? (
               <p className="whitespace-pre-line break-words rounded-2xl bg-carnet p-5 text-ink">
                 {affichee["texte"]}
@@ -750,9 +767,13 @@ function Apercu({
                           ? affichee?.["nature"] === "partage"
                             ? "Le partage est validé : l'autrice ou l'auteur de l'article reçoit les points de ce réseau, au barème en vigueur. Rien n'est publié."
                             : "La republication est validée : son auteur reçoit les points de la republication, au barème en vigueur. Rien n'est publié."
-                          : apercu?.type === "commentaire"
-                            ? "Le commentaire apparaît sous l'article. Son auteur reçoit +5 points, dans la limite de 5 commentaires rémunérés par jour."
-                            : "L'article est publié sur le site et l'auteur reçoit ses points."
+                          : apercu?.type === "forum"
+                            ? "Le forum s'ouvre au public et les membres du club sont prévenus. Son encadreur reçoit +30 points, pour deux forums par mois au plus."
+                            : apercu?.type === "message_forum"
+                              ? "Le message paraît dans le forum. Il ne rapporte pas de points."
+                              : apercu?.type === "commentaire"
+                                ? "Le commentaire apparaît sous l'article. Son auteur reçoit +5 points, dans la limite de 5 commentaires rémunérés par jour."
+                                : "L'article est publié sur le site et l'auteur reçoit ses points."
           }
           bouton="Approuver"
           onEnvoie={async () => {

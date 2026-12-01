@@ -1,21 +1,21 @@
 # 058 — Tâches
 
-- [ ] 1. ADR-0017 accepté ; PRD et `docs/SECURITY.md` amendés
-- [ ] 2. Tables, migration et catalogue des droits
-- [ ] 3. Tests de la matrice d'accès, puis `acces.py`
-- [ ] 4. Tests, puis détection des coordonnées (`contact.py`)
-- [ ] 5. Forums privés : créer, lister, lire, clore
-- [ ] 6. Messages privés : écrire, répondre, retirer, plafonds
-- [ ] 7. Signalements, masquage, exclusions
-- [ ] 8. Forums publics par le moteur de modération, et +30
-- [ ] 9. Messages publics par le moteur de modération
-- [ ] 10. Équipe : droits, lecture journalisée, signalements, retraits
-- [ ] 11. Notifications
-- [ ] 12. Site : Mes forums et Mon club > Forums
-- [ ] 13. Site : `/forums` en trois langues, menu, espace de l'encadreur et de l'élève
-- [ ] 14. Site : file de modération et espace admin
-- [ ] 15. Données de démonstration locales
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Vérifier au navigateur (élève, président, encadreur, visiteur, admin ; bureau et 375 px)
-- [ ] Relecture par le sous-agent reviewer, puis `/audit-securite` sur le domaine
-- [ ] Chapitre « Forums » des guides encadreur et super administrateur
+- [x] 1. ADR-0017 accepté ; PRD et `docs/SECURITY.md` amendés
+- [x] 2. Tables, migration et catalogue des droits
+- [x] 3. Tests de la matrice d'accès, puis `acces.py`
+- [x] 4. Tests, puis détection des coordonnées (`contact.py`)
+- [x] 5. Forums privés : créer, lister, lire, clore
+- [x] 6. Messages privés : écrire, répondre, retirer, plafonds
+- [x] 7. Signalements, masquage, exclusions
+- [x] 8. Forums publics par le moteur de modération, et +30
+- [x] 9. Messages publics par le moteur de modération
+- [x] 10. Équipe : droits, lecture journalisée, signalements, retraits
+- [x] 11. Notifications
+- [x] 12. Site : Mes forums et Mon club > Forums
+- [x] 13. Site : `/forums` en trois langues, menu, espace de l'encadreur et de l'élève
+- [x] 14. Site : file de modération et espace admin
+- [x] 15. Données de démonstration locales
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Vérifier au navigateur (élève, président, encadreur, visiteur, admin ; bureau et 375 px)
+- [x] Relecture par le sous-agent reviewer, puis `/audit-securite` sur le domaine
+- [x] Chapitre « Forums » des guides encadreur et super administrateur

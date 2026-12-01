@@ -161,10 +161,12 @@ def test_le_seed_prepare_une_actualite_et_une_proposition_de_fiche(
     en_base(semer)
     en_base(semer)
 
-    # Les événements de l'agenda (spec 041) sont aussi des contenus du club : vérifiés par le test suivant.
+    # Les événements de l'agenda (spec 041) et les forums (spec 058) sont aussi des contenus du club : vérifiés plus bas.
     lignes = en_base(
         lambda db: db.execute(
-            select(Contenu.type, Contenu.etat).where(Contenu.club_id.is_not(None), Contenu.type != "evenement")
+            select(Contenu.type, Contenu.etat).where(
+                Contenu.club_id.is_not(None), Contenu.type.not_in(["evenement", "forum"])
+            )
         )
     )
     assert sorted((t, e.value) for t, e in lignes) == [("actualite", "publie"), ("fiche_club", "en_attente")]
@@ -188,6 +190,19 @@ def test_le_seed_prepare_lagenda_une_seule_fois(client: TestClient, en_base: Cal
     assert len(en_base(lambda db: db.scalars(select(ReponseEvenement.eleve_id))).all()) == 2
     titres = [e["titre"] for e in client.get("/api/agenda").json()["evenements"]]
     assert len(titres) == 3 and all(t.startswith("[Test]") for t in titres)
+
+
+def test_le_seed_prepare_deux_forums_une_seule_fois(client: TestClient, en_base: Callable[..., Any]) -> None:
+    from app.forums.models import Forum, ForumMessage
+
+    en_base(semer)
+    en_base(semer)
+
+    forums = en_base(lambda db: db.scalars(select(Forum.visibilite))).all()
+    assert sorted(v.value for v in forums) == ["prive", "public"]
+    assert len(en_base(lambda db: db.scalars(select(ForumMessage.id))).all()) == 2
+    # Le public attend l'équipe : rien ne se lit.
+    assert client.get("/api/forums").json()["total"] == 0
 
 
 def test_le_seed_prepare_trois_quiz_de_test_une_seule_fois(en_base: Callable[..., Any]) -> None:

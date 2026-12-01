@@ -381,7 +381,8 @@ async def approuver(
         if lier is None:
             raise Refus("Ce contenu ne s'approuve pas comme doublon.", 422)
         await lier(db, contenu, doublon_de)
-    auteur = await db.get(Utilisateur, contenu.auteur_id, with_for_update=True, populate_existing=True)
+    # Sans bloquer les clés étrangères : deux modérateurs dont les auteurs se préviennent l'un l'autre s'attendraient.
+    auteur = await db.get(Utilisateur, contenu.auteur_id, with_for_update={"key_share": True}, populate_existing=True)
     assert auteur is not None
     if auteur.statut is not StatutCompte.actif:
         raise Refus("Le compte de l'auteur est suspendu : rien n'est publié tant qu'il l'est.", 409)
