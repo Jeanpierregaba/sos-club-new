@@ -113,6 +113,9 @@ def enroler(client: TestClient) -> tuple[str, list[str]]:
     assert reponse.status_code == 200
     corps = reponse.json()
     assert corps["qr_svg"].startswith("<svg")
+    # Un viewBox sans taille fixe : le site réduit le QR sans le rogner (sinon il devient illisible).
+    balise = corps["qr_svg"].split(">", 1)[0]
+    assert "viewBox=" in balise and "width=" not in balise
     secret = corps["secret"]
     confirmation = client.post("/api/admin/double-auth/confirmer", json={"code": pyotp.TOTP(secret).now()})
     assert confirmation.status_code == 200

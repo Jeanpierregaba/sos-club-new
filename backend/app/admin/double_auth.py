@@ -74,7 +74,8 @@ async def commencer_enrolement(db: AsyncSession, utilisateur: Utilisateur) -> tu
 
     uri = pyotp.TOTP(secret).provisioning_uri(name=utilisateur.email or utilisateur.identifiant, issuer_name=EMETTEUR)
     # Modules noirs sur fond blanc, marge large : indispensable pour que les applis d'authentification lisent le code.
-    svg = segno.make(uri, error="m").svg_inline(scale=5, border=4, dark="#000000", light="#ffffff")
+    # Sans largeur ni hauteur fixes mais avec un viewBox, le site peut réduire le code sans le rogner.
+    svg = segno.make(uri, error="m").svg_inline(scale=5, border=4, dark="#000000", light="#ffffff", omitsize=True)
     return secret, svg
 
 
