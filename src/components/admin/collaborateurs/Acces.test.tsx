@@ -40,11 +40,18 @@ const droit = (module: string) => ({ module, action: "consulter" as const });
 const catalogue = {
   modules: [
     { id: "journal", libelle: "Journal", disponible: true, actions: ["consulter"] },
-    { id: "quiz", libelle: "Quiz", disponible: true, actions: ["consulter"] },
+    {
+      id: "quiz",
+      libelle: "Quiz",
+      disponible: true,
+      actions: ["consulter"],
+      note: "L'export des candidats demande « Inscrits : exporter ».",
+    },
     { id: "cartes", libelle: "Cartes", disponible: false, actions: ["consulter"] },
   ],
   actions: { consulter: "Consulter" },
   sensibles: [],
+  reserves: [{ id: "roles", libelle: "Rôles", detail: "Créer, modifier, dupliquer, désactiver." }],
   roles: [
     { id: "r-1", libelle: "Veille", actif: true, version: 7, droits: [droit("journal")] },
     { id: "r-2", libelle: "Ancien", actif: false, droits: [droit("quiz")] },
@@ -310,5 +317,18 @@ describe("FormulaireRole", () => {
     render(<FormulaireRole role={null} modele={null} catalogue={catalogue} />);
     ecrire(/^Nom du rôle/, "Vide");
     expect(screen.getByRole("button", { name: "Créer le rôle" })).toBeDisabled();
+  });
+});
+
+describe("MatriceDroits (spec 060)", () => {
+  it("dit les droits empruntés et montre ce qui reste réservé, sans case à cocher", () => {
+    render(<FormulaireRole role={null} modele={null} catalogue={catalogue} />);
+
+    expect(
+      screen.getByText("L'export des candidats demande « Inscrits : exporter »."),
+    ).toBeTruthy();
+    const reserve = screen.getByRole("region", { name: /Réservé au super-administrateur/ });
+    expect(reserve.textContent).toContain("Rôles");
+    expect(reserve.querySelector("input")).toBeNull();
   });
 });

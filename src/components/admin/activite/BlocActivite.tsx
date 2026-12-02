@@ -184,7 +184,7 @@ export function BlocActivite({
 }: {
   titre: string;
   bloc: Bloc;
-  urlExport: string;
+  urlExport: string | null;
 }) {
   const vide = estVide(bloc);
   return (
@@ -196,13 +196,15 @@ export function BlocActivite({
         <h2 id={`bloc-${bloc.bloc}`} className="text-xl text-logo-blue">
           {titre}
         </h2>
-        <a
-          href={urlExport}
-          download
-          className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold text-logo-blue ring-1 ring-border hover:bg-mist-soft"
-        >
-          <Download aria-hidden className="size-4" /> CSV
-        </a>
+        {urlExport && (
+          <a
+            href={urlExport}
+            download
+            className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-bold text-logo-blue ring-1 ring-border hover:bg-mist-soft"
+          >
+            <Download aria-hidden className="size-4" /> CSV
+          </a>
+        )}
       </div>
       {vide ? (
         <p className="mt-4 rounded-2xl bg-mist-soft p-4 text-sm font-semibold text-muted-foreground">

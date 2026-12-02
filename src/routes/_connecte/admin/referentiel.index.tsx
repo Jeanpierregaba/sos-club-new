@@ -20,6 +20,7 @@ import {
   type IesgAdmin,
   type RegionScolaire,
 } from "@/lib/api/client";
+import { peutNational } from "@/lib/admin";
 import { nomRegion, REGIONS_SCOLAIRES } from "@/lib/clubs";
 
 export const Route = createFileRoute("/_connecte/admin/referentiel/")({
@@ -45,11 +46,14 @@ function DreEtIesg() {
   const { admin } = Route.useRouteContext();
   const dres = Route.useLoaderData();
   const [action, setAction] = useState<Action | null>(null);
-  const gere = admin.super_admin;
+  // Spec 060 : créer et modifier le référentiel sont deux droits distincts.
+  const creer = peutNational(admin, "referentiel", "creer");
+  const modifier = peutNational(admin, "referentiel", "modifier");
+  const gere = creer || modifier;
 
   return (
     <div className="space-y-5">
-      {gere && (
+      {creer && (
         <Button
           onClick={() => setAction({ type: "nouvelle-dre" })}
           className="btn-fx h-11 rounded-full px-5 font-bold"
@@ -79,14 +83,16 @@ function DreEtIesg() {
             </div>
             {gere && (
               <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={BOUTON_ICONE}
-                  onClick={() => setAction({ type: "modifier-dre", dre })}
-                >
-                  <Pencil className="size-3.5" /> Modifier
-                </button>
-                {dre.actif && (
+                {modifier && (
+                  <button
+                    type="button"
+                    className={BOUTON_ICONE}
+                    onClick={() => setAction({ type: "modifier-dre", dre })}
+                  >
+                    <Pencil className="size-3.5" /> Modifier
+                  </button>
+                )}
+                {creer && dre.actif && (
                   <button
                     type="button"
                     className={BOUTON_ICONE}
@@ -95,13 +101,15 @@ function DreEtIesg() {
                     <Plus className="size-3.5" /> IESG
                   </button>
                 )}
-                <button
-                  type="button"
-                  className={BOUTON_ICONE}
-                  onClick={() => setAction({ type: "basculer-dre", dre })}
-                >
-                  <Power className="size-3.5" /> {dre.actif ? "Désactiver" : "Réactiver"}
-                </button>
+                {modifier && (
+                  <button
+                    type="button"
+                    className={BOUTON_ICONE}
+                    onClick={() => setAction({ type: "basculer-dre", dre })}
+                  >
+                    <Power className="size-3.5" /> {dre.actif ? "Désactiver" : "Réactiver"}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -119,7 +127,7 @@ function DreEtIesg() {
                   <th scope="col" className="py-2 pr-4 text-right">
                     Établissements actifs
                   </th>
-                  {gere && (
+                  {modifier && (
                     <th scope="col" className="py-2">
                       <span className="sr-only">Actions</span>
                     </th>
@@ -136,7 +144,7 @@ function DreEtIesg() {
                     <td className="py-2.5 pr-4 text-right tabular-nums">
                       {iesg.nb_etablissements}
                     </td>
-                    {gere && (
+                    {modifier && (
                       <td className="py-2.5 text-right">
                         <div className="inline-flex gap-2">
                           <button

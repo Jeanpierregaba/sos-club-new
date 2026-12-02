@@ -50,6 +50,8 @@ class AdminMoi(BaseModel):
     contenus_a_moderer: int | None = None
     # L'annonce du site officiel remplace la bêta (spec 054, preprod seulement).
     annonce_active: bool = False
+    # Spec 060 : il entre pendant une maintenance (super-administrateur, ou « Maintenance : modifier »).
+    passe_maintenance: bool = False
 
 
 class ModuleCatalogue(BaseModel):
@@ -57,6 +59,16 @@ class ModuleCatalogue(BaseModel):
     libelle: str
     disponible: bool
     actions: list[Action]
+    # Spec 060 : droit emprunté à un autre module, ou effet à connaître.
+    note: str | None = None
+
+
+class ReserveCatalogue(BaseModel):
+    """Ce qui reste au seul super-administrateur : affiché, jamais cochable (spec 060)."""
+
+    id: str
+    libelle: str
+    detail: str
 
 
 class RoleCatalogue(BaseModel):
@@ -71,6 +83,7 @@ class Catalogue(BaseModel):
     modules: list[ModuleCatalogue]
     actions: dict[Action, str]
     sensibles: list[Droit]
+    reserves: list[ReserveCatalogue]
     roles: list[RoleCatalogue]
     # Toutes les DRE du référentiel pour afficher un périmètre ; les actives seules pour en choisir un (spec 016).
     dre: dict[str, str]

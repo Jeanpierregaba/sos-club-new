@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 
 import { BlocActivite } from "@/components/admin/activite/BlocActivite";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { peutNational } from "@/lib/admin";
 import {
   chargerBlocActivite,
   ErreurApi,
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/_connecte/admin/activite")({
     au: typeof search["au"] === "string" && DATE.test(search["au"]) ? search["au"] : undefined,
   }),
   beforeLoad: ({ context }) => {
-    if (!context.admin.super_admin) throw redirect({ to: "/admin" });
+    if (!peutNational(context.admin, "activite", "consulter")) throw redirect({ to: "/admin" });
   },
   head: () => ({ meta: [{ title: "Activité — Admin Club Santé" }] }),
   component: Activite,
@@ -59,7 +60,7 @@ function Activite() {
 
   return (
     <div className="space-y-6">
-      <EnTeteAdmin sur="Super-administration" bleu="Suivi" vert="d'activité">
+      <EnTeteAdmin sur="Pilotage" bleu="Suivi" vert="d'activité">
         L'usage de la plateforme, mesuré par le site lui-même : sans cookie, sans service extérieur,
         et sans jamais suivre une personne.
       </EnTeteAdmin>
@@ -132,6 +133,8 @@ function ChargementBloc({
     queryFn: () => chargerBlocActivite(bloc, periode),
     staleTime: 60_000,
   });
+  const { admin } = Route.useRouteContext();
+  const exportable = peutNational(admin, "activite", "exporter");
   if (requete.isPending) {
     return (
       <section className="flex items-center gap-3 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-border">
@@ -152,6 +155,10 @@ function ChargementBloc({
     );
   }
   return (
-    <BlocActivite titre={titre} bloc={requete.data} urlExport={urlExportActivite(bloc, periode)} />
+    <BlocActivite
+      titre={titre}
+      bloc={requete.data}
+      urlExport={exportable ? urlExportActivite(bloc, periode) : null}
+    />
   );
 }

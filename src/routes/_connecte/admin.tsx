@@ -39,7 +39,7 @@ import { BandeauMaintenance } from "@/components/admin/BandeauMaintenance";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CLE_MOI } from "@/hooks/use-moi";
-import { peut, peutExporter, peutVoirInscrits } from "@/lib/admin";
+import { peut, peutExporter, peutNational, peutVoirInscrits } from "@/lib/admin";
 import {
   chargerAdminMoi,
   chargerCatalogue,
@@ -72,7 +72,8 @@ export const Route = createFileRoute("/_connecte/admin")({
     }
     // L'état public suffit pour le bandeau ; la page dédiée lit l'état admin complet.
     const maintenance =
-      admin.super_admin && ((await chargerEtatSite().catch(() => null))?.maintenance ?? false);
+      admin.passe_maintenance &&
+      ((await chargerEtatSite().catch(() => null))?.maintenance ?? false);
     return { admin, catalogue: await chargerCatalogue(), maintenance };
   },
   gcTime: 0,
@@ -179,11 +180,11 @@ function entrees(admin: AdminMoi): Entree[] {
       visible: peut(admin, "journal", "consulter"),
     },
     {
-      // Spec 051 : le suivi d'activité, réservé au super-administrateur.
+      // Spec 051, déléguable depuis la spec 060.
       to: "/admin/activite",
       libelle: "Activité",
       i: Activity,
-      visible: admin.super_admin,
+      visible: peutNational(admin, "activite", "consulter"),
     },
     {
       to: "/admin/collaborateurs",
@@ -195,7 +196,7 @@ function entrees(admin: AdminMoi): Entree[] {
       to: "/admin/maintenance",
       libelle: "Maintenance",
       i: Wrench,
-      visible: admin.super_admin,
+      visible: peutNational(admin, "maintenance", "consulter"),
     },
   ];
 }
@@ -360,7 +361,9 @@ function EspaceAdmin() {
           </Sheet>
         </header>
         {maintenance && <BandeauMaintenance />}
-        {admin.annonce_active && !maintenance && <BandeauAnnonce superAdmin={admin.super_admin} />}
+        {admin.annonce_active && !maintenance && (
+          <BandeauAnnonce gerable={peutNational(admin, "maintenance", "consulter")} />
+        )}
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </main>

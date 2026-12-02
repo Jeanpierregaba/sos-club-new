@@ -14,7 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { dateHeure } from "@/lib/admin";
+import { dateHeure, peutNational } from "@/lib/admin";
 import {
   changerMaintenance,
   chargerAnnonce,
@@ -26,7 +26,7 @@ import {
 
 export const Route = createFileRoute("/_connecte/admin/maintenance")({
   beforeLoad: ({ context }) => {
-    if (!context.admin.super_admin) throw redirect({ to: "/admin" });
+    if (!peutNational(context.admin, "maintenance", "consulter")) throw redirect({ to: "/admin" });
   },
   loader: async () => {
     const [maintenance, annonce] = await Promise.all([
@@ -42,6 +42,9 @@ export const Route = createFileRoute("/_connecte/admin/maintenance")({
 
 function Maintenance() {
   const { maintenance: initial, annonce } = Route.useLoaderData();
+  const { admin } = Route.useRouteContext();
+  // « Consulter » montre l'état ; « Modifier » le change (spec 060).
+  const modifiable = peutNational(admin, "maintenance", "modifier");
   const router = useRouter();
   const [etat, setEtat] = useState<EtatMaintenance>(initial);
   const [dialogue, setDialogue] = useState<"activer" | "desactiver" | null>(null);
@@ -92,18 +95,20 @@ function Maintenance() {
               </h2>
               <p className="mt-1 font-medium text-muted-foreground">
                 {actif
-                  ? `Le site est fermé aux visiteurs depuis le ${dateHeure(etat.active_le)} (UTC). Seuls les super-administrateurs peuvent se connecter et contourner la maintenance.`
+                  ? `Le site est fermé aux visiteurs depuis le ${dateHeure(etat.active_le)} (UTC). Seuls le super-administrateur et ceux qui peuvent la modifier entrent encore.`
                   : "Les visiteurs, élèves et encadreurs accèdent normalement au site."}
               </p>
             </div>
           </div>
-          <Button
-            onClick={() => setDialogue(actif ? "desactiver" : "activer")}
-            variant={actif ? "default" : "destructive"}
-            className="btn-fx h-11 rounded-full px-5 font-bold"
-          >
-            {actif ? "Désactiver la maintenance" : "Activer la maintenance"}
-          </Button>
+          {modifiable && (
+            <Button
+              onClick={() => setDialogue(actif ? "desactiver" : "activer")}
+              variant={actif ? "default" : "destructive"}
+              className="btn-fx h-11 rounded-full px-5 font-bold"
+            >
+              {actif ? "Désactiver la maintenance" : "Activer la maintenance"}
+            </Button>
+          )}
         </div>
 
         {erreur && (
@@ -116,8 +121,8 @@ function Maintenance() {
         <div className="mt-6 grid gap-3 rounded-2xl bg-mist-soft p-4 text-sm font-medium text-ink/80 sm:grid-cols-2">
           <p>
             <strong className="text-ink">Pendant la maintenance :</strong> toutes les pages
-            affichent la page dédiée, et l'API répond « service indisponible » aux comptes non
-            super-administrateurs.
+            affichent la page dédiée, et l'API répond « service indisponible » à tous, sauf au
+            super-administrateur et aux collaborateurs qui ont « Maintenance : modifier ».
           </p>
           <p>
             <strong className="text-ink">Traçabilité :</strong> l'activation et la désactivation
@@ -126,7 +131,7 @@ function Maintenance() {
         </div>
       </section>
 
-      {annonce && <CarteAnnonce initial={annonce} />}
+      {annonce && <CarteAnnonce initial={annonce} modifiable={modifiable} />}
 
       <Dialog open={dialogue !== null} onOpenChange={(ouvert) => !ouvert && setDialogue(null)}>
         <DialogContent>
@@ -136,7 +141,7 @@ function Maintenance() {
             </DialogTitle>
             <DialogDescription>
               {dialogue === "activer"
-                ? "Le site sera fermé à tous les visiteurs, élèves et encadreurs. Les collaborateurs non super-administrateurs seront bloqués eux aussi. Tu pourras le rouvrir depuis cette page."
+                ? "Le site sera fermé à tous les visiteurs, élèves et encadreurs. Les collaborateurs seront bloqués eux aussi, sauf ceux qui peuvent modifier la maintenance. Tu pourras le rouvrir depuis cette page."
                 : "Le site redeviendra accessible à tous immédiatement."}
             </DialogDescription>
           </DialogHeader>

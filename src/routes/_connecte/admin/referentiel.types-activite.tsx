@@ -16,6 +16,7 @@ import {
   adminModifierTypeActivite,
   type TypeActiviteAdmin,
 } from "@/lib/api/client";
+import { peutNational } from "@/lib/admin";
 
 export const Route = createFileRoute("/_connecte/admin/referentiel/types-activite")({
   loader: () => adminListerTypesActivite(),
@@ -42,7 +43,7 @@ function TypesActivite() {
         Les types d'activité classent les rapports d'activité des clubs (spec 038). Un type
         désactivé reste sur les rapports déjà déposés, mais ne se choisit plus.
       </p>
-      {admin.super_admin && (
+      {peutNational(admin, "referentiel", "creer") && (
         <Button
           onClick={() => setAction({ type: "nouveau" })}
           className="btn-fx h-11 rounded-full px-5 font-bold"
@@ -66,7 +67,7 @@ function TypesActivite() {
               </p>
               <code className="mt-1 block font-mono text-xs text-muted-foreground">{axe.code}</code>
             </div>
-            {admin.super_admin && (
+            {peutNational(admin, "referentiel", "modifier") && (
               <div className="flex gap-2">
                 <button
                   type="button"

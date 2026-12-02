@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { detailJournal, dureeLisible } from "@/lib/admin";
+import { detailJournal, dureeLisible, peutNational } from "@/lib/admin";
+import type { AdminMoi } from "@/lib/api/client";
 
 describe("dureeLisible", () => {
   it("écrit les secondes au dixième sous une minute", () => {
@@ -54,5 +55,28 @@ describe("detailJournal", () => {
     );
     expect(detailJournal({ axes: ["sport", "genie"] })).toBe("axes : (sport, genie)");
     expect(detailJournal({})).toBe("—");
+  });
+});
+
+describe("peutNational (spec 060)", () => {
+  const admin = (champs: Partial<AdminMoi>) =>
+    ({ super_admin: false, perimetre_dre: null, droits: [], ...champs }) as AdminMoi;
+  const maintenance = [{ module: "maintenance", action: "consulter" as const }];
+
+  it("suit le droit, au niveau national seulement", () => {
+    expect(peutNational(admin({ droits: maintenance }), "maintenance", "consulter")).toBe(true);
+    expect(peutNational(admin({ droits: maintenance }), "maintenance", "modifier")).toBe(false);
+    expect(peutNational(admin({}), "activite", "consulter")).toBe(false);
+    expect(
+      peutNational(
+        admin({ droits: maintenance, perimetre_dre: "kara" }),
+        "maintenance",
+        "consulter",
+      ),
+    ).toBe(false);
+  });
+
+  it("le super-administrateur a tout", () => {
+    expect(peutNational(admin({ super_admin: true }), "referentiel", "creer")).toBe(true);
   });
 });

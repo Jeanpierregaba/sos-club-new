@@ -20,7 +20,13 @@ import {
 } from "@/lib/api/client";
 
 // Annonce du site officiel (spec 054) : affichée sur la preprod seulement, l'API ne la connaît pas ailleurs.
-export function CarteAnnonce({ initial }: { initial: EtatAnnonce }) {
+export function CarteAnnonce({
+  initial,
+  modifiable = true,
+}: {
+  initial: EtatAnnonce;
+  modifiable?: boolean;
+}) {
   const router = useRouter();
   const [etat, setEtat] = useState(initial);
   const [ouvert, setOuvert] = useState(false);
@@ -67,13 +73,15 @@ export function CarteAnnonce({ initial }: { initial: EtatAnnonce }) {
             </p>
           </div>
         </div>
-        <Button
-          onClick={() => setOuvert(true)}
-          variant={actif ? "outline" : "default"}
-          className="btn-fx h-11 rounded-full px-5 font-bold"
-        >
-          {actif ? "Désactiver l'annonce" : "Activer l'annonce"}
-        </Button>
+        {modifiable && (
+          <Button
+            onClick={() => setOuvert(true)}
+            variant={actif ? "outline" : "default"}
+            className="btn-fx h-11 rounded-full px-5 font-bold"
+          >
+            {actif ? "Désactiver l'annonce" : "Activer l'annonce"}
+          </Button>
+        )}
       </div>
 
       <p className="mt-6 rounded-2xl bg-mist-soft p-4 text-sm font-medium text-ink/80">

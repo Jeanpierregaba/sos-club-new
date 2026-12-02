@@ -1,4 +1,4 @@
-"""Page « Activité » de l'admin (spec 051) : réservée au super-administrateur, bloc par bloc, avec export CSV."""
+"""Page « Activité » de l'admin (spec 051) : bloc par bloc, avec export CSV. Module « activite » (spec 060)."""
 
 import csv
 import io
@@ -10,14 +10,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.activite import indicateurs, service
 from app.activite.schemas_admin import Bloc, NomBloc
-from app.admin.dependances import Acces, adresse_ip, exiger_super_admin_pour
+from app.admin.catalogue import Action
+from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.admin.exports import neutraliser
 from app.admin.journal import journaliser
 from app.db import get_session
 
 Base = Annotated[AsyncSession, Depends(get_session)]
-Lecteur = Annotated[Acces, Depends(exiger_super_admin_pour("activite:voir"))]
-Exportateur = Annotated[Acces, Depends(exiger_super_admin_pour("activite:exporter"))]
+# Des chiffres de toute la plateforme : au niveau national seulement.
+Lecteur = Annotated[Acces, Depends(exiger_permission("activite", Action.consulter, national=True))]
+Exportateur = Annotated[Acces, Depends(exiger_permission("activite", Action.exporter, national=True))]
 
 router_admin = APIRouter(prefix="/admin/activite", tags=["admin"])
 

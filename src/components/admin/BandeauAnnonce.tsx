@@ -2,7 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Megaphone } from "lucide-react";
 
 // Rappel à l'équipe que la bêta est remplacée par l'annonce du site officiel (spec 054, preprod seulement).
-export function BandeauAnnonce({ superAdmin }: { superAdmin: boolean }) {
+// `gerable` : il peut ouvrir la page de la maintenance et de l'annonce (spec 060).
+export function BandeauAnnonce({ gerable }: { gerable: boolean }) {
   return (
     <div
       role="status"
@@ -13,7 +14,7 @@ export function BandeauAnnonce({ superAdmin }: { superAdmin: boolean }) {
         L'annonce du site officiel est active : seuls l'équipe et les comptes de test utilisent la
         bêta.
       </span>
-      {superAdmin && (
+      {gerable && (
         <Link to="/admin/maintenance" className="font-bold text-logo-blue hover:underline">
           Gérer l'annonce
         </Link>

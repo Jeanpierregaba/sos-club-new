@@ -16,7 +16,7 @@ from app.admin import (
     parcours_inscrit,
     tableau_de_bord,
 )
-from app.admin.catalogue import LIBELLES_ACTIONS, MODULES, SENSIBLES, Action
+from app.admin.catalogue import LIBELLES_ACTIONS, MODULES, NOTES, RESERVES, SENSIBLES, Action
 from app.admin.dependances import (
     MESSAGE_DOUBLE_AUTH,
     Acces,
@@ -62,6 +62,7 @@ from app.admin.schemas import (
     PointsInscrit,
     PseudonymeEntree,
     QuizInscrit,
+    ReserveCatalogue,
     RoleCatalogue,
     TableauDeBord,
 )
@@ -136,6 +137,9 @@ async def moi(acces: Collaborateur_, db: Base) -> AdminMoi:
         if acces.a("moderation", Action.consulter) and not acces.double_auth_requise
         else None,
         annonce_active=await annonce_active(db),
+        # Même règle que la garde de maintenance, lue ici dans les droits déjà chargés.
+        passe_maintenance=c.super_admin
+        or (acces.national and ("maintenance", Action.modifier) in acces.droits and acces.double_auth_active),
     )
 
 
@@ -145,11 +149,12 @@ async def catalogue(_: Collaborateur_, db: Base) -> Catalogue:
     roles = (await db.scalars(select(RoleCollaborateur).order_by(RoleCollaborateur.nom))).all()
     return Catalogue(
         modules=[
-            ModuleCatalogue(id=i, libelle=libelle, disponible=disponible, actions=list(actions))
+            ModuleCatalogue(id=i, libelle=libelle, disponible=disponible, actions=list(actions), note=NOTES.get(i))
             for i, (libelle, disponible, actions) in MODULES.items()
         ],
         actions=LIBELLES_ACTIONS,
         sensibles=_droits(SENSIBLES),
+        reserves=[ReserveCatalogue(id=i, libelle=libelle, detail=detail) for i, libelle, detail in RESERVES],
         roles=[
             RoleCatalogue(
                 id=r.id, libelle=r.nom, actif=r.actif, version=r.version, droits=_droits(await droits_du_role(db, r.id))

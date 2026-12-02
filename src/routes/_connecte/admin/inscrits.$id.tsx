@@ -191,7 +191,11 @@ function FicheInscrit() {
             )}
             {inscrit.encadreur && <SectionEncadreur encadreur={inscrit.encadreur} />}
             {inscrit.carte && (
-              <CarteInscrit utilisateurId={inscrit.id} carte={inscrit.carte} gerable={gerable} />
+              <CarteInscrit
+                utilisateurId={inscrit.id}
+                carte={inscrit.carte}
+                gerable={peut(admin, "cartes", "modifier") && national && inscrit.role !== "admin"}
+              />
             )}
           </div>
         )}

@@ -12,6 +12,7 @@ import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { adminCreerAxe, adminListerAxes, adminModifierAxe, type AxeAdmin } from "@/lib/api/client";
+import { peutNational } from "@/lib/admin";
 
 export const Route = createFileRoute("/_connecte/admin/referentiel/axes")({
   loader: () => adminListerAxes(),
@@ -38,7 +39,7 @@ function Axes() {
         Les axes d'intervention classent les articles, vidéos, quiz, forums, événements et rapports.
         Un axe désactivé reste sur les contenus déjà classés, mais ne se choisit plus.
       </p>
-      {admin.super_admin && (
+      {peutNational(admin, "referentiel", "creer") && (
         <Button
           onClick={() => setAction({ type: "nouveau" })}
           className="btn-fx h-11 rounded-full px-5 font-bold"
@@ -63,7 +64,7 @@ function Axes() {
               <p className="mt-1 text-sm font-medium text-muted-foreground">{axe.description}</p>
               <code className="mt-1 block font-mono text-xs text-muted-foreground">{axe.code}</code>
             </div>
-            {admin.super_admin && (
+            {peutNational(admin, "referentiel", "modifier") && (
               <div className="flex gap-2">
                 <button
                   type="button"

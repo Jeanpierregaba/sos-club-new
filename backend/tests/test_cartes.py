@@ -417,7 +417,12 @@ def test_une_carte_non_valide_ne_se_telecharge_pas(
 # Admin --------------------------------------------------------------------------------------------------------
 
 INSCRITS = "/api/admin/inscrits"
-GESTION = {("tableau_de_bord", "consulter"), ("inscrits", "consulter"), ("inscrits", "modifier")}
+GESTION = {
+    ("tableau_de_bord", "consulter"),
+    ("inscrits", "consulter"),
+    ("inscrits", "modifier"),
+    ("cartes", "modifier"),
+}
 MOTIF = "Carte prêtée à un tiers, signalée par l'établissement."
 
 

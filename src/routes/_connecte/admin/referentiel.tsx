@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect } from "@tanstack/react-router";
 
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
-import { peut } from "@/lib/admin";
+import { peut, peutNational } from "@/lib/admin";
 
 export const Route = createFileRoute("/_connecte/admin/referentiel")({
   beforeLoad: ({ context }) => {
@@ -25,7 +25,8 @@ function Referentiel() {
       <EnTeteAdmin sur="Clubs et DRE" bleu="Le" vert="référentiel">
         Le découpage scolaire et les axes qui servent partout sur la plateforme. Rien ne se supprime
         : on renomme, on déplace ou on désactive.
-        {!admin.super_admin && " Les DRE, IESG et axes se modifient par le super-administrateur."}
+        {!peutNational(admin, "referentiel", "modifier") &&
+          " Les DRE, IESG, axes et types d'activité se modifient avec le droit « Référentiel national »."}
       </EnTeteAdmin>
       <nav aria-label="Parties du référentiel" className="flex flex-wrap gap-2">
         {ONGLETS.map((o) => (

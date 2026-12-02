@@ -5,7 +5,8 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.dependances import Acces, adresse_ip, exiger_super_admin_pour
+from app.admin.catalogue import Action
+from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.admin.journal import journaliser
 from app.config import settings
 from app.db import get_session
@@ -14,7 +15,9 @@ from app.maintenance.dependances import annonce_pour
 from app.maintenance.schemas import EtatAnnonce, EtatMaintenance, EtatSitePublic, MiseAJourAnnonce, MiseAJourMaintenance
 
 Base = Annotated[AsyncSession, Depends(get_session)]
-SuperAdminMaintenance = Annotated[Acces, Depends(exiger_super_admin_pour("maintenance:gerer"))]
+# Module « maintenance » (spec 060) : il touche tout le site, donc au niveau national seulement.
+Lecteur = Annotated[Acces, Depends(exiger_permission("maintenance", Action.consulter, national=True))]
+Gestionnaire = Annotated[Acces, Depends(exiger_permission("maintenance", Action.modifier, national=True))]
 
 router = APIRouter(tags=["maintenance"])
 router_admin = APIRouter(prefix="/admin", tags=["admin"])
@@ -31,14 +34,14 @@ async def etat_site(db: Base, request: Request) -> EtatSitePublic:
 
 
 @router_admin.get("/maintenance", response_model=EtatMaintenance)
-async def lire_maintenance(_: SuperAdminMaintenance, db: Base) -> EtatMaintenance:
+async def lire_maintenance(_: Lecteur, db: Base) -> EtatMaintenance:
     etat = await service.etat_actuel(db)
     return EtatMaintenance.model_validate(etat)
 
 
 @router_admin.put("/maintenance", response_model=EtatMaintenance)
 async def changer_maintenance(
-    entree: MiseAJourMaintenance, acces: SuperAdminMaintenance, db: Base, request: Request
+    entree: MiseAJourMaintenance, acces: Gestionnaire, db: Base, request: Request
 ) -> EtatMaintenance:
     etat = await service.etat_verrouille(db)
     if etat.maintenance_active != entree.maintenance_active:
@@ -62,14 +65,12 @@ async def preprod_seulement() -> None:
 
 
 @router_admin.get("/annonce-site-officiel", response_model=EtatAnnonce, dependencies=[Depends(preprod_seulement)])
-async def lire_annonce(_: SuperAdminMaintenance, db: Base) -> EtatAnnonce:
+async def lire_annonce(_: Lecteur, db: Base) -> EtatAnnonce:
     return EtatAnnonce.model_validate(await service.etat_actuel(db))
 
 
 @router_admin.put("/annonce-site-officiel", response_model=EtatAnnonce, dependencies=[Depends(preprod_seulement)])
-async def changer_annonce(
-    entree: MiseAJourAnnonce, acces: SuperAdminMaintenance, db: Base, request: Request
-) -> EtatAnnonce:
+async def changer_annonce(entree: MiseAJourAnnonce, acces: Gestionnaire, db: Base, request: Request) -> EtatAnnonce:
     etat = await service.etat_verrouille(db)
     if etat.annonce_active != entree.annonce_active:
         etat = await service.definir_annonce(db, entree.annonce_active, acces.utilisateur.id)

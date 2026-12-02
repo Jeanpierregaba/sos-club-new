@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
-from app.admin.dependances import Acces, adresse_ip, exiger_permission, exiger_super_admin_pour, refuser
+from app.admin.dependances import Acces, adresse_ip, exiger_permission, refuser
 from app.db import get_session
 from app.referentiel import administration, fusion, service
 from app.referentiel.models import OrdreEnseignement, StatutEtablissement, TypeEtablissement
@@ -82,8 +82,10 @@ router_admin = APIRouter(prefix="/admin/referentiel", tags=["admin"])
 Lecteur = Annotated[Acces, Depends(exiger_permission("clubs", Action.consulter))]
 Createur = Annotated[Acces, Depends(exiger_permission("clubs", Action.creer))]
 Modificateur = Annotated[Acces, Depends(exiger_permission("clubs", Action.modifier))]
-# Les DRE, IESG et axes sont des paramètres nationaux (CDC admin, 3) : réservés au super-administrateur.
-SuperAdmin = Annotated[Acces, Depends(exiger_super_admin_pour("referentiel:administrer"))]
+# Les DRE, IESG, axes et types d'activité sont des paramètres nationaux (CDC admin, 3) : module « referentiel »,
+# au niveau national seulement (spec 060).
+CreateurNational = Annotated[Acces, Depends(exiger_permission("referentiel", Action.creer, national=True))]
+ModificateurNational = Annotated[Acces, Depends(exiger_permission("referentiel", Action.modifier, national=True))]
 
 
 @asynccontextmanager
@@ -105,30 +107,30 @@ async def admin_lister_dre(acces: Lecteur, db: Base) -> list[DreAdmin]:
 
 
 @router_admin.post("/dre", status_code=status.HTTP_201_CREATED)
-async def admin_creer_dre(entree: DreCreation, request: Request, acces: SuperAdmin, db: Base) -> DreAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+async def admin_creer_dre(entree: DreCreation, request: Request, acces: CreateurNational, db: Base) -> DreAdmin:
+    async with _traduire_refus(db, request, acces, "referentiel:creer"):
         return await administration.creer_dre(db, acces, entree, adresse_ip(request))
 
 
 @router_admin.patch("/dre/{code}")
 async def admin_modifier_dre(
-    code: str, entree: DreModification, request: Request, acces: SuperAdmin, db: Base
+    code: str, entree: DreModification, request: Request, acces: ModificateurNational, db: Base
 ) -> DreAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+    async with _traduire_refus(db, request, acces, "referentiel:modifier"):
         return await administration.modifier_dre(db, acces, code, entree, adresse_ip(request))
 
 
 @router_admin.post("/iesg", status_code=status.HTTP_201_CREATED)
-async def admin_creer_iesg(entree: IesgCreation, request: Request, acces: SuperAdmin, db: Base) -> IesgAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+async def admin_creer_iesg(entree: IesgCreation, request: Request, acces: CreateurNational, db: Base) -> IesgAdmin:
+    async with _traduire_refus(db, request, acces, "referentiel:creer"):
         return await administration.creer_iesg(db, acces, entree, adresse_ip(request))
 
 
 @router_admin.patch("/iesg/{iesg_id}")
 async def admin_modifier_iesg(
-    iesg_id: UUID, entree: IesgModification, request: Request, acces: SuperAdmin, db: Base
+    iesg_id: UUID, entree: IesgModification, request: Request, acces: ModificateurNational, db: Base
 ) -> IesgAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+    async with _traduire_refus(db, request, acces, "referentiel:modifier"):
         return await administration.modifier_iesg(db, acces, iesg_id, entree, adresse_ip(request))
 
 
@@ -223,16 +225,16 @@ async def admin_lister_axes(_: Lecteur, db: Base) -> list[AxeAdmin]:
 
 
 @router_admin.post("/axes", status_code=status.HTTP_201_CREATED)
-async def admin_creer_axe(entree: AxeCreation, request: Request, acces: SuperAdmin, db: Base) -> AxeAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+async def admin_creer_axe(entree: AxeCreation, request: Request, acces: CreateurNational, db: Base) -> AxeAdmin:
+    async with _traduire_refus(db, request, acces, "referentiel:creer"):
         return await administration.creer_axe(db, acces, entree, adresse_ip(request))
 
 
 @router_admin.patch("/axes/{code}")
 async def admin_modifier_axe(
-    code: str, entree: AxeModification, request: Request, acces: SuperAdmin, db: Base
+    code: str, entree: AxeModification, request: Request, acces: ModificateurNational, db: Base
 ) -> AxeAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+    async with _traduire_refus(db, request, acces, "referentiel:modifier"):
         return await administration.modifier_axe(db, acces, code, entree, adresse_ip(request))
 
 
@@ -246,15 +248,15 @@ async def admin_lister_types_activite(_: Lecteur, db: Base) -> list[TypeActivite
 
 @router_admin.post("/types-activite", status_code=status.HTTP_201_CREATED)
 async def admin_creer_type_activite(
-    entree: TypeActiviteCreation, request: Request, acces: SuperAdmin, db: Base
+    entree: TypeActiviteCreation, request: Request, acces: CreateurNational, db: Base
 ) -> TypeActiviteAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+    async with _traduire_refus(db, request, acces, "referentiel:creer"):
         return await administration.creer_type_activite(db, acces, entree, adresse_ip(request))
 
 
 @router_admin.patch("/types-activite/{code}")
 async def admin_modifier_type_activite(
-    code: str, entree: TypeActiviteModification, request: Request, acces: SuperAdmin, db: Base
+    code: str, entree: TypeActiviteModification, request: Request, acces: ModificateurNational, db: Base
 ) -> TypeActiviteAdmin:
-    async with _traduire_refus(db, request, acces, "referentiel:administrer"):
+    async with _traduire_refus(db, request, acces, "referentiel:modifier"):
         return await administration.modifier_type_activite(db, acces, code, entree, adresse_ip(request))

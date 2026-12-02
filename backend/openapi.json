@@ -17331,6 +17331,11 @@
             "type": "boolean",
             "title": "Annonce Active",
             "default": false
+          },
+          "passe_maintenance": {
+            "type": "boolean",
+            "title": "Passe Maintenance",
+            "default": false
           }
         },
         "type": "object",
@@ -19769,6 +19774,13 @@
             "type": "array",
             "title": "Sensibles"
           },
+          "reserves": {
+            "items": {
+              "$ref": "#/components/schemas/ReserveCatalogue"
+            },
+            "type": "array",
+            "title": "Reserves"
+          },
           "roles": {
             "items": {
               "$ref": "#/components/schemas/RoleCatalogue"
@@ -19796,6 +19808,7 @@
           "modules",
           "actions",
           "sensibles",
+          "reserves",
           "roles",
           "dre",
           "dre_actives"
@@ -30841,6 +30854,17 @@
             },
             "type": "array",
             "title": "Actions"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "type": "object",
@@ -35277,6 +35301,30 @@
           "linkedin"
         ],
         "title": "ReseauPartage"
+      },
+      "ReserveCatalogue": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "libelle": {
+            "type": "string",
+            "title": "Libelle"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "libelle",
+          "detail"
+        ],
+        "title": "ReserveCatalogue",
+        "description": "Ce qui reste au seul super-administrateur : affiché, jamais cochable (spec 060)."
       },
       "Responsable": {
         "properties": {

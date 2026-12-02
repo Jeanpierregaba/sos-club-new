@@ -116,12 +116,12 @@ export const Route = createRootRouteWithContext<{
     }
     if (location.pathname === "/maintenance") return;
 
-    // Seul un super-administrateur connecté contourne la maintenance, comme côté API.
+    // Le super-administrateur, et qui peut lever la maintenance (spec 060), passent : l'API en décide.
     try {
       const admin = await chargerAdminMoi();
-      if (admin.super_admin) return;
+      if (admin.passe_maintenance) return;
     } catch {
-      // Visiteur, élève, encadreur ou collaborateur non super-admin : on affiche la page.
+      // Visiteur, élève, encadreur ou collaborateur sans ce droit : on affiche la page.
     }
     throw redirect({ to: "/maintenance" });
   },

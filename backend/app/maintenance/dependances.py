@@ -1,4 +1,5 @@
-"""Garde de maintenance (spec 047) : bloque le site sauf exemptions et super-administrateurs. Et garde de l'annonce du
+"""Garde de maintenance (spec 047) : bloque le site sauf exemptions, super-administrateurs et titulaires de
+« Maintenance : modifier » (spec 060). Et garde de l'annonce du
 site officiel (spec 054), sur la preprod."""
 
 from datetime import UTC, datetime
@@ -8,7 +9,8 @@ from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.models import Collaborateur
+from app.admin.double_auth import double_auth_active
+from app.admin.models import Collaborateur, Permission
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.service import utilisateur_de_la_session
 from app.config import settings
@@ -18,7 +20,7 @@ from app.maintenance import service
 MESSAGE_MAINTENANCE = "Le site est en maintenance. Réessaie plus tard."
 MESSAGE_ANNONCE = "Le site officiel des Clubs Santé est en ligne sur clubsante.org."
 
-# Chemins API autorisés pendant la maintenance pour permettre à un super-admin de se connecter.
+# Chemins API autorisés pendant la maintenance, pour qu'un collaborateur qui la gère puisse se connecter.
 _EXEMPTIONS = {
     ("POST", "/api/comptes/connexion"),
     ("POST", "/api/comptes/connexion/code"),
@@ -68,10 +70,27 @@ async def _collaborateur(db: AsyncSession, utilisateur: Utilisateur) -> Collabor
     return collaborateur
 
 
-async def _est_super_admin_bypass(db: AsyncSession, request: Request) -> bool:
+async def passe_la_maintenance(db: AsyncSession, collaborateur: Collaborateur) -> bool:
+    """Le super-administrateur, ou qui peut lever la maintenance : « Maintenance : modifier », au niveau national, avec
+    la double authentification active (spec 060). Sinon il ne pourrait plus la lever. Relu à chaque requête."""
+    if collaborateur.super_admin:
+        return True
+    if collaborateur.perimetre_dre is not None:
+        return False
+    droit = await db.scalar(
+        select(Permission.module).where(
+            Permission.collaborateur_id == collaborateur.id,
+            Permission.module == "maintenance",
+            Permission.action == "modifier",
+        )
+    )
+    return droit is not None and await double_auth_active(db, collaborateur.utilisateur_id)
+
+
+async def _passe_la_maintenance(db: AsyncSession, request: Request) -> bool:
     utilisateur = await _utilisateur(db, request)
     collaborateur = await _collaborateur(db, utilisateur) if utilisateur else None
-    return collaborateur is not None and collaborateur.super_admin
+    return collaborateur is not None and await passe_la_maintenance(db, collaborateur)
 
 
 async def annonce_pour(db: AsyncSession, request: Request) -> bool:
@@ -89,7 +108,7 @@ async def verifier_maintenance(request: Request, db: Annotated[AsyncSession, Dep
     chemin = (request.method, request.url.path)
     try:
         if await service.maintenance_active(db):
-            if chemin not in _EXEMPTIONS and not await _est_super_admin_bypass(db, request):
+            if chemin not in _EXEMPTIONS and not await _passe_la_maintenance(db, request):
                 raise _maintenance()
         elif chemin not in _EXEMPTIONS_ANNONCE and await annonce_pour(db, request):
             raise _annonce()

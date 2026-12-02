@@ -97,3 +97,16 @@ double authentification. Changer une adresse exige donc son code, prévient l'an
 authentification du compte pendant 24 heures ; un compte qui doit l'avoir et ne l'a pas ne change pas d'adresse. L'ordre
 inverse est fermé aussi : pas de changement d'adresse pendant 24 heures après une réinitialisation, et aucun droit
 sensible ajouté pendant 24 heures après un changement d'adresse. La personne est prévenue des deux. Risque accepté : après 24 heures sans réaction de la personne prévenue, le détournement redevient possible.
+
+## Note du 2026-12-02 : catalogue complet des droits (spec 060)
+
+Trois zones longtemps réservées au super-administrateur deviennent des modules : `activite` (consulter, exporter),
+`maintenance` (consulter, modifier) et `referentiel` (créer, modifier les DRE, IESG, axes et types d'activité). Elles
+exigent le périmètre national ; « Maintenance : modifier » et « Référentiel » sont sensibles. Qui a « Maintenance :
+modifier », au niveau national et avec la double authentification active, traverse la maintenance comme le
+super-administrateur, sinon il ne pourrait plus la lever. Suspendre une carte passe de « Inscrits : modifier » à
+« Cartes : modifier », recopié par la migration pour que personne ne perde rien.
+
+La gestion des collaborateurs et des rôles reste réservée : la déléguer permettrait de se donner tous les droits. Elle
+est désormais affichée sous la grille, sans case à cocher, et l'API refuse de la donner. Chaque module qui emprunte un
+droit ailleurs le dit sous son nom.

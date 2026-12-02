@@ -5616,6 +5616,11 @@ export interface components {
              * @default false
              */
             annonce_active: boolean;
+            /**
+             * Passe Maintenance
+             * @default false
+             */
+            passe_maintenance: boolean;
         };
         /**
          * AffiliationAValider
@@ -6508,6 +6513,8 @@ export interface components {
             };
             /** Sensibles */
             sensibles: components["schemas"]["Droit"][];
+            /** Reserves */
+            reserves: components["schemas"]["ReserveCatalogue"][];
             /** Roles */
             roles: components["schemas"]["RoleCatalogue"][];
             /** Dre */
@@ -10278,6 +10285,8 @@ export interface components {
             disponible: boolean;
             /** Actions */
             actions: components["schemas"]["Action"][];
+            /** Note */
+            note?: string | null;
         };
         /** Moi */
         Moi: {
@@ -11701,6 +11710,18 @@ export interface components {
          * @enum {string}
          */
         ReseauPartage: "facebook" | "instagram" | "tiktok" | "linkedin";
+        /**
+         * ReserveCatalogue
+         * @description Ce qui reste au seul super-administrateur : affiché, jamais cochable (spec 060).
+         */
+        ReserveCatalogue: {
+            /** Id */
+            id: string;
+            /** Libelle */
+            libelle: string;
+            /** Detail */
+            detail: string;
+        };
         /**
          * Responsable
          * @description Le parent ou tuteur responsable : il remplace la signature de la fiche papier.

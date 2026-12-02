@@ -34,6 +34,10 @@ export function peut(admin: AdminMoi, module: string, action: Droit["action"]): 
   return admin.super_admin || admin.droits.some((d) => d.module === module && d.action === action);
 }
 
+// Spec 060 : activité, maintenance et référentiel touchent toute la plateforme, donc au niveau national seulement.
+export const peutNational = (admin: AdminMoi, module: string, action: Droit["action"]) =>
+  peut(admin, module, action) && (admin.super_admin || admin.perimetre_dre === null);
+
 export const peutVoirInscrits = (admin: AdminMoi) =>
   peut(admin, "inscrits", "consulter") && admin.perimetre_dre === null;
 

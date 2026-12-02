@@ -1,8 +1,8 @@
 """Catalogue des droits de l'espace administrateur (spec 015, ADR-0008).
 
 Un droit est un couple (module, action). Les modules « à venir » sont déjà là pour préparer les rôles,
-mais aucune route ne les sert encore. La gestion des collaborateurs n'y figure pas : elle est réservée au
-super-administrateur et ne se délègue pas.
+mais aucune route ne les sert encore. La gestion des collaborateurs et des rôles n'y figure pas : elle est réservée au
+super-administrateur et ne se délègue pas (`RESERVES`, affichés seulement).
 """
 
 from enum import StrEnum
@@ -68,7 +68,13 @@ MODULES: dict[str, tuple[str, bool, tuple[Action, ...]]] = {
     # se décident avec « modération ».
     "forums": ("Forums", True, (C, M)),
     "recompenses": ("Récompenses", False, (C, A)),
-    "cartes": ("Cartes et QR codes", False, (C, M)),
+    # Spec 060 : suspendre ou réactiver une carte, au niveau national.
+    "cartes": ("Cartes et QR codes", True, (M,)),
+    # Spec 060 : trois zones longtemps réservées au super-administrateur, désormais délégables.
+    "activite": ("Suivi d'activité", True, (C, E)),
+    "maintenance": ("Maintenance et annonce", True, (C, M)),
+    # Les DRE, IESG, axes et types d'activité. Les lire et gérer les établissements restent dans « clubs ».
+    "referentiel": ("Référentiel national", True, (CR, M)),
     "notifications": ("Notifications et assistance", False, (C, M)),
 }
 
@@ -108,7 +114,36 @@ SENSIBLES: frozenset[tuple[str, Action]] = frozenset(
         # L'archive des rapports (spec 038) montre le nom complet des encadreurs auteurs.
         ("rapports", C),
         ("rapports", E),
+        # Une carte suspendue coupe l'accès d'une personne (spec 040).
+        ("cartes", M),
+        # Couper le site à tous, ou changer le référentiel de toute la plateforme (spec 060).
+        ("maintenance", M),
+        ("referentiel", CR),
+        ("referentiel", M),
     }
+)
+
+# Droits empruntés à un autre module, ou effets qui dépassent le nom du module : dits sous son nom dans la grille.
+NOTES: dict[str, str] = {
+    "clubs": "Donne aussi la lecture du référentiel, les établissements, leurs doublons et leur fusion.",
+    "rapports": "Les pièces jointes d'un rapport demandent aussi « Modération : consulter ».",
+    "quiz": "L'export des candidats à la certification demande « Inscrits : exporter ».",
+    "points": "Donne aussi la page « Gold » des jeux.",
+    "agenda": "Annuler un événement de club demande « Dépublier » ; un événement de l'équipe, « Modifier ».",
+    "contenus": "Aucun écran ne s'en sert encore : les décisions sur les contenus passent par « Modération ».",
+    "inscrits": "Les cartes se suspendent avec « Cartes et QR codes ».",
+    "maintenance": "« Modifier » laisse entrer pendant la maintenance, pour la lever ; la page demande « Consulter ».",
+    "referentiel": "Les DRE, IESG, axes et types d'activité. Les lire demande « Clubs et DRE : consulter ».",
+}
+
+# Ce qui ne se délègue jamais : montré sous la grille, jamais cochable (spec 059 et 060).
+RESERVES: tuple[tuple[str, str, str], ...] = (
+    (
+        "collaborateurs",
+        "Collaborateurs",
+        "Inviter, modifier, suspendre, révoquer, double authentification, nommer ou retirer un super-administrateur.",
+    ),
+    ("roles", "Rôles", "Créer, modifier, dupliquer, désactiver."),
 )
 
 
@@ -144,9 +179,12 @@ _TABLEAU = {("tableau_de_bord", C)}
 # Préparer une ressource ; la publier reste à un autre collaborateur.
 _PREPARER_BIBLIOTHEQUE = {("bibliotheque", C), ("bibliotheque", CR), ("bibliotheque", M), ("bibliotheque", S)}
 
+# Modules ajoutés par la spec 060 : aucun rôle ne les reçoit d'office, comme dans sa migration.
+_NOUVEAUX_060 = {"activite", "maintenance", "referentiel"}
+
 # Préréglages : le super-administrateur ajuste ensuite la grille.
 DROITS_DES_ROLES: dict[RoleDepart, set[tuple[str, Action]]] = {
-    RoleDepart.admin_national: tous_les_droits(),
+    RoleDepart.admin_national: {(m, a) for m, a in tous_les_droits() if m not in _NOUVEAUX_060},
     RoleDepart.moderateur: _TABLEAU
     | {("moderation", C), ("moderation", A), ("moderation", D), ("contenus", C), ("rapports", C), ("partages", A)}
     | {("forums", C), ("forums", M)},

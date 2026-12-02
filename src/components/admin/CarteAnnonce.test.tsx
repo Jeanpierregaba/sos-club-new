@@ -52,10 +52,10 @@ describe("CarteAnnonce", () => {
 
 describe("BandeauAnnonce", () => {
   it("ne propose de gérer l'annonce qu'au super-administrateur", () => {
-    const { rerender } = render(<BandeauAnnonce superAdmin={false} />);
+    const { rerender } = render(<BandeauAnnonce gerable={false} />);
     expect(screen.getByRole("status")).toHaveTextContent("L'annonce du site officiel est active");
     expect(screen.queryByRole("link")).toBeNull();
-    rerender(<BandeauAnnonce superAdmin />);
+    rerender(<BandeauAnnonce gerable />);
     expect(screen.getByRole("link")).toHaveAttribute("href", "/admin/maintenance");
   });
 });

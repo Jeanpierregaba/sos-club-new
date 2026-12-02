@@ -1,4 +1,4 @@
-"""Suspension et réactivation d'une carte par l'équipe (spec 040) : droit de modifier les inscrits, au national,
+"""Suspension et réactivation d'une carte par l'équipe (spec 040) : droit « Cartes : modifier » (spec 060), au national,
 avec la double authentification du module."""
 
 from collections.abc import Awaitable, Callable
@@ -17,7 +17,8 @@ from app.db import get_session
 router_admin = APIRouter(prefix="/admin/inscrits/{utilisateur_id}/carte", tags=["admin"])
 
 Db = Annotated[AsyncSession, Depends(get_session)]
-Gestionnaire = Annotated[Acces, Depends(exiger_permission("inscrits", Droit.modifier, national=True))]
+# Spec 060 : un droit propre, que la migration a donné à chacun de ceux qui avaient « Inscrits : modifier ».
+Gestionnaire = Annotated[Acces, Depends(exiger_permission("cartes", Droit.modifier, national=True))]
 
 
 Action = Callable[[AsyncSession, Acces, UUID, str, str], Awaitable[CarteAdmin]]
