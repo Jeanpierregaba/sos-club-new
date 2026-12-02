@@ -36,6 +36,7 @@ const moi = (role: Moi["role"]): Moi => ({
   nom: "K",
   role,
   mot_de_passe_provisoire: false,
+  masquer_des_classements: false,
 });
 
 const questions: QuestionQuelAxe[] = [1, 2, 3, 4, 5, 6, 7].map((numero) => ({

@@ -10,6 +10,7 @@ from app.certification.models import Certificat, EtatCertificat
 from app.certification.progression import ALPHABET
 from app.certification.schemas import TitulaireEleve, TitulaireEncadreur, Verification
 from app.clubs.models import Club
+from app.comptes.models import StatutCompte, Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, Fonction
 
@@ -30,10 +31,14 @@ async def verifier(db: AsyncSession, numero: str) -> Verification | None:
     if certificat is None:
         return None
     titulaire: TitulaireEleve | TitulaireEncadreur
+    titulaire_compte = await db.get(Utilisateur, certificat.utilisateur_id)
+    # Spec 063 : pendant le délai de suppression, le titulaire n'apparaît plus ; effacé, son nom est déjà réécrit.
+    en_suppression = titulaire_compte is not None and titulaire_compte.statut is StatutCompte.effacement
     if certificat.role == "eleve":
-        eleve = await db.get(Eleve, certificat.utilisateur_id)
+        eleve = None if en_suppression else await db.get(Eleve, certificat.utilisateur_id)
         # Le club seulement si l'élève a choisi de le montrer (RULES).
-        club = await db.get(Club, certificat.club_id) if certificat.club_id and certificat.afficher_club else None
+        montrer = certificat.club_id and certificat.afficher_club and not en_suppression
+        club = await db.get(Club, certificat.club_id) if montrer else None
         titulaire = TitulaireEleve(pseudonyme=eleve.pseudonyme if eleve else "Élève", club=club.nom if club else None)
     else:
         encadreur = await db.get(Encadreur, certificat.utilisateur_id)

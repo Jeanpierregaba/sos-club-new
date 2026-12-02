@@ -124,7 +124,10 @@ async def _a_decider(db: AsyncSession, acces: Acces, utilisateur_id: UUID, versi
     ).one_or_none()
     if ligne is None:
         raise Introuvable
-    encadreur = ligne[0]
+    encadreur, utilisateur = ligne[0], ligne[1]
+    # Spec 063 : une demande dont l'auteur supprime son compte ne se décide plus.
+    if utilisateur.statut in {StatutCompte.effacement, StatutCompte.efface}:
+        raise Refus("Ce compte est en cours de suppression ou effacé : la demande ne se décide plus.", 409)
     if encadreur.etat is not EtatVerification.en_attente:
         raise Refus(f"Cette demande a déjà été traitée : elle est {LIBELLES_ETATS[encadreur.etat]}.", 409)
     if version is not None and version != encadreur.version:

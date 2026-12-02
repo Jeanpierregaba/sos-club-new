@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
@@ -54,6 +55,10 @@ class Moi(BaseModel):
     role: Role
     # Spec 039 : après une réinitialisation, le site conseille de choisir son propre mot de passe.
     mot_de_passe_provisoire: bool = False
+    # Spec 063 : l'échéance d'un effacement demandé ; le site propose alors de garder le compte.
+    effacement_prevu_le: datetime | None = None
+    # Spec 063 : absent des classements publics (opposition).
+    masquer_des_classements: bool = False
 
 
 class MotDePasseEntree(BaseModel):
@@ -86,3 +91,15 @@ class JetonLien(BaseModel):
 
 class NouveauMotDePasse(JetonLien):
     nouveau: str = Field(max_length=LONGUEUR_MAX_MOT_DE_PASSE)
+
+
+class EffacementEntree(BaseModel):
+    mot_de_passe: str = Field(min_length=1, max_length=LONGUEUR_MAX_MOT_DE_PASSE)
+
+
+class EffacementPrevu(BaseModel):
+    effacement_prevu_le: datetime
+
+
+class OppositionClassements(BaseModel):
+    masquer: bool

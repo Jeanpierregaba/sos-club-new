@@ -11,12 +11,12 @@ import { listerInscrits } from "@/lib/api/client";
 type Recherche = {
   recherche?: string | undefined;
   profil?: "eleve" | "encadreur" | "admin" | "visiteur" | undefined;
-  statut?: "actif" | "suspendu" | "revoque" | undefined;
+  statut?: "actif" | "suspendu" | "revoque" | "effacement" | "efface" | undefined;
   page?: number | undefined;
 };
 
 const PROFILS_VALIDES = ["eleve", "encadreur", "visiteur", "admin"] as const;
-const STATUTS_VALIDES = ["actif", "suspendu", "revoque"] as const;
+const STATUTS_VALIDES = ["actif", "suspendu", "revoque", "effacement", "efface"] as const;
 
 export const Route = createFileRoute("/_connecte/admin/inscrits/")({
   validateSearch: (s: Record<string, unknown>): Recherche => ({
@@ -135,6 +135,8 @@ function Inscrits() {
           <option value="actif">Actif</option>
           <option value="suspendu">Suspendu</option>
           <option value="revoque">Révoqué</option>
+          <option value="effacement">Suppression demandée</option>
+          <option value="efface">Effacé</option>
         </select>
       </div>
 

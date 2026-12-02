@@ -26,6 +26,7 @@ const moi: Moi = {
   nom: "K",
   role: "eleve",
   mot_de_passe_provisoire: false,
+  masquer_des_classements: false,
 };
 
 function repondre(statut: number, corps?: string) {

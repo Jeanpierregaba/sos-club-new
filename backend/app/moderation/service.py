@@ -220,7 +220,9 @@ async def retirer(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, adres
     )  # fmt: skip
 
 
-async def retirer_definitivement(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, adresse_ip: str) -> None:
+async def retirer_definitivement(
+    db: AsyncSession, contenu: Contenu, auteur: Utilisateur | None, adresse_ip: str | None
+) -> None:
     """L'auteur retire son contenu (un commentaire, spec 025), en attente ou publié : il quitte la file et le site,
     sans décision de modérateur ; ses versions et les points acquis restent. À appeler sur un contenu verrouillé."""
     if contenu.etat not in {EtatContenu.en_attente, EtatContenu.publie}:

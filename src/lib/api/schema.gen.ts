@@ -164,6 +164,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comptes/effacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demander Effacement
+         * @description Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils.
+         */
+        post: operations["demander_effacement_api_comptes_effacement_post"];
+        /** Garder Mon Compte */
+        delete: operations["garder_mon_compte_api_comptes_effacement_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/comptes/classements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Opposition Classements */
+        patch: operations["opposition_classements_api_comptes_classements_patch"];
+        trace?: never;
+    };
     "/api/comptes/mot-de-passe-oublie": {
         parameters: {
             query?: never;
@@ -730,6 +768,27 @@ export interface paths {
         put?: never;
         /** Reactiver Inscrit */
         post: operations["reactiver_inscrit_api_admin_inscrits__utilisateur_id__reactiver_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/inscrits/{utilisateur_id}/effacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Effacer Inscrit
+         * @description Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées
+         *     « Ancien membre ».
+         */
+        post: operations["effacer_inscrit_api_admin_inscrits__utilisateur_id__effacer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8172,6 +8231,19 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** EffacementEntree */
+        EffacementEntree: {
+            /** Mot De Passe */
+            mot_de_passe: string;
+        };
+        /** EffacementPrevu */
+        EffacementPrevu: {
+            /**
+             * Effacement Prevu Le
+             * Format: date-time
+             */
+            effacement_prevu_le: string;
+        };
         /** ElementFile */
         ElementFile: {
             /**
@@ -10566,6 +10638,13 @@ export interface components {
              * @default false
              */
             mot_de_passe_provisoire: boolean;
+            /** Effacement Prevu Le */
+            effacement_prevu_le?: string | null;
+            /**
+             * Masquer Des Classements
+             * @default false
+             */
+            masquer_des_classements: boolean;
         };
         /** MonClub */
         MonClub: {
@@ -10643,6 +10722,14 @@ export interface components {
             /** Motif */
             motif: string;
         };
+        /**
+         * MotifEffacement
+         * @description Spec 063 : la demande écrite reçue (qui, quand) ; 10 caractères au moins.
+         */
+        MotifEffacement: {
+            /** Motif */
+            motif: string;
+        };
         /** MotifReinitialisation */
         MotifReinitialisation: {
             /** Motif */
@@ -10711,6 +10798,11 @@ export interface components {
             jeton: string;
             /** Nouveau */
             nouveau: string;
+        };
+        /** OppositionClassements */
+        OppositionClassements: {
+            /** Masquer */
+            masquer: boolean;
         };
         /**
          * OrdreEnseignement
@@ -12722,7 +12814,7 @@ export interface components {
          * StatutCompte
          * @enum {string}
          */
-        StatutCompte: "actif" | "suspendu" | "revoque";
+        StatutCompte: "actif" | "suspendu" | "revoque" | "effacement" | "efface";
         /**
          * StatutEtablissement
          * @enum {string}
@@ -13362,6 +13454,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demander_effacement_api_comptes_effacement_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EffacementEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffacementPrevu"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    garder_mon_compte_api_comptes_effacement_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    opposition_classements_api_comptes_classements_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OppositionClassements"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OppositionClassements"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -14469,6 +14645,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InscritDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    effacer_inscrit_api_admin_inscrits__utilisateur_id__effacer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utilisateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MotifEffacement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

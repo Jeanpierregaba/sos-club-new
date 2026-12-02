@@ -389,6 +389,101 @@
         }
       }
     },
+    "/api/comptes/effacement": {
+      "post": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Demander Effacement",
+        "description": "Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils.",
+        "operationId": "demander_effacement_api_comptes_effacement_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffacementEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffacementPrevu"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Garder Mon Compte",
+        "operationId": "garder_mon_compte_api_comptes_effacement_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/comptes/classements": {
+      "patch": {
+        "tags": [
+          "comptes"
+        ],
+        "summary": "Opposition Classements",
+        "operationId": "opposition_classements_api_comptes_classements_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OppositionClassements"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OppositionClassements"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/comptes/mot-de-passe-oublie": {
       "post": {
         "tags": [
@@ -2132,6 +2227,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inscrits/{utilisateur_id}/effacer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Effacer Inscrit",
+        "description": "Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées\n« Ancien membre ».",
+        "operationId": "effacer_inscrit_api_admin_inscrits__utilisateur_id__effacer_post",
+        "parameters": [
+          {
+            "name": "utilisateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Utilisateur Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MotifEffacement"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -24617,6 +24759,35 @@
         ],
         "title": "EchecLot"
       },
+      "EffacementEntree": {
+        "properties": {
+          "mot_de_passe": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Mot De Passe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mot_de_passe"
+        ],
+        "title": "EffacementEntree"
+      },
+      "EffacementPrevu": {
+        "properties": {
+          "effacement_prevu_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Effacement Prevu Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "effacement_prevu_le"
+        ],
+        "title": "EffacementPrevu"
+      },
       "ElementFile": {
         "properties": {
           "id": {
@@ -31894,6 +32065,23 @@
             "type": "boolean",
             "title": "Mot De Passe Provisoire",
             "default": false
+          },
+          "effacement_prevu_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effacement Prevu Le"
+          },
+          "masquer_des_classements": {
+            "type": "boolean",
+            "title": "Masquer Des Classements",
+            "default": false
           }
         },
         "type": "object",
@@ -32150,6 +32338,22 @@
         ],
         "title": "MotifCloture"
       },
+      "MotifEffacement": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 10,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motif"
+        ],
+        "title": "MotifEffacement",
+        "description": "Spec 063 : la demande écrite reçue (qui, quand) ; 10 caractères au moins."
+      },
       "MotifReinitialisation": {
         "properties": {
           "motif": {
@@ -32322,6 +32526,19 @@
           "nouveau"
         ],
         "title": "NouveauMotDePasse"
+      },
+      "OppositionClassements": {
+        "properties": {
+          "masquer": {
+            "type": "boolean",
+            "title": "Masquer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "masquer"
+        ],
+        "title": "OppositionClassements"
       },
       "OrdreEnseignement": {
         "type": "string",
@@ -38238,7 +38455,9 @@
         "enum": [
           "actif",
           "suspendu",
-          "revoque"
+          "revoque",
+          "effacement",
+          "efface"
         ],
         "title": "StatutCompte"
       },

@@ -37,6 +37,7 @@ const eleve: Moi = {
   nom: "K",
   role: "eleve",
   mot_de_passe_provisoire: false,
+  masquer_des_classements: false,
 };
 const aucun: CommentairesPublics = { commentaires: [], page: 1, pages: 1, total: 0 };
 const piege = '<img src=x onerror="alert(1)"> **gras**';

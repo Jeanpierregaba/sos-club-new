@@ -67,6 +67,9 @@ export const STATUTS_COMPTE = {
   actif: STATUTS_COLLABORATEUR.actif,
   suspendu: STATUTS_COLLABORATEUR.suspendu,
   revoque: STATUTS_COLLABORATEUR.revoque,
+  // Spec 063 : suppression demandée (30 jours pour changer d'avis), puis données effacées.
+  effacement: { libelle: "Suppression demandée", classe: "bg-tangerine/15 text-tangerine" },
+  efface: { libelle: "Effacé", classe: "bg-muted text-muted-foreground" },
 } as const;
 
 export const PROFILS = {
@@ -154,6 +157,11 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   codes_secours_regeneres: "Codes de secours régénérés",
   inscrit_suspendu: "Inscrit suspendu",
   inscrit_reactive: "Inscrit réactivé",
+  effacement_demande: "Suppression du compte demandée",
+  effacement_annule: "Suppression du compte annulée",
+  compte_efface: "Compte effacé",
+  classements_masques: "Sorti des classements publics",
+  classements_montres: "Revenu dans les classements publics",
   inscription_eleve: "Inscription d'un élève",
   inscription_visiteur: "Inscription d'un visiteur",
   email_confirme: "Adresse e-mail confirmée",

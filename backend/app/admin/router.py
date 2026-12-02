@@ -55,6 +55,7 @@ from app.admin.schemas import (
     ModificationInscrit,
     ModuleCatalogue,
     MotDePasseProvisoire,
+    MotifEffacement,
     MotifEntree,
     PageContenusInscrit,
     PageInscrits,
@@ -67,6 +68,8 @@ from app.admin.schemas import (
     TableauDeBord,
 )
 from app.clubs.verification import compter_en_attente as compter_clubs_en_attente
+from app.comptes import effacement
+from app.comptes.inscription import Refus as RefusCompte
 from app.comptes.inscription import Refus as RefusEleve
 from app.comptes.models import Role, StatutCompte
 from app.comptes.router import _poser_cookie
@@ -591,6 +594,18 @@ async def reactiver_inscrit(
     return await _statut_inscrit(utilisateur_id, StatutCompte.actif, entree, acces, db, request)
 
 
+@router.post("/inscrits/{utilisateur_id}/effacer", status_code=status.HTTP_204_NO_CONTENT)
+async def effacer_inscrit(
+    utilisateur_id: UUID, entree: MotifEffacement, acces: GestionnaireInscrits, db: Base, request: Request
+) -> None:
+    """Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées
+    « Ancien membre »."""
+    try:
+        await effacement.effacer_par_lequipe(db, acces.utilisateur, utilisateur_id, entree.motif, adresse_ip(request))
+    except RefusCompte as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+
+
 @router.post("/inscrits/{utilisateur_id}/pseudonyme")
 async def imposer_pseudonyme(
     utilisateur_id: UUID, entree: PseudonymeEntree, acces: GestionnaireInscrits, db: Base, request: Request
@@ -616,6 +631,8 @@ async def reinitialiser_mot_de_passe(
         )
     except administration_eleves.Introuvable:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Élève introuvable.") from None
+    except RefusEleve as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
     return MotDePasseProvisoire(mot_de_passe=provisoire)
 
 

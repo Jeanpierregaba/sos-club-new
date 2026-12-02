@@ -168,6 +168,16 @@ rien de plus.
 5 7 * * * cd /opt/sosclub/preprod && docker compose exec -T api python -m app.agenda.rappels >> /opt/sosclub/preprod/rappels.log 2>&1
 ```
 
+**8 quater. Programmer l'effacement des comptes** (spec 063), dans le même `crontab -e`, chaque nuit à 4 h : les
+comptes dont la suppression a été demandée il y a 30 jours sont effacés. Sans cette ligne, ils restent masqués mais
+ne sont jamais effacés ; l'équipe peut toujours effacer un compte depuis sa fiche. Relancer la commande n'efface
+rien de plus.
+
+```cron
+0 4 * * * cd /opt/sosclub/prod && docker compose exec -T api python -m app.comptes.effacement >> /opt/sosclub/prod/effacement.log 2>&1
+5 4 * * * cd /opt/sosclub/preprod && docker compose exec -T api python -m app.comptes.effacement >> /opt/sosclub/preprod/effacement.log 2>&1
+```
+
 **9. Brancher l'envoi des e-mails** (spec 030). Sans SMTP, la production refuse l'inscription des visiteurs (leur
 code de confirmation ne pourrait pas partir) et n'envoie ni invitation ni avis aux encadreurs. Fournisseur proposé :
 [Brevo](https://www.brevo.com/), offre gratuite (environ 300 e-mails par jour : vérifie sur sa page tarifs).

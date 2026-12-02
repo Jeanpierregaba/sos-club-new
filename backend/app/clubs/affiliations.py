@@ -193,7 +193,7 @@ async def changer_etablissement_eleve(
         await activation.recalculer(db, ancien_club, "changement_etablissement", utilisateur.id)
 
 
-async def _clore_rattachements(
+async def clore_rattachements(
     db: AsyncSession, encadreur_id: UUID, motif: str, par: UUID | None, adresse_ip: str | None, sauf: UUID | None = None
 ) -> list[UUID]:
     """Termine les rattachements en cours de l'encadreur (sauf au club `sauf`) et renvoie leurs clubs."""
@@ -226,7 +226,7 @@ async def rattacher_encadreur(
 ) -> None:
     """Le rattachement actif de l'encadreur vérifié au club de son établissement, et à lui seul (amende Q16)."""
     club = await activation.club_de(db, etablissement_id)
-    anciens = await _clore_rattachements(db, encadreur_id, CHANGEMENT, par, None, sauf=club.id)
+    anciens = await clore_rattachements(db, encadreur_id, CHANGEMENT, par, None, sauf=club.id)
     deja = await db.scalar(
         select(Rattachement.id).where(
             Rattachement.encadreur_id == encadreur_id,
@@ -260,7 +260,7 @@ async def changer_etablissement_encadreur(
             db, utilisateur.id, nouvel_etablissement_id, "changement_etablissement", utilisateur.id
         )
         return
-    for club_id in await _clore_rattachements(db, utilisateur.id, CHANGEMENT, utilisateur.id, adresse_ip):
+    for club_id in await clore_rattachements(db, utilisateur.id, CHANGEMENT, utilisateur.id, adresse_ip):
         await activation.recalculer(db, club_id, "changement_etablissement", utilisateur.id)
 
 

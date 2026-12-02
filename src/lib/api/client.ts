@@ -449,6 +449,8 @@ export const listerInscrits = (filtres: Record<string, string | number | undefin
   requeteApi<PageInscrits>(avecParametres("/api/admin/inscrits", filtres));
 export const chargerInscrit = (id: string) =>
   requeteApi<InscritDetail>(`/api/admin/inscrits/${id}`);
+export const effacerInscrit = (id: string, motif: string) =>
+  envoyerJson<void>(`/api/admin/inscrits/${id}/effacer`, { motif });
 export const changerStatutInscrit = (
   id: string,
   action: "suspendre" | "reactiver",
@@ -554,6 +556,16 @@ export const enregistrerMaFiche = (entree: FicheModification) =>
   envoyerJson<FicheSortie>("/api/eleves/moi/fiche", entree, "PUT");
 export const changerMotDePasse = (actuel: string, nouveau: string) =>
   envoyerJson<void>("/api/comptes/mot-de-passe", { actuel, nouveau });
+
+// Spec 063 : effacement du compte (30 jours pour changer d'avis) et opposition aux classements publics.
+export const demanderEffacement = (motDePasse: string) =>
+  envoyerJson<{ effacement_prevu_le: string }>("/api/comptes/effacement", {
+    mot_de_passe: motDePasse,
+  });
+export const garderMonCompte = () =>
+  envoyerJson<void>("/api/comptes/effacement", undefined, "DELETE");
+export const masquerDesClassements = (masquer: boolean) =>
+  envoyerJson<{ masquer: boolean }>("/api/comptes/classements", { masquer }, "PATCH");
 
 const POINTS = "/api/admin/points";
 export const adminListerSemestres = () => requeteApi<SemestreAdmin[]>(`${POINTS}/semestres`);

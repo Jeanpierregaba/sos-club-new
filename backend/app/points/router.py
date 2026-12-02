@@ -500,6 +500,7 @@ async def classements_admin(
             periode=periode,
             page=page,
             par_page=par_page,
+            avec_opposants=True,
         )
     except classements.DreRequise:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis une DRE pour ce classement.") from None

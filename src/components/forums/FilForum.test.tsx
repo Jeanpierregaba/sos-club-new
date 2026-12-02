@@ -30,6 +30,7 @@ const eleve: Moi = {
   nom: "K",
   role: "eleve",
   mot_de_passe_provisoire: false,
+  masquer_des_classements: false,
 };
 const forum: ForumDetail = {
   id: "f-1",

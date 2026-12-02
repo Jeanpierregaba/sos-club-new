@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.dependances import Acces
 from app.admin.journal import journaliser
 from app.comptes.inscription import Refus, flush
-from app.comptes.models import Role, Utilisateur
+from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.reinitialisation import EQUIPE, reinitialiser
 from app.eleves import pseudonyme
 from app.eleves.models import Eleve
@@ -27,6 +27,8 @@ async def _eleve(db: AsyncSession, utilisateur_id: UUID) -> tuple[Utilisateur, E
     eleve = await db.get(Eleve, utilisateur_id, with_for_update=True) if utilisateur else None
     if utilisateur is None or utilisateur.role is not Role.eleve or eleve is None:
         raise Introuvable
+    if utilisateur.statut is StatutCompte.efface:
+        raise Refus("Ce compte a été effacé : il ne peut plus être modifié.", 409)
     return utilisateur, eleve
 
 

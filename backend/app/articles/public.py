@@ -15,7 +15,7 @@ from app.articles.service import TYPE
 from app.articles.une import TYPES_ARTICLES, contenu_choisi
 from app.clubs.activation import en_service
 from app.clubs.models import Adhesion, Club, EtatAdhesion
-from app.comptes.models import Role, Utilisateur
+from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, Fonction
 from app.moderation import photos
@@ -53,6 +53,9 @@ def _publics() -> Select[tuple[Contenu, VersionContenu, Axe]]:
     )
 
 
+ANCIEN_MEMBRE = Signature(profil="ancien_membre", nom="Ancien membre")
+
+
 async def signature(db: AsyncSession, contenu: Contenu) -> Signature:
     if contenu.club_id is not None:
         # Une actualité parle au nom du club : jamais le nom ni le pseudonyme du président.
@@ -63,6 +66,10 @@ async def signature(db: AsyncSession, contenu: Contenu) -> Signature:
         return Signature(profil="equipe", nom=SIGNATURE_EQUIPE)
     auteur = await db.get(Utilisateur, contenu.auteur_id)
     assert auteur is not None
+    # Spec 063 : la contribution d'un compte effacé reste en ligne, sans nom ni club ; pendant le délai de
+    # suppression, le profil n'apparaît déjà plus.
+    if auteur.statut in {StatutCompte.efface, StatutCompte.effacement}:
+        return ANCIEN_MEMBRE
     if auteur.role is Role.eleve:
         eleve = await db.get(Eleve, auteur.id)
         club = None

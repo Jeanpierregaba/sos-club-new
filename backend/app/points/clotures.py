@@ -403,6 +403,9 @@ async def publier(db: AsyncSession, acces: Acces, semestre_id: UUID, ip: str) ->
     return await detail(db, semestre_id)
 
 
+LAUREAT_ANONYME = "Lauréat anonyme"
+
+
 def _ordinal(place: int) -> str:
     return "1re" if place == 1 else f"{place}e"
 
@@ -411,16 +414,19 @@ def _ordinal(place: int) -> str:
 
 
 async def palmares_public(db: AsyncSession) -> PalmaresPublic:
+    # Spec 063 : un lauréat qui a fait opposition, ou qui supprime son compte, reste à sa place, sans nom ni club.
+    anonyme = (Utilisateur.masquer_des_classements.is_(True)) | (Utilisateur.statut == StatutCompte.effacement)
     lignes = (
         await db.execute(
-            select(ClotureSemestre, CandidatCloture)
+            select(ClotureSemestre, CandidatCloture, anonyme)
             .join(CandidatCloture, CandidatCloture.semestre_id == ClotureSemestre.semestre_id)
+            .join(Utilisateur, Utilisateur.id == CandidatCloture.utilisateur_id)
             .where(ClotureSemestre.etat == EtatCloture.publie, CandidatCloture.place.is_not(None))
             .order_by(ClotureSemestre.debut.desc(), CandidatCloture.place)
         )
     ).all()
     semestres: dict[UUID, SemestrePalmares] = {}
-    for cloture, candidat in lignes:
+    for cloture, candidat, masque in lignes:
         semestre = semestres.setdefault(
             cloture.semestre_id,
             SemestrePalmares(libelle=cloture.libelle, debut=cloture.debut, fin=cloture.fin, laureats=[]),
@@ -429,8 +435,8 @@ async def palmares_public(db: AsyncSession) -> PalmaresPublic:
             LaureatPublic(
                 place=candidat.place or 0,
                 distinction=DISTINCTIONS[candidat.place or 0],
-                pseudonyme=candidat.pseudonyme,
-                club=candidat.club,
+                pseudonyme=LAUREAT_ANONYME if masque else candidat.pseudonyme,
+                club=None if masque else candidat.club,
                 dre=candidat.dre,
                 points=candidat.points,
             )

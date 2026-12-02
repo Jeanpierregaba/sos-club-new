@@ -138,6 +138,12 @@ class MotifEntree(BaseModel):
     motif: MotifNet
 
 
+class MotifEffacement(BaseModel):
+    """Spec 063 : la demande écrite reçue (qui, quand) ; 10 caractères au moins."""
+
+    motif: Annotated[str, Field(min_length=10, max_length=500), AfterValidator(_sans_nul)]
+
+
 class CollaborateurResume(BaseModel):
     id: UUID
     email: str

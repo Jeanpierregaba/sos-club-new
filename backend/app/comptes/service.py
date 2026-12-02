@@ -190,7 +190,8 @@ async def connecter(
             )
         await db.commit()
         raise IdentifiantsIncorrects
-    if utilisateur.statut is not StatutCompte.actif:
+    # Spec 063 : pendant le délai d'un effacement demandé, la connexion reste ouverte pour garder son compte.
+    if utilisateur.statut not in (StatutCompte.actif, StatutCompte.effacement):
         await _supprimer_essai(db, essai)
         await db.commit()
         raise CompteSuspendu
@@ -364,14 +365,17 @@ async def annuler_liens(db: AsyncSession, utilisateur_id: UUID) -> None:
     )
 
 
-async def utilisateur_de_la_session(db: AsyncSession, jeton: str) -> Utilisateur | None:
+async def utilisateur_de_la_session(db: AsyncSession, jeton: str, *, en_effacement: bool = False) -> Utilisateur | None:
+    """Le compte actif de la session. `en_effacement` accepte aussi un compte dont l'effacement est demandé (spec 063) :
+    seul `utilisateur_courant` s'en sert, pour le laisser garder son compte."""
+    statuts = (StatutCompte.actif, StatutCompte.effacement) if en_effacement else (StatutCompte.actif,)
     return await db.scalar(
         select(Utilisateur)
         .join(Session)
         .where(
             Session.jeton_hash == empreinte(jeton),
             Session.expire_le > datetime.now(UTC),
-            Utilisateur.statut == StatutCompte.actif,
+            Utilisateur.statut.in_(statuts),
         )
     )
 

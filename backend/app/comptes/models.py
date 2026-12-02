@@ -2,7 +2,7 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
-from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -24,6 +24,11 @@ class StatutCompte(StrEnum):
     suspendu = "suspendu"
     # Collaborateur retiré définitivement (spec 015) : ne se réactive pas.
     revoque = "revoque"
+    # Spec 063 : effacement demandé par l'intéressé, 30 jours pour changer d'avis. Il se connecte pour garder son compte,
+    # rien d'autre ; il ne compte plus nulle part (les requêtes publiques ne lisent que les comptes actifs).
+    effacement = "effacement"
+    # Spec 063 : données personnelles effacées ; la ligne reste pour le registre des points, le journal et les contenus.
+    efface = "efface"
 
 
 class Sexe(StrEnum):
@@ -41,7 +46,15 @@ class Utilisateur(Base):
     __table_args__ = (
         CheckConstraint("identifiant ~ '^[a-z0-9._-]{3,30}$'", name="identifiant_format"),
         CheckConstraint("email = lower(email)", name="email_minuscules"),
-        CheckConstraint("email IS NOT NULL OR role IN ('eleve', 'invite')", name="email_obligatoire_sauf_eleve"),
+        CheckConstraint(
+            "email IS NOT NULL OR role IN ('eleve', 'invite') OR statut = 'efface'", name="email_obligatoire_sauf_eleve"
+        ),
+        # La tâche quotidienne de l'effacement (spec 063) ne lit que les demandes en cours.
+        Index(
+            "ix_utilisateur_effacement_prevu_le",
+            "effacement_prevu_le",
+            postgresql_where=text("statut = 'effacement'"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
@@ -61,6 +74,11 @@ class Utilisateur(Base):
     mot_de_passe_provisoire_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Spec 034 : un élève qui a quitté le système scolaire garde ses archives, sans nouvelle récompense d'élève.
     ancien_eleve_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Spec 063 : échéance d'un effacement demandé (statut `effacement`), puis date de l'effacement (statut `efface`).
+    effacement_prevu_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    efface_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Opposition (spec 063) : absent des classements publics ; ses rangs personnels et les points du club restent.
+    masquer_des_classements: Mapped[bool] = mapped_column(server_default=text("false"), default=False)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     @property

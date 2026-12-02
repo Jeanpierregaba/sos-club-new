@@ -372,6 +372,28 @@ def test_publier_rend_le_palmares_public_et_notifie(
     assert len(journal(en_base, "palmares_publie")) == 1
 
 
+def test_un_laureat_qui_fait_opposition_reste_a_sa_place_sans_nom(
+    equipe: Navigateur,
+    podium: dict[str, Utilisateur],
+    en_base: Callable[..., Any],
+    client: TestClient,
+    termine: Semestre,
+) -> None:
+    """Spec 063 : l'opposition (ou une suppression en cours) masque le lauréat au palmarès, sans changer les places."""
+    publier_tout(equipe, termine)
+    en_base(
+        lambda db: db.execute(
+            update(Utilisateur).where(Utilisateur.id == podium["ama"].id).values(masquer_des_classements=True)
+        )
+    )
+
+    (semestre,) = client.get(PALMARES).json()["semestres"]
+
+    assert [(l["place"], l["pseudonyme"], l["club"]) for l in semestre["laureats"]] == [
+        (1, "Lauréat anonyme", None), (2, "Kofi", ANY), (3, "Yao", ANY),
+    ]  # fmt: skip
+
+
 def test_une_cloture_publiee_ne_bouge_plus(
     equipe: Navigateur,
     podium: dict[str, Utilisateur],

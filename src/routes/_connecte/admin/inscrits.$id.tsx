@@ -9,6 +9,7 @@ import {
   Pause,
   Pencil,
   Play,
+  Trash2,
   UserPen,
 } from "lucide-react";
 import { useState } from "react";
@@ -40,6 +41,7 @@ import {
   MESSAGE_INDISPONIBLE,
   type FicheSortie,
   changerStatutInscrit,
+  effacerInscrit,
   imposerPseudonyme,
   modifierInscrit,
   reinitialiserMotDePasse,
@@ -81,8 +83,11 @@ function FicheInscrit() {
   const router = useRouter();
   const [dialogue, setDialogue] = useState(false);
   const [modifier, setModifier] = useState(false);
+  const [effacer, setEffacer] = useState(false);
   const suspendu = inscrit.statut === "suspendu";
-  const gerable = peut(admin, "inscrits", "modifier") && inscrit.role !== "admin";
+  // Spec 063 : un compte effacé ne se gère plus ; en délai de suppression, il ne se suspend pas.
+  const gerable =
+    peut(admin, "inscrits", "modifier") && inscrit.role !== "admin" && inscrit.statut !== "efface";
   const national = admin.perimetre_dre === null;
   // Spec 045 : seuls un élève ou un encadreur ont des onglets et se modifient ici.
   const inscritSuivi = inscrit.role === "eleve" || inscrit.role === "encadreur";
@@ -125,7 +130,7 @@ function FicheInscrit() {
                 <Pencil className="size-4" /> Modifier
               </Button>
             )}
-            {gerable && inscrit.statut !== "revoque" && (
+            {gerable && inscrit.statut !== "revoque" && inscrit.statut !== "effacement" && (
               <Button
                 variant="outline"
                 onClick={() => setDialogue(true)}
@@ -133,6 +138,16 @@ function FicheInscrit() {
               >
                 {suspendu ? <Play className="size-4" /> : <Pause className="size-4" />}
                 {suspendu ? "Réactiver" : "Suspendre"}
+              </Button>
+            )}
+            {/* Spec 063 : sur demande écrite, l'effacement est immédiat ; réservé au niveau national. */}
+            {gerable && national && inscrit.role !== "invite" && (
+              <Button
+                variant="outline"
+                onClick={() => setEffacer(true)}
+                className="rounded-full font-bold text-destructive"
+              >
+                <Trash2 className="size-4" /> Effacer le compte
               </Button>
             )}
           </div>
@@ -230,6 +245,26 @@ function FicheInscrit() {
         danger={!suspendu}
         onConfirme={async (motif) => {
           await changerStatutInscrit(inscrit.id, suspendu ? "reactiver" : "suspendre", motif);
+          await router.invalidate();
+        }}
+      />
+      <DialogueMotif
+        ouvert={effacer}
+        onOuvert={setEffacer}
+        titre="Effacer ce compte"
+        description={
+          <>
+            Sur demande écrite seulement (la personne, ou le parent d'un élève mineur). Nom, e-mail,
+            téléphone et fiche d'adhésion sont effacés tout de suite, sans retour possible ; les
+            contributions restent, signées « Ancien membre ». Indique dans le motif qui a demandé et
+            quand.
+          </>
+        }
+        bouton="Effacer définitivement"
+        danger
+        longueurMin={10}
+        onConfirme={async (motif) => {
+          await effacerInscrit(inscrit.id, motif);
           await router.invalidate();
         }}
       />

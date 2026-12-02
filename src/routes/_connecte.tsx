@@ -8,6 +8,9 @@ export const Route = createFileRoute("/_connecte")({
   beforeLoad: async ({ location }) => {
     const moi = await chargerMoi();
     if (!moi) throw redirect({ to: "/connexion", search: { redirection: location.href } });
+    // Spec 063 : pendant le délai d'un effacement demandé, le compte ne peut que se garder.
+    if (moi.effacement_prevu_le && location.pathname !== "/compte-en-effacement")
+      throw redirect({ to: "/compte-en-effacement" });
     return { moi };
   },
   gcTime: 0,

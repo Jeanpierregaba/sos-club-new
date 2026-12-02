@@ -1,4 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
+import { MesDonnees } from "@/components/espace/MesDonnees";
 import { CircleAlert, Hourglass, KeyRound, Loader2, Pencil, Send } from "lucide-react";
 import { useState } from "react";
 
@@ -154,6 +155,7 @@ export function EspaceEncadreur({
             </p>
           </section>
         </div>
+        <MesDonnees />
       </div>
 
       <DialogueProfil espace={espace} ouvert={profil} onOuvert={setProfil} />

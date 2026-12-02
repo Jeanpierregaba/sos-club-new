@@ -7,7 +7,7 @@ from uuid import UUID
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.articles.public import FONCTIONS
+from app.articles.public import ANCIEN_MEMBRE, FONCTIONS
 from app.articles.schemas import Signature
 from app.clubs.activation import en_service
 from app.clubs.models import Adhesion, Club, EtatAdhesion
@@ -34,7 +34,11 @@ async def signatures(db: AsyncSession, ids: set[UUID]) -> dict[UUID, Signature]:
     )
     resultat = {}
     for compte, pseudonyme, fonction in lignes.all():
-        # Suspendu ou fermé : plus de pseudonyme ni de fonction.
+        # Spec 063 : effacé, le message reste, signé « Ancien membre ».
+        if compte.statut is StatutCompte.efface:
+            resultat[compte.id] = ANCIEN_MEMBRE
+            continue
+        # Suspendu, fermé ou en délai d'effacement : plus de pseudonyme ni de fonction.
         if compte.statut is not StatutCompte.actif:
             continue
         if compte.role is Role.eleve:

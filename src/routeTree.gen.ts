@@ -30,6 +30,7 @@ import { Route as MotDePasseOublieRouteImport } from './routes/mot-de-passe-oubl
 import { Route as SiteOfficielRouteImport } from './routes/site-officiel'
 import { Route as TemoignagesRouteImport } from './routes/temoignages'
 import { Route as ConnecteAdminRouteImport } from './routes/_connecte/admin'
+import { Route as ConnecteCompteEnEffacementRouteImport } from './routes/_connecte/compte-en-effacement'
 import { Route as ConnecteMaCarteRouteImport } from './routes/_connecte/ma-carte'
 import { Route as ConnecteMaFicheRouteImport } from './routes/_connecte/ma-fiche'
 import { Route as ConnecteMesCommentairesRouteImport } from './routes/_connecte/mes-commentaires'
@@ -229,6 +230,12 @@ const ConnecteAdminRoute = ConnecteAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => ConnecteRoute,
 } as any)
+const ConnecteCompteEnEffacementRoute =
+  ConnecteCompteEnEffacementRouteImport.update({
+    id: '/compte-en-effacement',
+    path: '/compte-en-effacement',
+    getParentRoute: () => ConnecteRoute,
+  } as any)
 const ConnecteMaCarteRoute = ConnecteMaCarteRouteImport.update({
   id: '/ma-carte',
   path: '/ma-carte',
@@ -767,6 +774,7 @@ export interface FileRoutesByFullPath {
   '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
   '/admin': typeof ConnecteAdminRouteWithChildren
+  '/compte-en-effacement': typeof ConnecteCompteEnEffacementRoute
   '/ma-carte': typeof ConnecteMaCarteRoute
   '/ma-fiche': typeof ConnecteMaFicheRoute
   '/mes-commentaires': typeof ConnecteMesCommentairesRoute
@@ -882,6 +890,7 @@ export interface FileRoutesByTo {
   '/mot-de-passe-oublie': typeof MotDePasseOublieRoute
   '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
+  '/compte-en-effacement': typeof ConnecteCompteEnEffacementRoute
   '/ma-carte': typeof ConnecteMaCarteRoute
   '/ma-fiche': typeof ConnecteMaFicheRoute
   '/mes-commentaires': typeof ConnecteMesCommentairesRoute
@@ -994,6 +1003,7 @@ export interface FileRoutesById {
   '/site-officiel': typeof SiteOfficielRoute
   '/temoignages': typeof TemoignagesRoute
   '/_connecte/admin': typeof ConnecteAdminRouteWithChildren
+  '/_connecte/compte-en-effacement': typeof ConnecteCompteEnEffacementRoute
   '/_connecte/ma-carte': typeof ConnecteMaCarteRoute
   '/_connecte/ma-fiche': typeof ConnecteMaFicheRoute
   '/_connecte/mes-commentaires': typeof ConnecteMesCommentairesRoute
@@ -1112,6 +1122,7 @@ export interface FileRouteTypes {
     | '/site-officiel'
     | '/temoignages'
     | '/admin'
+    | '/compte-en-effacement'
     | '/ma-carte'
     | '/ma-fiche'
     | '/mes-commentaires'
@@ -1227,6 +1238,7 @@ export interface FileRouteTypes {
     | '/mot-de-passe-oublie'
     | '/site-officiel'
     | '/temoignages'
+    | '/compte-en-effacement'
     | '/ma-carte'
     | '/ma-fiche'
     | '/mes-commentaires'
@@ -1338,6 +1350,7 @@ export interface FileRouteTypes {
     | '/site-officiel'
     | '/temoignages'
     | '/_connecte/admin'
+    | '/_connecte/compte-en-effacement'
     | '/_connecte/ma-carte'
     | '/_connecte/ma-fiche'
     | '/_connecte/mes-commentaires'
@@ -1620,6 +1633,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof ConnecteAdminRouteImport
+      parentRoute: typeof ConnecteRoute
+    }
+    '/_connecte/compte-en-effacement': {
+      id: '/_connecte/compte-en-effacement'
+      path: '/compte-en-effacement'
+      fullPath: '/compte-en-effacement'
+      preLoaderRoute: typeof ConnecteCompteEnEffacementRouteImport
       parentRoute: typeof ConnecteRoute
     }
     '/_connecte/ma-carte': {
@@ -2469,6 +2489,7 @@ const ConnecteAdminRouteWithChildren = ConnecteAdminRoute._addFileChildren(
 
 interface ConnecteRouteChildren {
   ConnecteAdminRoute: typeof ConnecteAdminRouteWithChildren
+  ConnecteCompteEnEffacementRoute: typeof ConnecteCompteEnEffacementRoute
   ConnecteMaCarteRoute: typeof ConnecteMaCarteRoute
   ConnecteMaFicheRoute: typeof ConnecteMaFicheRoute
   ConnecteMesCommentairesRoute: typeof ConnecteMesCommentairesRoute
@@ -2501,6 +2522,7 @@ interface ConnecteRouteChildren {
 
 const ConnecteRouteChildren: ConnecteRouteChildren = {
   ConnecteAdminRoute: ConnecteAdminRouteWithChildren,
+  ConnecteCompteEnEffacementRoute: ConnecteCompteEnEffacementRoute,
   ConnecteMaCarteRoute: ConnecteMaCarteRoute,
   ConnecteMaFicheRoute: ConnecteMaFicheRoute,
   ConnecteMesCommentairesRoute: ConnecteMesCommentairesRoute,

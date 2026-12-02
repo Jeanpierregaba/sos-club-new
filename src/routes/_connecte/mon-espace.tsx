@@ -21,6 +21,7 @@ import { ClassementDuClub, RangsPersonnels } from "@/components/espace/MesClasse
 import { MesPartages } from "@/components/partages/MesPartages";
 import { PointsClub, TableauAnnuel } from "@/components/espace/TableauAnnuel";
 import { EspaceEncadreur } from "@/components/espace/EspaceEncadreur";
+import { MesDonnees } from "@/components/espace/MesDonnees";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MonAxe } from "@/components/MonAxe";
@@ -223,6 +224,7 @@ function EspaceDuVisiteur({ espace }: { espace: EspaceVisiteur }) {
             {espace.statut && <Info terme="Statut" valeur={espace.statut} />}
           </dl>
         </section>
+        <MesDonnees />
       </div>
     </main>
   );
@@ -405,6 +407,7 @@ function EspaceDeLEleve({
             </p>
           </section>
         </div>
+        <MesDonnees />
       </div>
 
       <DialogueProfil espace={espace} ouvert={profil} onOuvert={setProfil} />

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.dependances import Acces
 from app.admin.journal import journaliser
 from app.admin.schemas import ModificationInscrit
-from app.comptes.models import Role, Utilisateur
+from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.service import CompteInvalide, _valider_email, empreinte
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, Fonction
@@ -49,6 +49,8 @@ async def modifier(db: AsyncSession, acces: Acces, utilisateur_id: UUID, entree:
         raise Introuvable
     if utilisateur.role is Role.admin:
         raise Refus("Un collaborateur se gère depuis l'écran des collaborateurs.", 409)
+    if utilisateur.statut is StatutCompte.efface:
+        raise Refus("Ce compte a été effacé : il ne peut plus être modifié.", 409)
     if utilisateur.role not in ROLES_MODIFIABLES:
         raise Refus("Seuls un élève ou un encadreur se modifient ici.", 409)
     envoyes = entree.model_fields_set - {"motif", "version"}

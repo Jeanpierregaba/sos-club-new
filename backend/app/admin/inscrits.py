@@ -69,6 +69,10 @@ class Introuvable(Exception):
     pass
 
 
+# Spec 063 : un compte effacé ne se modifie plus, il ne désigne plus personne.
+EFFACE = "Ce compte a été effacé : il ne peut plus être modifié."
+
+
 class Refus(Exception):
     pass
 
@@ -235,6 +239,11 @@ async def changer_statut(
         raise Introuvable
     if utilisateur.role is Role.admin:
         raise Refus("Un collaborateur se gère depuis l'écran des collaborateurs.")
+    if utilisateur.statut is StatutCompte.efface:
+        raise Refus(EFFACE)
+    if utilisateur.statut is StatutCompte.effacement:
+        # Spec 063 : le délai de suppression tient lieu de suspension ; l'équipe efface tout de suite au besoin.
+        raise Refus("La suppression de ce compte est en cours : il ne compte déjà plus nulle part.")
     if utilisateur.statut is nouveau:
         raise Refus("Ce compte a déjà ce statut.")
     avant = utilisateur.statut

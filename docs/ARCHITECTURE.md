@@ -70,6 +70,11 @@ Champs structurants :
 - `utilisateur` : `role` (eleve, encadreur, admin, visiteur), `identifiant` unique, `email` unique
   facultatif pour l'élève et obligatoire pour les autres, `telephone`, `prenom`, `nom`,
   `mot_de_passe_hash`, `statut`, `consentement_le`, `email_confirme_le` (visiteur, spec 030).
+  Spec 063 : `statut` vaut aussi `effacement` (suppression demandée, `effacement_prevu_le` à J+30 ; le compte ne
+  peut que se garder) puis `efface` (`efface_le`) ; un compte effacé garde sa ligne, ses données personnelles sont
+  réécrites par `comptes/effacement.py` (nom, contacts, fiches, pseudonyme, cartes, certificats, classements figés).
+  **Toute nouvelle colonne de donnée personnelle doit y être ajoutée, avec son test dans `test_effacement.py`.**
+  `masquer_des_classements` : opposition, absent des classements publics.
 - `dre`, `iesg`, `etablissement` (spec 016) : le découpage scolaire. Une DRE a un `code` stable (clé
   primaire, aussi utilisée par `collaborateur.perimetre_dre`) ; IESG et établissements ont un UUID.
   La DRE d'un établissement se déduit de son IESG. Chaque table a un `nom_normalise` (sans accents ni

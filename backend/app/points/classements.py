@@ -146,7 +146,12 @@ def _points_par_utilisateur(periode: Periode, semestre: Semestre | None) -> Sele
     return requete.subquery()
 
 
-def _base_eleves(points: Select, periode: Periode, dre_code: str | None) -> Select:
+# Opposition (spec 063) : absent des listes publiques ; les rangs personnels, les points du club, la clôture et la vue
+# de l'équipe le comptent toujours.
+SANS_OPPOSITION = Utilisateur.masquer_des_classements.is_(False)
+
+
+def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publics: bool = False) -> Select:
     club = aliased(Club)
     requete = (
         select(
@@ -180,10 +185,12 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None) -> Sele
         requete = requete.where(Utilisateur.ancien_eleve_le.is_(None))
     if dre_code is not None:
         requete = requete.where(Dre.code == dre_code)
+    if publics:
+        requete = requete.where(SANS_OPPOSITION)
     return requete
 
 
-def _base_encadreurs(points: Select, dre_code: str | None) -> Select:
+def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = False) -> Select:
     club = aliased(Club)
     requete = (
         select(
@@ -217,6 +224,8 @@ def _base_encadreurs(points: Select, dre_code: str | None) -> Select:
     )
     if dre_code is not None:
         requete = requete.where(Dre.code == dre_code)
+    if publics:
+        requete = requete.where(SANS_OPPOSITION)
     return requete
 
 
@@ -257,7 +266,10 @@ async def classement_public(
     periode: Periode = Periode.semestre,
     page: int = 1,
     par_page: int = 50,
+    avec_opposants: bool = False,
 ) -> Classement:
+    """`avec_opposants` : la vue de l'équipe, qui voit aussi ceux qui sortent des classements publics (spec 063)."""
+    publics = not avec_opposants
     dre = await _resoudre_dre(db, niveau, dre_code)
     semestre = await semestre_en_cours(db)
     if periode is Periode.semestre and semestre is None:
@@ -295,7 +307,7 @@ async def classement_public(
 
     points = _points_par_utilisateur(periode, semestre)
     if categorie is Categorie.eleves:
-        base = _base_eleves(points, periode, dre.code if dre else None)
+        base = _base_eleves(points, periode, dre.code if dre else None, publics=publics)
         sous = base.subquery()
         requete = select(
             sous.c.utilisateur_id,
@@ -326,7 +338,7 @@ async def classement_public(
         ]
         return Classement(categorie, niveau, dre, periode, semestre, total, lignes)
 
-    base = _base_encadreurs(points, dre.code if dre else None)
+    base = _base_encadreurs(points, dre.code if dre else None, publics=publics)
     sous = base.subquery()
     requete = select(
         sous.c.utilisateur_id,

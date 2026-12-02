@@ -4,13 +4,16 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.double_auth import verifier_code
-from app.comptes import oubli
+from app.comptes import effacement, oubli
 from app.comptes.dependances import utilisateur_courant
+from app.comptes.inscription import Refus
 from app.comptes.models import Utilisateur
 from app.comptes.schemas import (
     CodeEntree,
     ConnexionEntree,
     DemandeLien,
+    EffacementEntree,
+    EffacementPrevu,
     EtapeCode,
     EtapeConfirmation,
     EtatLien,
@@ -18,6 +21,7 @@ from app.comptes.schemas import (
     Moi,
     MotDePasseEntree,
     NouveauMotDePasse,
+    OppositionClassements,
     ReponseDemandeLien,
 )
 from app.comptes.service import (
@@ -143,6 +147,46 @@ async def changer_mon_mot_de_passe(
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ESSAIS) from None
     except CompteInvalide as erreur:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(erreur)) from None
+
+
+# Effacement et opposition (spec 063) ---------------------------------------------------------------------------
+
+Connecte = Annotated[Utilisateur, Depends(utilisateur_courant)]
+
+
+def _ip(request: Request) -> str:
+    return cle_adresse(request.client.host if request.client else None)
+
+
+@router.post("/effacement")
+async def demander_effacement(
+    entree: EffacementEntree, request: Request, utilisateur: Connecte, db: Base
+) -> EffacementPrevu:
+    """Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils."""
+    try:
+        prevu = await effacement.demander(db, utilisateur, entree.mot_de_passe, _ip(request))
+    except Refus as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+    return EffacementPrevu(effacement_prevu_le=prevu)
+
+
+@router.delete("/effacement", status_code=status.HTTP_204_NO_CONTENT)
+async def garder_mon_compte(request: Request, utilisateur: Connecte, db: Base) -> None:
+    try:
+        await effacement.annuler(db, utilisateur, _ip(request))
+    except Refus as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+
+
+@router.patch("/classements")
+async def opposition_classements(
+    entree: OppositionClassements, request: Request, utilisateur: Connecte, db: Base
+) -> OppositionClassements:
+    try:
+        masque = await effacement.masquer(db, utilisateur, entree.masquer, _ip(request))
+    except Refus as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+    return OppositionClassements(masquer=masque)
 
 
 # Mot de passe oublié (spec 039) -------------------------------------------------------------------------------

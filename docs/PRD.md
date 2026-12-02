@@ -270,7 +270,8 @@ Valeurs à confirmer avec AIMES-AFRIQUE, trois mois après l'ouverture :
   qui rend un avis motivé (art. 28 à 30).
 - **Données de santé** : interdites par principe, sauf exceptions (art. 21, 22 et 24). Le MVP n'en
   collecte aucune ; les forums orientent les échanges sensibles vers un professionnel.
-- **Droits des personnes** : accès, opposition, rectification, effacement (art. 39 et suivants).
+- **Droits des personnes** : accès, opposition, rectification, effacement (art. 39 et suivants). Effacement et opposition :
+  spec 063 (suppression du compte avec 30 jours pour changer d'avis, sortie des classements publics).
 - **Appareils** : surtout des téléphones Android modestes, avec une connexion lente ou coûteuse.
 - **Contenus** : les contenus de santé doivent être validés médicalement par l'équipe nationale.
 - **Langue** : français, en tutoyant partout.
