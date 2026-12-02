@@ -39,6 +39,7 @@ from app.certification.router_gestion import router_gestion as router_certificat
 from app.clubs.router import router as router_clubs
 from app.clubs.router import router_actualites
 from app.clubs.router import router_admin as router_clubs_admin
+from app.commentaires.router import router_admin as router_commentaires_admin
 from app.commentaires.router import router_auteur as router_commentaires_auteur
 from app.commentaires.router import router_public as router_commentaires
 from app.comptes.dependances import verifier_origine
@@ -144,6 +145,7 @@ api.include_router(router_articles)
 api.include_router(router_articles_admin)
 api.include_router(router_commentaires)
 api.include_router(router_commentaires_auteur)
+api.include_router(router_commentaires_admin)
 api.include_router(router_partages_article)
 api.include_router(router_partages)
 api.include_router(router_moderation_admin)

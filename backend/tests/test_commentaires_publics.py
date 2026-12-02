@@ -22,6 +22,7 @@ from tests.commentaires import (
     moderateur,
     publics,
     publier_article,
+    sans_publication_d_office,
 )
 
 pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
@@ -37,18 +38,33 @@ def scene(client: TestClient, creer_eleve: Callable[..., Utilisateur], creer_col
 
 
 def publie(scene: Any, texte: str = "Bravo au club !") -> dict[str, Any]:
+    """Publié d'office depuis la spec 062."""
     commentaire = envoyer(scene["navigateur"], scene["adresse"], texte)
-    assert decider(scene["admin"], commentaire["id"], "approuver").status_code == 200
+    assert commentaire["etat"] == "publie"
     return commentaire
 
 
-def test_seuls_les_commentaires_publies_sont_lisibles(client: TestClient, scene: Any) -> None:
+def ancien(scene: Any, monkeypatch: pytest.MonkeyPatch, texte: str) -> dict[str, Any]:
+    """Un commentaire resté en file depuis avant la spec 062."""
+    with monkeypatch.context() as avant:
+        sans_publication_d_office(avant)
+        return envoyer(scene["navigateur"], scene["adresse"], texte)
+
+
+def test_seuls_les_commentaires_publies_sont_lisibles(
+    client: TestClient, scene: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
     approuve = publie(scene, "Approuvé")
-    envoyer(scene["navigateur"], scene["adresse"], "En attente")
-    refuse = envoyer(scene["navigateur"], scene["adresse"], "Refusé")
+    ancien(scene, monkeypatch, "En attente")
+    refuse = ancien(scene, monkeypatch, "Refusé")
     decider(scene["admin"], refuse["id"], "refuser", "Non.")
     depublie = publie(scene, "Dépublié")
-    decider(scene["admin"], depublie["id"], "depublier", "Retiré.")
+    assert (
+        scene["admin"]
+        .post(f"/api/admin/commentaires/{depublie['id']}/retirer", json={"motif": "Retiré du site."})
+        .status_code
+        == 204
+    )
 
     reponse = publics(client, scene["adresse"])
 
@@ -82,8 +98,7 @@ def test_un_encadreur_signe_par_son_prenom_linitiale_et_sa_fonction(
     client: TestClient, scene: Any, creer_encadreur: Callable[..., Any]
 ) -> None:
     creer_encadreur()
-    commentaire = envoyer(connecter(client, "encadreur1"), scene["adresse"])
-    decider(scene["admin"], commentaire["id"], "approuver")
+    envoyer(connecter(client, "encadreur1"), scene["adresse"])
 
     signature = publics(client, scene["adresse"]).json()["commentaires"][0]["signature"]
 
@@ -122,9 +137,9 @@ def test_un_article_depublie_cache_ses_commentaires(
     assert publics(client, "article-inexistant").status_code == 404
 
 
-def test_mes_commentaires_montre_les_etats_et_le_motif(scene: Any) -> None:
+def test_mes_commentaires_montre_les_etats_et_le_motif(scene: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     publie(scene, "Approuvé")
-    refuse = envoyer(scene["navigateur"], scene["adresse"], "Refusé")
+    refuse = ancien(scene, monkeypatch, "Refusé")
     decider(scene["admin"], refuse["id"], "refuser", "Propos hors sujet.")
 
     miens = scene["navigateur"].get(MIENS).json()["commentaires"]
@@ -153,8 +168,8 @@ def test_lauteur_retire_un_commentaire_publie(client: TestClient, scene: Any, en
     assert any(g.action == "eleve.commentaire" for g in lignes(en_base, scene["lecteur"].id))
 
 
-def test_un_commentaire_retire_quitte_la_file(scene: Any) -> None:
-    commentaire = envoyer(scene["navigateur"], scene["adresse"])
+def test_un_commentaire_retire_quitte_la_file(scene: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    commentaire = ancien(scene, monkeypatch, "Retiré par son auteur")
 
     assert scene["navigateur"].delete(f"{MIENS}/{commentaire['id']}").status_code == 204
     assert commentaire["id"] not in [c["id"] for c in scene["admin"].get(FILE).json()["contenus"]]
@@ -178,9 +193,11 @@ def test_un_retrait_deja_fait_repond_409(scene: Any) -> None:
     assert scene["navigateur"].delete(f"{MIENS}/{commentaire['id']}").status_code == 409
 
 
-def test_une_decision_sur_une_version_perimee_apres_retrait_repond_409(scene: Any, en_base: Callable[..., Any]) -> None:
-    """Le modérateur a lu le commentaire, l'auteur le retire, puis la décision arrive : 409, rien n'est publié."""
-    commentaire = envoyer(scene["navigateur"], scene["adresse"])
+def test_une_decision_sur_une_version_perimee_apres_retrait_repond_409(
+    scene: Any, en_base: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Le modérateur a lu un ancien commentaire en file, l'auteur le retire, puis la décision arrive : 409."""
+    commentaire = ancien(scene, monkeypatch, "Lu puis retiré")
     version = scene["admin"].get(f"{FILE}/{commentaire['id']}").json()["version"]
 
     scene["navigateur"].delete(f"{MIENS}/{commentaire['id']}")
@@ -197,7 +214,7 @@ def test_un_eleve_peut_masquer_son_club(client: TestClient, scene: Any, creer_cl
         .post(f"/api/articles/{scene['adresse']}/commentaires", json={"texte": "Sans mon club", "afficher_club": False})
         .json()
     )
-    decider(scene["admin"], commentaire["id"], "approuver")
+    assert commentaire["etat"] == "publie"
 
     assert publics(client, scene["adresse"]).json()["commentaires"][0]["signature"]["club"] is None
 

@@ -13417,6 +13417,52 @@
         }
       }
     },
+    "/api/admin/commentaires/{contenu_id}/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Par L Equipe",
+        "operationId": "retirer_par_l_equipe_api_admin_commentaires__contenu_id__retirer_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetraitCommentaireEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/articles/{adresse}/partages": {
       "post": {
         "tags": [
@@ -37014,6 +37060,22 @@
           "motif"
         ],
         "title": "RetraitArticleEntree"
+      },
+      "RetraitCommentaireEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motif"
+        ],
+        "title": "RetraitCommentaireEntree",
+        "description": "Le motif du retrait d'un commentaire par l'équipe (spec 062), lu par son auteur."
       },
       "RetraitEntree": {
         "properties": {

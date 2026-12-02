@@ -25,9 +25,14 @@ import {
 } from "lucide-react";
 import { ClubsSection } from "@/components/ClubsSection";
 import { Couverture } from "@/components/articles/Galerie";
-import { chargerArticles, chargerDre, chargerProchainsEvenements } from "@/lib/api/client";
+import {
+  chargerArticles,
+  chargerDre,
+  chargerProchainsEvenements,
+  type ResumeArticle,
+} from "@/lib/api/client";
 import { signer } from "@/lib/articles";
-import { afficherCarrousel } from "@/lib/magazine";
+import { dispositionSuivants } from "@/lib/magazine";
 import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import { AgendaSidebar } from "@/components/AgendaSidebar";
 import { PartenairesSection } from "@/components/PartenairesSection";
@@ -491,6 +496,7 @@ function ActualitesSection() {
   const { prochains, articles: lus } = Route.useLoaderData();
   const une = lus?.une ?? null;
   const articles = lus?.articles ?? [];
+  const disposition = dispositionSuivants(articles.length);
   return (
     <section id="actualites" className="mx-auto max-w-7xl scroll-mt-16 px-5 pb-12 pt-20">
       <div data-reveal>
@@ -574,44 +580,25 @@ function ActualitesSection() {
                 </div>
               </article>
 
-              {/* Carrousel continu, à partir de 3 articles : la liste est doublée pour boucler sans saut, et s'arrête
-                  au survol. Chaque article est une photo pleine, son titre posé sur un bandeau de verre blanc. */}
-              {afficherCarrousel(articles.length) && (
+              {/* Les articles suivants : 1 ou 2 en cartes fixes ; à partir de 3, un carrousel continu, dont la liste est
+                  doublée pour boucler sans saut et qui s'arrête au survol (spec 062). */}
+              {disposition === "cartes" && (
+                <ul className="mt-5 grid gap-4 sm:grid-cols-2 md:gap-5">
+                  {articles.map((a) => (
+                    <CarteSuivant key={a.adresse} article={a} className="aspect-[4/3] w-full" />
+                  ))}
+                </ul>
+              )}
+              {disposition === "carrousel" && (
                 <div className="group/defile mt-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
                   <ul className="flex w-max gap-4 py-2 motion-safe:animate-marquee group-hover/defile:[animation-play-state:paused] md:gap-5">
                     {[...articles, ...articles].map((a, i) => (
-                      <li
+                      <CarteSuivant
                         key={`${a.adresse}-${i}`}
-                        aria-hidden={i >= articles.length}
-                        className="card-fx group relative isolate flex aspect-[4/5] w-60 shrink-0 items-end overflow-hidden rounded-3xl bg-linear-to-br from-logo-red to-rose shadow-card sm:w-64"
-                      >
-                        {a.couverture && (
-                          <Couverture
-                            adresse={a.adresse}
-                            photo={a.couverture}
-                            taille="vignette"
-                            className="absolute inset-0 -z-10 !h-full transition duration-500 group-hover:scale-110"
-                          />
-                        )}
-                        <div className="m-2.5 w-full rounded-2xl border border-white/60 bg-white/80 p-3.5 shadow-card backdrop-blur-lg backdrop-saturate-150">
-                          <span className="rounded-full bg-logo-blue px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-primary-foreground">
-                            {a.axe.libelle}
-                          </span>
-                          <h4 className="mt-2 font-sans font-extrabold leading-snug text-ink">
-                            <Link
-                              to="/articles/$adresse"
-                              params={{ adresse: a.adresse }}
-                              tabIndex={i >= articles.length ? -1 : undefined}
-                              className="after:absolute after:inset-0"
-                            >
-                              {a.titre}
-                            </Link>
-                          </h4>
-                          <p className="mt-1 line-clamp-2 text-sm font-medium text-ink/70">
-                            {a.chapo}
-                          </p>
-                        </div>
-                      </li>
+                        article={a}
+                        copie={i >= articles.length}
+                        className="aspect-[4/5] w-60 shrink-0 sm:w-64"
+                      />
                     ))}
                   </ul>
                 </div>
@@ -623,6 +610,50 @@ function ActualitesSection() {
         <AgendaSidebar evenements={prochains} />
       </div>
     </section>
+  );
+}
+
+// Un article qui suit la une : une photo pleine, son titre posé sur un bandeau de verre blanc. `copie` marque la
+// seconde moitié du carrousel, cachée aux lecteurs d'écran et sortie de l'ordre de tabulation.
+function CarteSuivant({
+  article: a,
+  copie = false,
+  className,
+}: {
+  article: ResumeArticle;
+  copie?: boolean;
+  className: string;
+}) {
+  return (
+    <li
+      aria-hidden={copie || undefined}
+      className={`card-fx group relative isolate flex items-end overflow-hidden rounded-3xl bg-linear-to-br from-logo-red to-rose shadow-card ${className}`}
+    >
+      {a.couverture && (
+        <Couverture
+          adresse={a.adresse}
+          photo={a.couverture}
+          taille="vignette"
+          className="absolute inset-0 -z-10 !h-full transition duration-500 group-hover:scale-110"
+        />
+      )}
+      <div className="m-2.5 w-full rounded-2xl border border-white/60 bg-white/80 p-3.5 shadow-card backdrop-blur-lg backdrop-saturate-150">
+        <span className="rounded-full bg-logo-blue px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-primary-foreground">
+          {a.axe.libelle}
+        </span>
+        <h4 className="mt-2 font-sans font-extrabold leading-snug text-ink">
+          <Link
+            to="/articles/$adresse"
+            params={{ adresse: a.adresse }}
+            tabIndex={copie ? -1 : undefined}
+            className="after:absolute after:inset-0"
+          >
+            {a.titre}
+          </Link>
+        </h4>
+        <p className="mt-1 line-clamp-2 text-sm font-medium text-ink/70">{a.chapo}</p>
+      </div>
+    </li>
   );
 }
 

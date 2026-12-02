@@ -692,7 +692,12 @@ function Apercu({
                 <ul className="mt-2 space-y-1 text-sm">
                   {apercu.decisions.map((d, i) => (
                     <li key={i}>
-                      <strong>{LIBELLES_DECISIONS[d.decision]}</strong> le {dateCourte(d.decide_le)}
+                      <strong>
+                        {d.decision === "approuver" && !d.decide_par
+                          ? "Publié d'office"
+                          : LIBELLES_DECISIONS[d.decision]}
+                      </strong>{" "}
+                      le {dateCourte(d.decide_le)}
                       {d.decide_par && ` par ${d.decide_par}`}
                       {d.motif && <span className="text-muted-foreground"> : {d.motif}</span>}
                     </li>

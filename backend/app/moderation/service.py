@@ -187,7 +187,7 @@ async def soumettre(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, adr
     en_attente = await db.scalar(select(func.count()).select_from(Contenu).where(*filtre))
     # Compté par type : des commentaires en attente ne bloquent pas un article, et l'inverse.
     plafond = type_de(contenu.type).max_en_attente
-    if (en_attente or 0) >= plafond:
+    if not type_de(contenu.type).publication_d_office and (en_attente or 0) >= plafond:
         raise Refus(
             f"Tu as déjà {plafond} {type_de(contenu.type).libelle}s en attente de modération : attends une "
             "décision avant d'en envoyer un autre.",

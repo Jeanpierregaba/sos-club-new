@@ -57,7 +57,8 @@ des points et des classements. Détail : `docs/PRD.md`.
 - Les droits se vérifient dans l'API, sur chaque route, pour la ressource demandée (ADR-0003).
 - Tout point passe par le journal `mouvement_points` et le domaine `points` ; un score est une somme (ADR-0004).
 - Le serveur seul arbitre les quiz : temps, résultat, et réponses jamais envoyées d'avance (ADR-0004).
-- Un élève n'apparaît publiquement que par son pseudonyme et son club ; rien de public sans modération (`docs/RULES.md`).
+- Un élève n'apparaît publiquement que par son pseudonyme et son club ; rien de public sans modération (`docs/RULES.md`),
+  sauf les commentaires d'articles, publiés d'office avec garde-fous et retirés après coup (ADR-0018).
 
 ## Conventions de code
 

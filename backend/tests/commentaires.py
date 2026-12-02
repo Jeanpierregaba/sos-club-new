@@ -2,6 +2,7 @@
 d'un commentaire et les décisions du modérateur."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -96,3 +97,10 @@ def notifications(en_base: Callable[..., Any], utilisateur_id: UUID) -> list[Not
 
 def contenu(en_base: Callable[..., Any], contenu_id: str) -> Contenu:
     return en_base(lambda db: db.get(Contenu, UUID(contenu_id)))
+
+
+def sans_publication_d_office(monkeypatch: Any) -> None:
+    """Les commentaires envoyés avant la spec 062 attendaient en file : on en recrée pour tester leur décision."""
+    from app.moderation import types
+
+    monkeypatch.setitem(types.TYPES, "commentaire", replace(types.TYPES["commentaire"], publication_d_office=False))

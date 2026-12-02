@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Commentaires } from "./Commentaires";
 import {
   ErreurApi,
+  type AdminMoi,
   type CommentaireAuteur,
   type CommentairesPublics,
   type Moi,
@@ -21,6 +22,8 @@ const api = vi.hoisted(() => ({
   chargerCommentaires: vi.fn(),
   chargerMesCommentaires: vi.fn(),
   commenterArticle: vi.fn(),
+  chargerAdminMoi: vi.fn(),
+  retirerCommentaireEquipe: vi.fn(),
 }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
@@ -53,12 +56,27 @@ const un: CommentairesPublics = {
 const envoye: CommentaireAuteur = {
   id: "c2",
   texte: "Bravo !",
-  etat: "en_attente",
+  etat: "publie",
   cree_le: "2026-11-08T10:00:00Z",
-  publie_le: null,
+  publie_le: "2026-11-08T10:00:00Z",
   article: { adresse: "lavage", titre: "Le lavage des mains" },
   motif: null,
 };
+
+const moderateur = (droits: AdminMoi["droits"]): AdminMoi => ({
+  id: "a-1",
+  identifiant: "moderateur",
+  prenom: "Afi",
+  nom: "M",
+  email: null,
+  super_admin: false,
+  perimetre_dre: null,
+  droits,
+  double_auth_active: true,
+  double_auth_requise: false,
+  annonce_active: false,
+  passe_maintenance: false,
+});
 
 async function afficher() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -115,7 +133,7 @@ describe("Commentaires", () => {
     expect(container.querySelector("strong")?.textContent).toBe("Kofi des Plateaux · Club Santé");
   });
 
-  it("confirme l'envoi d'un élève et montre son commentaire en attente", async () => {
+  it("confirme la publication d'un élève et recharge la liste publique", async () => {
     api.chargerMoi.mockResolvedValue(eleve);
     api.chargerCommentaires.mockResolvedValue(aucun);
     api.commenterArticle.mockResolvedValue(envoye);
@@ -126,14 +144,127 @@ describe("Commentaires", () => {
     expect(bouton).toBeDisabled();
     fireEvent.change(champ, { target: { value: "Bravo !" } });
     api.chargerMesCommentaires.mockResolvedValue({ commentaires: [envoye] });
+    api.chargerCommentaires.mockResolvedValue({
+      ...un,
+      commentaires: [{ ...un.commentaires[0], id: "c2", texte: "Bravo !" }],
+    });
     await act(async () => fireEvent.click(bouton));
 
     expect(api.commenterArticle).toHaveBeenCalledWith("lavage", "Bravo !", true);
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "Merci ! Ton commentaire sera visible après sa validation.",
+      "Merci ! Ton commentaire est publié.",
     );
-    expect(await screen.findByText(/en attente de validation/)).toBeInTheDocument();
+    expect(await screen.findByText("Bravo !")).toBeInTheDocument();
+    expect(screen.queryByText(/en attente de validation/)).not.toBeInTheDocument();
     expect(champ).toHaveValue("");
+  });
+
+  it("montre encore un ancien commentaire en attente de validation", async () => {
+    api.chargerMoi.mockResolvedValue(eleve);
+    api.chargerCommentaires.mockResolvedValue(aucun);
+    api.chargerMesCommentaires.mockResolvedValue({
+      commentaires: [{ ...envoye, etat: "en_attente", publie_le: null }],
+    });
+    await afficher();
+
+    expect(await screen.findByText(/en attente de validation/)).toBeInTheDocument();
+  });
+
+  it("laisse un collaborateur qui a le droit retirer un commentaire avec un motif", async () => {
+    api.chargerMoi.mockResolvedValue({ ...eleve, role: "admin" });
+    api.chargerAdminMoi.mockResolvedValue(
+      moderateur([{ module: "moderation", action: "depublier" }]),
+    );
+    api.chargerCommentaires.mockResolvedValue(un);
+    api.retirerCommentaireEquipe.mockResolvedValue(undefined);
+    await afficher();
+
+    await act(async () =>
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Retirer le commentaire de Kofi des Plateaux · Club Santé",
+        }),
+      ),
+    );
+    const confirmer = await screen.findByRole("button", { name: /Retirer du site/ });
+    fireEvent.change(screen.getByLabelText("Motif"), { target: { value: "Court" } });
+    expect(confirmer).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Motif"), {
+      target: { value: "  Propos blessant envers un élève.  " },
+    });
+    api.chargerCommentaires.mockResolvedValue(aucun);
+    await act(async () => fireEvent.click(confirmer));
+
+    expect(api.retirerCommentaireEquipe).toHaveBeenCalledWith(
+      "c1",
+      "Propos blessant envers un élève.",
+    );
+    expect(await screen.findByText(/Personne n'a encore commenté/)).toBeInTheDocument();
+  });
+
+  it("repart d'un motif vide après une annulation", async () => {
+    api.chargerMoi.mockResolvedValue({ ...eleve, role: "admin" });
+    api.chargerAdminMoi.mockResolvedValue(
+      moderateur([{ module: "moderation", action: "depublier" }]),
+    );
+    api.chargerCommentaires.mockResolvedValue(un);
+    await afficher();
+
+    const retirer = await screen.findByRole("button", { name: /Retirer le commentaire/ });
+    await act(async () => fireEvent.click(retirer));
+    fireEvent.change(screen.getByLabelText("Motif"), { target: { value: "Motif du premier" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Annuler" })));
+    await act(async () => fireEvent.click(retirer));
+
+    expect(screen.getByLabelText("Motif")).toHaveValue("");
+  });
+
+  it("recharge la liste et explique quand le commentaire n'est plus là", async () => {
+    api.chargerMoi.mockResolvedValue({ ...eleve, role: "admin" });
+    api.chargerAdminMoi.mockResolvedValue(
+      moderateur([{ module: "moderation", action: "depublier" }]),
+    );
+    api.chargerCommentaires.mockResolvedValue(un);
+    api.retirerCommentaireEquipe.mockRejectedValue(
+      new ErreurApi(404, "Ce commentaire est introuvable."),
+    );
+    await afficher();
+
+    await act(async () =>
+      fireEvent.click(await screen.findByRole("button", { name: /Retirer le commentaire/ })),
+    );
+    fireEvent.change(screen.getByLabelText("Motif"), {
+      target: { value: "Propos blessant envers un élève." },
+    });
+    const appels = api.chargerCommentaires.mock.calls.length;
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Retirer du site/ })));
+
+    expect(await screen.findByText(/pas dans ton périmètre/)).toBeInTheDocument();
+    expect(api.chargerCommentaires.mock.calls.length).toBeGreaterThan(appels);
+  });
+
+  it("ne montre pas « Retirer » à un collaborateur sans le droit", async () => {
+    api.chargerMoi.mockResolvedValue({ ...eleve, role: "admin" });
+    api.chargerAdminMoi.mockResolvedValue(
+      moderateur([{ module: "moderation", action: "approuver" }]),
+    );
+    api.chargerCommentaires.mockResolvedValue(un);
+    await afficher();
+
+    await screen.findByText(piege);
+    await act(async () => {});
+    expect(api.chargerAdminMoi).toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Retirer/ })).not.toBeInTheDocument();
+  });
+
+  it("ne montre pas « Retirer » à un élève et ne demande pas ses droits d'équipe", async () => {
+    api.chargerMoi.mockResolvedValue(eleve);
+    api.chargerCommentaires.mockResolvedValue(un);
+    await afficher();
+
+    await screen.findByText(piege);
+    expect(screen.queryByRole("button", { name: /Retirer/ })).not.toBeInTheDocument();
+    expect(api.chargerAdminMoi).not.toHaveBeenCalled();
   });
 
   it("explique le plafond du jour", async () => {

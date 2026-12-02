@@ -1,5 +1,5 @@
 """Commentaires (spec 025) : lecture publique et envoi sous /articles/{adresse}/commentaires, suivi et retrait sous
-/mes-commentaires."""
+/mes-commentaires ; retrait par l'équipe sous /admin/commentaires (spec 062)."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -9,10 +9,17 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.admin.dependances import adresse_ip
+from app.admin.catalogue import Action
+from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.articles.dependances import Auteur
 from app.commentaires import service
-from app.commentaires.schemas import CommentaireAuteur, CommentaireEntree, CommentairesPublics, MesCommentaires
+from app.commentaires.schemas import (
+    CommentaireAuteur,
+    CommentaireEntree,
+    CommentairesPublics,
+    MesCommentaires,
+    RetraitCommentaireEntree,
+)
 from app.comptes.dependances import utilisateur_courant
 from app.comptes.inscription import Refus
 from app.comptes.models import Utilisateur
@@ -26,6 +33,9 @@ Connecte = Annotated[Utilisateur, Depends(utilisateur_courant)]
 
 router_public = APIRouter(prefix="/articles", tags=["commentaires"])
 router_auteur = APIRouter(prefix="/mes-commentaires", tags=["commentaires"])
+router_admin = APIRouter(prefix="/admin/commentaires", tags=["admin"])
+# Retirer un commentaire : « Modération : Supprimer » (dépublier), dans le périmètre du collaborateur (spec 062).
+Retireur = Annotated[Acces, Depends(exiger_permission("moderation", Action.depublier))]
 
 
 @contextmanager
@@ -72,4 +82,13 @@ async def mes_commentaires(
 async def retirer(contenu_id: UUID, request: Request, db: Base, auteur: Connecte) -> Response:
     with _traduire("Ce commentaire est introuvable."):
         await service.retirer(db, auteur, contenu_id, adresse_ip(request))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router_admin.post("/{contenu_id}/retirer", status_code=status.HTTP_204_NO_CONTENT)
+async def retirer_par_l_equipe(
+    contenu_id: UUID, entree: RetraitCommentaireEntree, request: Request, db: Base, acces: Retireur
+) -> Response:
+    with _traduire("Ce commentaire est introuvable."):
+        await service.retirer_par_l_equipe(db, acces, contenu_id, entree.motif, adresse_ip(request))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

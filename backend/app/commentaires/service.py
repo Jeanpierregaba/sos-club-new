@@ -1,8 +1,9 @@
-"""Commentaires prémodérés (spec 025) : un type du moteur de modération (ADR-0009), rattaché à un article publié.
+"""Commentaires (spec 025, puis 062) : un type du moteur de modération (ADR-0009), rattaché à un article publié.
 
-Un commentaire s'envoie en une fois (création et soumission dans la même transaction), sans brouillon ni
-modification ensuite ; son auteur peut le retirer. Rien n'est public avant l'approbation. Plafonds par auteur et
-par jour UTC d'envoi (le Togo est à UTC+0) : 20 envois, dont 5 rémunérés (Q22).
+Un commentaire s'envoie en une fois, sans brouillon ni modification ensuite, et paraît aussitôt (ADR-0018) : création,
+soumission et publication d'office dans la même transaction. Les coordonnées (téléphone, e-mail, lien, réseau) sont
+refusées à l'envoi ; l'équipe retire après coup, avec un motif ; son auteur peut aussi le retirer. Plafonds par auteur
+et par jour UTC d'envoi (le Togo est à UTC+0) : 20 envois, dont 5 rémunérés (Q22).
 """
 
 import math
@@ -15,6 +16,7 @@ from sqlalchemy import Select, String, case, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from app.admin.dependances import Acces
 from app.articles import public
 from app.articles.service import TYPE as ARTICLE
 from app.commentaires.schemas import (
@@ -26,6 +28,8 @@ from app.commentaires.schemas import (
 )
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
+from app.forums.contact import refuser_les_coordonnees
+from app.moderation import decisions
 from app.moderation import service as moteur
 from app.moderation.models import Contenu, DecisionModeration, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.types import TypeContenu, enregistrer
@@ -115,6 +119,8 @@ COMMENTAIRE = enregistrer(
         correction=False,
         points_permis=_points_permis,
         a_la_publication=_prevenir_redacteur,
+        motif_min=10,
+        publication_d_office=True,
     )
 )
 
@@ -136,7 +142,10 @@ async def _article_publie(db: AsyncSession, adresse: str) -> Contenu:
 async def envoyer(
     db: AsyncSession, auteur: Utilisateur, adresse: str, texte: str, afficher_club: bool, adresse_ip: str
 ) -> tuple[CommentaireAuteur, bool]:
-    """Crée et soumet le commentaire ; renvoie aussi faux s'il s'agissait d'un double envoi (le même commentaire)."""
+    """Crée, soumet et publie d'office le commentaire ; renvoie aussi faux s'il s'agissait d'un double envoi (le même
+    commentaire)."""
+    # Avant toute écriture : un commentaire refusé ne laisse aucune trace.
+    refuser_les_coordonnees(texte)
     article = await _article_publie(db, adresse)
     # Sous le verrou de l'auteur : le doublon et le plafond du jour se comptent sans course.
     await moteur.verrouiller_auteur(db, auteur)
@@ -167,6 +176,9 @@ async def envoyer(
     donnees = ChampsCommentaire(texte=texte, afficher_club=afficher_club).model_dump()
     contenu = await moteur.creer(db, auteur, TYPE, donnees, parent_id=article.id)
     await moteur.soumettre(db, contenu, auteur, adresse_ip)
+    if moteur.type_de(TYPE).publication_d_office:
+        # L'auteur sait que son commentaire est publié : seul le rédacteur de l'article est prévenu.
+        await decisions.mettre_en_ligne(db, None, contenu, adresse_ip, avis=False)
     await db.commit()
     return await commentaire_auteur(db, contenu), True
 
@@ -279,3 +291,22 @@ async def lister(db: AsyncSession, adresse: str, page: int) -> CommentairesPubli
     return CommentairesPublics(
         commentaires=commentaires, page=page, pages=max(1, math.ceil(total / PAR_PAGE)), total=total
     )
+
+
+# Retrait par l'équipe (spec 062) -------------------------------------------------------------------------------
+
+
+async def retirer_par_l_equipe(db: AsyncSession, acces: Acces, contenu_id: UUID, motif: str, adresse_ip: str) -> None:
+    """Retire du site un commentaire en ligne, avec un motif : il reste en base, son auteur est prévenu, la décision
+    et le journal sont écrits. Hors du périmètre du collaborateur, le commentaire n'existe pas pour lui (404)."""
+    contenu = await db.get(Contenu, contenu_id, with_for_update=True, populate_existing=True)
+    if contenu is None or contenu.type != TYPE:
+        raise moteur.Introuvable
+    if not acces.national and contenu.dre_code != acces.collaborateur.perimetre_dre:
+        raise moteur.Introuvable
+    if len(motif.strip()) < COMMENTAIRE.motif_min:
+        raise Refus(f"Le motif doit faire au moins {COMMENTAIRE.motif_min} caractères.", 422)
+    if contenu.version_publiee_id is None:
+        raise Refus("Ce commentaire n'est plus en ligne.", 409)
+    await decisions.retirer_du_site(db, acces, contenu, motif.strip(), adresse_ip)
+    await db.commit()

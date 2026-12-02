@@ -79,10 +79,12 @@ export const PROFILS = {
 
 // Le moteur de modération écrit « <type>_<étape> » au journal. Chaque type n'a que ses étapes possibles, pour que le
 // filtre ne propose rien qui n'arrive jamais.
-type Etape = "soumis" | "approuve" | "a_corriger" | "refuse" | "depublie" | "retire";
+type Etape =
+  "soumis" | "approuve" | "publie_d_office" | "a_corriger" | "refuse" | "depublie" | "retire";
 const ETAPES: Record<Etape, (e: "" | "e") => string> = {
   soumis: (e) => `soumis${e}`,
   approuve: (e) => `approuvé${e}`,
+  publie_d_office: (e) => `publié${e} d'office`,
   a_corriger: () => "à corriger",
   refuse: (e) => `refusé${e}`,
   depublie: (e) => `retiré${e} du site`,
@@ -92,7 +94,12 @@ const PUBLIE: Etape[] = ["soumis", "approuve", "a_corriger", "refuse", "depublie
 const RAPPORT: Etape[] = ["soumis", "approuve", "a_corriger", "refuse"];
 const CONTENUS_MODERES: [code: string, libelle: string, accord: "" | "e", etapes: Etape[]][] = [
   ["article", "Article", "", PUBLIE],
-  ["commentaire", "Commentaire", "", ["soumis", "approuve", "refuse", "depublie", "retire"]],
+  [
+    "commentaire",
+    "Commentaire",
+    "",
+    ["soumis", "approuve", "publie_d_office", "refuse", "depublie", "retire"],
+  ],
   ["actualite", "Actualité du club", "e", PUBLIE],
   ["fiche_club", "Fiche du club", "e", ["soumis", "approuve", "refuse", "retire"]],
   ["evenement", "Événement", "", PUBLIE],

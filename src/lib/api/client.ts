@@ -902,6 +902,9 @@ export const chargerMesCommentaires = (article?: string) =>
   requeteApi<MesCommentaires>(avecParametres("/api/mes-commentaires", { article }));
 export const retirerCommentaire = (id: string) =>
   envoyerJson<void>(`/api/mes-commentaires/${id}`, undefined, "DELETE");
+// Retrait par l'équipe, avec le droit « Modération : Supprimer » (spec 062).
+export const retirerCommentaireEquipe = (id: string, motif: string) =>
+  envoyerJson<void>(`/api/admin/commentaires/${id}/retirer`, { motif });
 
 // Partages d'articles vérifiés (spec 044) -----------------------------------------------------------------------
 

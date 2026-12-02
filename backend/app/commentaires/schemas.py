@@ -69,3 +69,9 @@ class CommentairesPublics(BaseModel):
     page: int
     pages: int
     total: int
+
+
+class RetraitCommentaireEntree(BaseModel):
+    """Le motif du retrait d'un commentaire par l'équipe (spec 062), lu par son auteur."""
+
+    motif: str = Field(min_length=10, max_length=2000)

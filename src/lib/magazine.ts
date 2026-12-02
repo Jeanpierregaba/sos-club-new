@@ -10,6 +10,8 @@ export const filtresPage = (axe: string | undefined, page: number) => ({
   une: true,
 });
 
-// L'accueil ne fait défiler les articles qu'à partir de 3, après la une.
+// Sous la une de l'accueil : rien, 1 ou 2 cartes fixes, puis un carrousel continu à partir de 3 (spec 062).
 export const MIN_CARROUSEL = 3;
-export const afficherCarrousel = (suivants: number) => suivants >= MIN_CARROUSEL;
+export type DispositionSuivants = "aucun" | "cartes" | "carrousel";
+export const dispositionSuivants = (suivants: number): DispositionSuivants =>
+  suivants <= 0 ? "aucun" : suivants < MIN_CARROUSEL ? "cartes" : "carrousel";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { afficherCarrousel, filtresPage, PAR_PAGE } from "./magazine";
+import { dispositionSuivants, filtresPage, PAR_PAGE } from "./magazine";
 
 describe("magazine (spec 061)", () => {
   it("demande la une à part sur chaque page, pour que « Voir plus » ne répète aucun article", () => {
@@ -18,10 +18,11 @@ describe("magazine (spec 061)", () => {
     });
   });
 
-  it("ne fait défiler les articles de l'accueil qu'à partir de 3", () => {
-    expect(afficherCarrousel(0)).toBe(false);
-    expect(afficherCarrousel(2)).toBe(false);
-    expect(afficherCarrousel(3)).toBe(true);
-    expect(afficherCarrousel(6)).toBe(true);
+  it("montre 1 ou 2 articles suivants en cartes fixes, et les fait défiler à partir de 3", () => {
+    expect(dispositionSuivants(0)).toBe("aucun");
+    expect(dispositionSuivants(1)).toBe("cartes");
+    expect(dispositionSuivants(2)).toBe("cartes");
+    expect(dispositionSuivants(3)).toBe("carrousel");
+    expect(dispositionSuivants(6)).toBe("carrousel");
   });
 });

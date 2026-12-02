@@ -332,7 +332,7 @@ async def _adresse_libre(db: AsyncSession, titre: str) -> str:
 
 async def _consigner(
     db: AsyncSession,
-    acces: Acces,
+    decideur: Utilisateur | None,
     contenu: Contenu,
     version: VersionContenu,
     decision: TypeDecision,
@@ -344,7 +344,9 @@ async def _consigner(
     avis: bool = True,
 ) -> None:
     """La décision, la notification de l'auteur et le journal : dans la même transaction que le nouvel état.
-    `avis` faux : personne n'est notifié (un article de l'équipe publié par l'équipe elle-même, spec 061)."""
+    `avis` faux : personne n'est notifié (un article de l'équipe publié par l'équipe elle-même, spec 061). Sans
+    décideur, le contenu est publié d'office (un commentaire, spec 062) : la décision n'a pas d'auteur et le journal
+    porte le nom de l'auteur du contenu."""
     type_contenu = type_de(contenu.type)
     db.add(
         DecisionModeration(
@@ -352,7 +354,7 @@ async def _consigner(
             version_id=version.id,
             decision=decision,
             motif=motif,
-            decide_par=acces.utilisateur.id,
+            decide_par=decideur.id if decideur else None,
         )
     )
     if avis:
@@ -374,8 +376,9 @@ async def _consigner(
     details: dict[str, Any] = {"version": version.numero}
     if motif:
         details["motif"] = motif
+    acteur = decideur or await db.get(Utilisateur, contenu.auteur_id)
     journaliser(
-        db, f"{contenu.type}_{type_avis}", acces.utilisateur, cible_type="contenu", cible_id=contenu.id,
+        db, f"{contenu.type}_{type_avis}", acteur, cible_type="contenu", cible_id=contenu.id,
         perimetre=contenu.dre_code or "national", details=details, adresse_ip=ip,
     )  # fmt: skip
 
@@ -394,9 +397,13 @@ async def approuver(
     await db.commit()
 
 
-async def mettre_en_ligne(db: AsyncSession, acces: Acces, contenu: Contenu, ip: str, *, avis: bool = True) -> None:
+async def mettre_en_ligne(
+    db: AsyncSession, acces: Acces | None, contenu: Contenu, ip: str, *, avis: bool = True
+) -> None:
     """Publie la version de travail du contenu, déjà verrouillé et vérifié par l'appelant : adresse, état, points,
-    crochets du type, décision, notification et journal. L'appelant valide la transaction."""
+    crochets du type, décision, notification et journal. L'appelant valide la transaction. Sans accès, le contenu est
+    publié d'office, sans modérateur (un commentaire, spec 062)."""
+    decideur = acces.utilisateur if acces else None
     # Sans bloquer les clés étrangères : deux modérateurs dont les auteurs se préviennent l'un l'autre s'attendraient.
     auteur = await db.get(Utilisateur, contenu.auteur_id, with_for_update={"key_share": True}, populate_existing=True)
     assert auteur is not None
@@ -435,9 +442,14 @@ async def mettre_en_ligne(db: AsyncSession, acces: Acces, contenu: Contenu, ip: 
     # ligne par contenu grâce à la clé.
     action = type_contenu.actions_auteur.get(auteur.role)
     if premiere and type_contenu.crediter is not None:
-        await type_contenu.crediter(db, contenu, acces.utilisateur.id)
+        # Un type qui crédite lui-même (rapport, partage) passe toujours par un modérateur.
+        if decideur is None:
+            raise RuntimeError(f"Le type {contenu.type} ne se publie pas d'office : il crédite par un modérateur.")
+        await type_contenu.crediter(db, contenu, decideur.id)
     elif action and premiere and (type_contenu.points_permis is None or await type_contenu.points_permis(db, contenu)):
-        await points.crediter(db, action, auteur.id, f"{contenu.type}:{contenu.id}", valide_par=acces.utilisateur.id)
+        await points.crediter(
+            db, action, auteur.id, f"{contenu.type}:{contenu.id}", valide_par=decideur.id if decideur else None
+        )
     if type_contenu.a_chaque_approbation is not None:
         await type_contenu.a_chaque_approbation(db, contenu, donnees, premiere)
     if premiere and type_contenu.a_la_publication is not None:
@@ -449,7 +461,8 @@ async def mettre_en_ligne(db: AsyncSession, acces: Acces, contenu: Contenu, ip: 
         f"{type_contenu.avis_approbation or 'est publié' + type_contenu.accord}"
     )
     await _consigner(
-        db, acces, contenu, travail, TypeDecision.approuver, None, ip, titre_avis, "approuve", avis=avis
+        db, decideur, contenu, travail, TypeDecision.approuver, None, ip, titre_avis,
+        "approuve" if decideur else "publie_d_office", avis=avis,
     )  # fmt: skip
 
 
@@ -466,7 +479,15 @@ async def demander_correction(
     travail.etat = EtatVersion.a_corriger
     contenu.etat = EtatContenu.a_corriger
     await _consigner(
-        db, acces, contenu, travail, TypeDecision.corriger, motif, ip, f"« {titre} » est à corriger", "a_corriger"
+        db,
+        acces.utilisateur,
+        contenu,
+        travail,
+        TypeDecision.corriger,
+        motif,
+        ip,
+        f"« {titre} » est à corriger",
+        "a_corriger",
     )
     await db.commit()
 
@@ -486,7 +507,7 @@ async def refuser(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int
     else:
         contenu.etat = EtatContenu.refuse
         titre_avis = f"« {titre} » n'a pas été retenu"
-    await _consigner(db, acces, contenu, travail, TypeDecision.refuser, motif, ip, titre_avis, "refuse")
+    await _consigner(db, acces.utilisateur, contenu, travail, TypeDecision.refuser, motif, ip, titre_avis, "refuse")
     await db.commit()
 
 
@@ -528,6 +549,6 @@ async def retirer_du_site(
     if retrait is not None:
         await retrait(db, contenu)
     await _consigner(
-        db, acces, contenu, publiee, TypeDecision.depublier, motif, ip, f"« {titre} » a été retiré du site", "depublie",
+        db, acces.utilisateur, contenu, publiee, TypeDecision.depublier, motif, ip, f"« {titre} » a été retiré du site", "depublie",
         avis=avis,
     )  # fmt: skip

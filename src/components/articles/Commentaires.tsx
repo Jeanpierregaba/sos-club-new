@@ -1,29 +1,41 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Loader2, MessageCircle, Send } from "lucide-react";
+import { Loader2, MessageCircle, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useMoi } from "@/hooks/use-moi";
+import { peut } from "@/lib/admin";
 import {
+  chargerAdminMoi,
   chargerCommentaires,
   chargerMesCommentaires,
   commenterArticle,
   ErreurApi,
+  retirerCommentaireEquipe,
 } from "@/lib/api/client";
 import { signer } from "@/lib/articles";
 import { dateCourte } from "@/lib/dates";
 import { m } from "@/paraglide/messages.js";
 
 const LONGUEUR_MAX = 1000;
-const CONFIRMATION = "Merci ! Ton commentaire sera visible après sa validation.";
+const CONFIRMATION = "Merci ! Ton commentaire est publié.";
+const MOTIF_MIN = 10;
 
 // Les commentaires d'un article (spec 025). Le texte est affiché tel quel, jamais interprété : ni HTML, ni
-// Markdown, ni lien. Un commentaire envoyé n'est visible que de son auteur jusqu'à l'approbation.
+// Markdown, ni lien. Depuis la spec 062, un commentaire paraît dès l'envoi (ADR-0018) ; un collaborateur qui a le
+// droit « Modération : Supprimer » le retire après coup. L'API décide du périmètre : hors du sien, 404.
 export function Commentaires({ adresse }: { adresse: string }) {
   const [page, setPage] = useState(1);
   const { data: moi } = useMoi();
@@ -37,7 +49,16 @@ export function Commentaires({ adresse }: { adresse: string }) {
     queryFn: () => chargerMesCommentaires(adresse),
     enabled: peutCommenter,
   });
+  // Les commentaires envoyés avant la spec 062 peuvent encore attendre une décision.
   const enAttente = (miens.data?.commentaires ?? []).filter((c) => c.etat === "en_attente");
+  const admin = useQuery({
+    queryKey: ["admin-moi"],
+    queryFn: chargerAdminMoi,
+    enabled: moi?.role === "admin",
+    retry: false,
+  });
+  const peutRetirer = admin.data ? peut(admin.data, "moderation", "depublier") : false;
+  const [aRetirer, setARetirer] = useState<string | null>(null);
   // Un encadreur pas encore vérifié : l'API refuse, on le lui explique au lieu d'un formulaire qui échouerait.
   const refus =
     miens.error instanceof ErreurApi && miens.error.statut === 403 ? miens.error.message : null;
@@ -69,6 +90,17 @@ export function Commentaires({ adresse }: { adresse: string }) {
                 <span className="text-muted-foreground"> · {dateCourte(c.publie_le)}</span>
               </p>
               <p className="mt-2 whitespace-pre-line break-words text-ink/90">{c.texte}</p>
+              {peutRetirer && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="mt-2 rounded-full text-destructive"
+                  aria-label={`Retirer le commentaire de ${signer(c.signature)}`}
+                  onClick={() => setARetirer(c.id)}
+                >
+                  <Trash2 className="size-4" /> Retirer
+                </Button>
+              )}
             </li>
           ))}
         </ol>
@@ -122,7 +154,99 @@ export function Commentaires({ adresse }: { adresse: string }) {
           {m.commentaires_pour_commenter()}
         </p>
       )}
+      {peutRetirer && (
+        <Retrait adresse={adresse} commentaireId={aRetirer} onFermer={() => setARetirer(null)} />
+      )}
     </section>
+  );
+}
+
+// Le retrait par l'équipe : un motif lu par l'auteur, gardé dans l'historique ; le commentaire reste en base.
+function Retrait({
+  adresse,
+  commentaireId,
+  onFermer,
+}: {
+  adresse: string;
+  commentaireId: string | null;
+  onFermer: () => void;
+}) {
+  const client = useQueryClient();
+  const [motif, setMotif] = useState("");
+  // Une seule sortie, qui remet tout à zéro : rouvert sur un autre commentaire, le dialogue repart vide.
+  const fermer = () => {
+    setMotif("");
+    retrait.reset();
+    onFermer();
+  };
+  const recharger = () => void client.invalidateQueries({ queryKey: ["commentaires", adresse] });
+  const retrait = useMutation({
+    mutationFn: (id: string) => retirerCommentaireEquipe(id, motif.trim()),
+    onSuccess: () => {
+      fermer();
+      recharger();
+    },
+    // Déjà retiré par quelqu'un d'autre, ou hors du périmètre : la liste se met à jour derrière le message.
+    onError: (e) => {
+      if (e instanceof ErreurApi && (e.statut === 404 || e.statut === 409)) recharger();
+    },
+  });
+  // L'API ne dit pas d'où vient un commentaire : un collaborateur de DRE voit le bouton partout, et l'API répond 404
+  // hors de son périmètre (spec 062).
+  const erreur = retrait.error
+    ? retrait.error instanceof ErreurApi && retrait.error.statut === 404
+      ? "Ce commentaire n'est plus en ligne, ou il n'est pas dans ton périmètre."
+      : retrait.error instanceof ErreurApi
+        ? retrait.error.message
+        : m.erreur_indisponible()
+    : null;
+
+  return (
+    <Dialog
+      open={commentaireId !== null}
+      onOpenChange={(ouvert) => {
+        if (!ouvert) fermer();
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Retirer ce commentaire</DialogTitle>
+          <DialogDescription>
+            Il disparaît du site mais reste dans l'historique. Son auteur est prévenu et lit le
+            motif.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <Label htmlFor="motif-retrait-commentaire">Motif</Label>
+          <Textarea
+            id="motif-retrait-commentaire"
+            value={motif}
+            rows={3}
+            maxLength={2000}
+            onChange={(e) => setMotif(e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">Au moins {MOTIF_MIN} caractères.</p>
+        </div>
+        {erreur && (
+          <Alert variant="destructive">
+            <AlertDescription>{erreur}</AlertDescription>
+          </Alert>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" className="rounded-full" onClick={fermer}>
+            Annuler
+          </Button>
+          <Button
+            variant="destructive"
+            className="rounded-full"
+            disabled={retrait.isPending || motif.trim().length < MOTIF_MIN || !commentaireId}
+            onClick={() => commentaireId && retrait.mutate(commentaireId)}
+          >
+            {retrait.isPending && <Loader2 className="size-4 animate-spin" />} Retirer du site
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -137,6 +261,7 @@ function Formulaire({ adresse, eleve }: { adresse: string; eleve: boolean }) {
       setTexte("");
       setConfirmation(true);
       void client.invalidateQueries({ queryKey: ["mes-commentaires"] });
+      void client.invalidateQueries({ queryKey: ["commentaires", adresse] });
     },
   });
   const vide = texte.trim().length === 0;
@@ -174,7 +299,7 @@ function Formulaire({ adresse, eleve }: { adresse: string; eleve: boolean }) {
       )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-muted-foreground">
-          {texte.length} / {LONGUEUR_MAX} · visible après validation par l'équipe
+          {texte.length} / {LONGUEUR_MAX} · publié aussitôt, sans numéro, e-mail ni lien
         </span>
         <Button type="submit" className="rounded-full font-bold" disabled={vide || envoi.isPending}>
           {envoi.isPending ? (

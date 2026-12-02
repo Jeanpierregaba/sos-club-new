@@ -4357,6 +4357,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/commentaires/{contenu_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer Par L Equipe */
+        post: operations["retirer_par_l_equipe_api_admin_commentaires__contenu_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/articles/{adresse}/partages": {
         parameters: {
             query?: never;
@@ -12209,6 +12226,14 @@ export interface components {
         RetraitArticleEntree: {
             /** Version */
             version: number;
+            /** Motif */
+            motif: string;
+        };
+        /**
+         * RetraitCommentaireEntree
+         * @description Le motif du retrait d'un commentaire par l'équipe (spec 062), lu par son auteur.
+         */
+        RetraitCommentaireEntree: {
             /** Motif */
             motif: string;
         };
@@ -21938,6 +21963,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_par_l_equipe_api_admin_commentaires__contenu_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetraitCommentaireEntree"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

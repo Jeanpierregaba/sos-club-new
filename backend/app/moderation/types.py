@@ -68,12 +68,18 @@ class TypeContenu:
     # Le contenu appartient à l'équipe, pas à son créateur : tout collaborateur qui a le droit du domaine le modifie,
     # et le compte du créateur (désactivé depuis) ne bloque pas sa publication.
     collectif: bool = False
+    # Spec 062 (commentaires) --------------------------------------------------------------------------------------
+    # Publié dès l'envoi, sans file de modération (ADR-0018) : le plafond d'attente ne s'applique pas, l'équipe retire
+    # après coup.
+    publication_d_office: bool = False
 
 
 TYPES: dict[str, TypeContenu] = {}
 
 
 def enregistrer(type_contenu: TypeContenu) -> TypeContenu:
+    if type_contenu.publication_d_office and type_contenu.crediter is not None:
+        raise ValueError(f"{type_contenu.code} : un type publié d'office ne crédite pas par un modérateur.")
     TYPES[type_contenu.code] = type_contenu
     return type_contenu
 

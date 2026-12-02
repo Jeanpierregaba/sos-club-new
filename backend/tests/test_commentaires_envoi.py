@@ -1,6 +1,7 @@
-"""Envoi d'un commentaire (spec 025) : qui peut commenter, quel article, quel texte, et les plafonds contre le spam.
+"""Envoi d'un commentaire (spec 025, puis 062) : qui peut commenter, quel article, quel texte, les coordonnées refusées
+et les plafonds contre le spam. Depuis la spec 062, un commentaire paraît dès l'envoi (ADR-0018).
 
-Écrits avant le code : rien de public sans modération, et les droits se vérifient dans l'API (docs/TESTING.md)."""
+Les droits se vérifient dans l'API (docs/TESTING.md)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -24,6 +25,7 @@ from tests.commentaires import (
     moderateur,
     publics,
     publier_article,
+    sans_publication_d_office,
 )
 
 pytestmark = pytest.mark.usefixtures("annuaire")
@@ -41,24 +43,55 @@ def scene(client: TestClient, creer_eleve: Callable[..., Utilisateur], creer_col
     return {"adresse": adresse, "lecteur": lecteur, "redacteur": redacteur, "admin": admin}
 
 
-def test_un_eleve_envoie_un_commentaire_en_attente_invisible_du_public(client: TestClient, scene: Any) -> None:
+def test_un_eleve_envoie_un_commentaire_publie_aussitot_hors_de_la_file(client: TestClient, scene: Any) -> None:
     commentaire = envoyer(scene["lecteur"], scene["adresse"], "Super idée, merci !")
 
-    assert commentaire["etat"] == "en_attente"
+    assert commentaire["etat"] == "publie"
     assert commentaire["texte"] == "Super idée, merci !"
     assert commentaire["article"] == {"adresse": scene["adresse"], "titre": "Le lavage des mains au lycée"}
-    assert publics(client, scene["adresse"]).json()["total"] == 0
+    lus = publics(client, scene["adresse"]).json()["commentaires"]
+    assert [(c["id"], c["texte"]) for c in lus] == [(commentaire["id"], "Super idée, merci !")]
     miens = scene["lecteur"].get(MIENS).json()["commentaires"]
     assert [c["id"] for c in miens] == [commentaire["id"]]
-    file = scene["admin"].get(FILE).json()["contenus"]
-    assert [(c["id"], c["type"]) for c in file] == [(commentaire["id"], "commentaire")]
+    assert scene["admin"].get(FILE).json()["contenus"] == []
 
 
-def test_un_encadreur_actif_commente(client: TestClient, scene: Any, creer_encadreur: Callable[..., Any]) -> None:
+def test_un_encadreur_actif_commente_et_parait_aussitot(
+    client: TestClient, scene: Any, creer_encadreur: Callable[..., Any]
+) -> None:
     creer_encadreur()
     encadreur = connecter(client, "encadreur1")
 
-    assert commenter(encadreur, scene["adresse"]).status_code == 201
+    reponse = commenter(encadreur, scene["adresse"])
+
+    assert reponse.status_code == 201
+    assert reponse.json()["etat"] == "publie"
+    assert publics(client, scene["adresse"]).json()["total"] == 1
+
+
+@pytest.mark.parametrize(
+    "texte",
+    [
+        "Appelle-moi au 90 12 34 56",
+        "Écris-moi à kofi@exemple.tg",
+        "Tout est sur https://exemple.tg",
+        "Mon insta : @kofi_228",
+        "Ｓｕｐｅｒ ９０１２３４５６",
+    ],
+)
+def test_les_coordonnees_sont_refusees_sans_rien_enregistrer(
+    client: TestClient, scene: Any, texte: str, en_base: Callable[..., Any]
+) -> None:
+    reponse = commenter(scene["lecteur"], scene["adresse"], texte)
+
+    assert reponse.status_code == 422
+    assert "numéro de téléphone" in reponse.json()["detail"]
+    assert _commentaires(en_base) == 0
+    assert publics(client, scene["adresse"]).json()["total"] == 0
+
+
+def test_une_date_et_une_heure_passent_le_filtre(scene: Any) -> None:
+    assert commenter(scene["lecteur"], scene["adresse"], "On s'y met le 12/03/2026 à 14h30 !").status_code == 201
 
 
 def test_un_encadreur_non_verifie_ne_commente_pas(
@@ -121,7 +154,7 @@ def test_mille_caracteres_passent(scene: Any) -> None:
 
 
 def test_le_html_est_garde_tel_quel(scene: Any) -> None:
-    texte = '<script>alert(1)</script> <a href="https://exemple.tg">lien</a>'
+    texte = "<script>alert(1)</script> <b>gras</b>"
 
     assert envoyer(scene["lecteur"], scene["adresse"], texte)["texte"] == texte
 
@@ -147,9 +180,7 @@ def test_au_dela_de_vingt_envois_par_jour_lapi_repond_429(scene: Any, en_base: C
     hier = envoyer(scene["lecteur"], scene["adresse"], "Envoyé hier")
     _vieillir(en_base, hier["id"], timedelta(days=1))
     for numero in range(20):
-        commentaire = envoyer(scene["lecteur"], scene["adresse"], f"Commentaire {numero}")
-        # Les décisions libèrent la limite d'attente : seul le plafond du jour reste.
-        assert decider(scene["admin"], commentaire["id"], "refuser", "Hors sujet.").status_code == 200
+        envoyer(scene["lecteur"], scene["adresse"], f"Commentaire {numero}")
 
     trop = commenter(scene["lecteur"], scene["adresse"], "Le vingt et unième")
 
@@ -157,12 +188,17 @@ def test_au_dela_de_vingt_envois_par_jour_lapi_repond_429(scene: Any, en_base: C
     assert "20 commentaires" in trop.json()["detail"]
 
 
-def test_trois_commentaires_en_attente_au_plus_sans_bloquer_les_articles(scene: Any) -> None:
-    for numero in range(3):
-        envoyer(scene["lecteur"], scene["adresse"], f"Commentaire {numero}")
+def test_des_commentaires_en_attente_depuis_avant_la_spec_062_ne_bloquent_rien(
+    scene: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as avant:
+        sans_publication_d_office(avant)
+        for numero in range(3):
+            assert envoyer(scene["lecteur"], scene["adresse"], f"Ancien {numero}")["etat"] == "en_attente"
 
-    assert commenter(scene["lecteur"], scene["adresse"], "Un quatrième").status_code == 409
-    # La limite se compte par type : l'élève peut encore soumettre un article.
+    # Le plafond d'attente ne vaut plus pour les commentaires, publiés d'office.
+    assert envoyer(scene["lecteur"], scene["adresse"], "Un quatrième")["etat"] == "publie"
+    # Et l'élève peut toujours soumettre un article.
     article = scene["lecteur"].post(
         ARTICLES,
         json={"titre": "Mon article", "chapo": "Un chapo assez long.", "texte": "Texte.",
@@ -177,7 +213,7 @@ def test_le_commentaire_garde_la_dre_de_son_auteur(scene: Any, en_base: Callable
 
     enregistre = en_base(lambda db: db.get(Contenu, _uuid(commentaire["id"])))
     assert enregistre.dre_code == "grand-lome"
-    assert enregistre.etat is EtatContenu.en_attente
+    assert enregistre.etat is EtatContenu.publie
     assert enregistre.parent_id is not None
 
 

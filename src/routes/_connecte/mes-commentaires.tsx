@@ -76,8 +76,8 @@ function MesCommentaires() {
           <span className="text-primary">commentaires</span>
         </h1>
         <p className="mt-4 max-w-2xl text-muted-foreground">
-          Chaque commentaire est relu avant d'apparaître sous l'article : +5 points à sa première
-          validation, pour 5 commentaires par jour au plus.
+          Ton commentaire paraît dès l'envoi : +5 points, pour 5 commentaires par jour au plus.
+          L'équipe peut retirer un commentaire qui ne respecte pas les autres.
         </p>
 
         {erreur && (
