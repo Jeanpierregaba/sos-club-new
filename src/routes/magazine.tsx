@@ -1,15 +1,23 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDown, Eye, Heart, Newspaper, PenLine } from "lucide-react";
+import { ArrowDown, ArrowRight, Loader2, Newspaper, PenLine } from "lucide-react";
 import { EnTete } from "@/components/EnTete";
 import { FilAriane } from "@/components/FilAriane";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteMotion, retard } from "@/components/SiteMotion";
 import couverture from "@/assets/story2.jpg";
-import hygiene from "@/assets/campagne-hygiene.jpg";
-import ecologie from "@/assets/campagne-ecologie.jpg";
-import slideClubs from "@/assets/slide-clubs.webp";
+import { Couverture } from "@/components/articles/Galerie";
+import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
+import {
+  chargerArticles,
+  chargerAxes,
+  MESSAGE_INDISPONIBLE,
+  type ArticlesPublics,
+  type ResumeArticle,
+} from "@/lib/api/client";
+import { signer } from "@/lib/articles";
+import { filtresPage } from "@/lib/magazine";
 import { formatDeLaLangue } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
@@ -21,70 +29,23 @@ export const Route = createFileRoute("/magazine")({
       { property: "og:title", content: m.mag_meta_og() },
     ],
   }),
+  // Le filtre d'axe est dans l'adresse (spec 061) ; un axe inconnu montre tout.
+  validateSearch: (search: Record<string, unknown>): Recherche =>
+    typeof search["axe"] === "string" && search["axe"] ? { axe: search["axe"] } : {},
+  loaderDeps: ({ search }) => search,
+  // Sans l'API, le magazine s'affiche quand même, avec son état vide.
+  loader: async ({ deps }) => {
+    const axes = await chargerAxes().catch(() => []);
+    const axe = axes.some((a) => a.code === deps.axe) ? deps.axe : undefined;
+    const articles = await chargerArticles(filtresPage(axe, 1)).catch(() => null);
+    return { articles, axes, axe };
+  },
   component: Magazine,
 });
 
-type Rubrique = "hygiene" | "sante" | "nutrition" | "environnement" | "paroles";
+type Recherche = { axe?: string };
 
-// Des fonctions : les textes suivent la langue de la page (spec 052).
-const rubriques = (): { id: Rubrique; t: string; c: string }[] => [
-  { id: "hygiene", t: m.mag_rubrique_hygiene(), c: "bg-sky" },
-  { id: "sante", t: m.mag_rubrique_sante(), c: "bg-grape" },
-  { id: "nutrition", t: m.mag_rubrique_nutrition(), c: "bg-tangerine" },
-  { id: "environnement", t: m.mag_rubrique_environnement(), c: "bg-leaf" },
-  { id: "paroles", t: m.mag_rubrique_paroles(), c: "bg-rose" },
-];
-
-// Articles et compteurs repris du magazine du site de référence fourni par le porteur du projet (clubsante.ibdastudio.com).
-// `cadrage` : la partie de la photo gardée quand elle est rognée.
-const articles = (): {
-  rubrique: Rubrique;
-  date: string;
-  club: string;
-  t: string;
-  d: string;
-  img: string;
-  cadrage: string;
-  aime: number;
-  vues: number;
-}[] => [
-  {
-    rubrique: "hygiene",
-    date: "2026-06-15",
-    club: "Club Santé du Lycée de Tokoin",
-    t: m.mag_article_1_titre(),
-    d: m.mag_article_1_texte(),
-    img: hygiene,
-    cadrage: "object-[50%_30%]",
-    aime: 42,
-    vues: 180,
-  },
-  {
-    rubrique: "environnement",
-    date: "2026-06-20",
-    club: "Club Santé du Lycée de Kpalimé",
-    t: m.mag_article_2_titre(),
-    d: m.mag_article_2_texte(),
-    img: ecologie,
-    cadrage: "object-[50%_40%]",
-    aime: 38,
-    vues: 125,
-  },
-  {
-    rubrique: "nutrition",
-    date: "2026-06-28",
-    club: "Club Santé du Lycée de Kara 1",
-    t: m.mag_article_3_titre(),
-    d: m.mag_article_3_texte(),
-    img: slideClubs,
-    cadrage: "object-center",
-    aime: 29,
-    vues: 92,
-  },
-];
-type Article = ReturnType<typeof articles>[number];
-
-const rubriqueDe = (r: Rubrique) => rubriques().find((x) => x.id === r);
+// `publie_le` est une date sans heure : midi UTC évite tout décalage de jour.
 const date = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString(formatDeLaLangue(), {
     timeZone: "UTC",
@@ -94,9 +55,35 @@ const date = (iso: string) =>
   });
 
 function Magazine() {
-  const [rubrique, setRubrique] = useState<Rubrique | null>(null);
-  const liste = articles().filter((a) => !rubrique || a.rubrique === rubrique);
-  const [une, ...autres] = liste;
+  const { articles: premiere, axes, axe } = Route.useLoaderData();
+  // « Voir plus » ajoute les pages suivantes ; un nouveau filtre repart de la première.
+  const [suite, setSuite] = useState<{ cle: string; pages: ArticlesPublics[] }>({
+    cle: "",
+    pages: [],
+  });
+  const [chargement, setChargement] = useState(false);
+  const [erreur, setErreur] = useState(false);
+  const cle = axe ?? "";
+  const pagesChargees = suite.cle === cle ? suite.pages : [];
+  const une = premiere?.une ?? null;
+  const autres = [...(premiere?.articles ?? []), ...pagesChargees.flatMap((p) => p.articles)];
+  const derniere = pagesChargees.at(-1) ?? premiere;
+  const encore = !!derniere && derniere.page < derniere.pages;
+
+  const voirPlus = async () => {
+    if (!derniere) return;
+    setChargement(true);
+    setErreur(false);
+    try {
+      // `une: true` comme pour la page 1 : l'API retire la une de toutes les pages, sans quoi un article se répète.
+      const page = await chargerArticles(filtresPage(axe, derniere.page + 1));
+      setSuite({ cle, pages: [...pagesChargees, page] });
+    } catch {
+      setErreur(true);
+    } finally {
+      setChargement(false);
+    }
+  };
 
   return (
     <div className="min-h-screen overflow-x-clip bg-carnet text-ink">
@@ -142,12 +129,12 @@ function Magazine() {
               >
                 {m.mag_lire_articles()} <ArrowDown className="size-4" />
               </a>
-              {/* Les articles des élèves et des encadreurs, publiés après modération (spec 023). */}
+              {/* Écrire : un élève ou un encadreur connecté (spec 023) ; sinon, la connexion d'abord. */}
               <Link
-                to="/articles"
+                to="/mes-articles"
                 className="btn-fx ml-3 mt-8 inline-flex items-center gap-2 rounded-full bg-white px-7 py-3 text-[15px] font-bold text-logo-red shadow-card"
               >
-                <PenLine className="size-4" /> {m.mag_articles_clubs()}
+                <PenLine className="size-4" /> {m.articles_ecrire()}
               </Link>
             </div>
           </div>
@@ -193,70 +180,60 @@ function Magazine() {
       {/* Articles : un filtre par rubrique, l'article à la une en grand, puis les suivants. */}
       <section id="articles" className="mx-auto max-w-7xl scroll-mt-20 px-5 py-20">
         <EnTete sur={m.mag_une_clubs()} bleu={m.mag_derniers()} vert={m.mag_articles()} />
-        <div data-reveal className="mt-8 flex flex-wrap gap-2">
-          {[null, ...rubriques()].map((r) => (
-            <button
-              key={r?.id ?? "tous"}
-              type="button"
-              aria-pressed={rubrique === (r?.id ?? null)}
-              onClick={() => setRubrique(r?.id ?? null)}
-              className={`rounded-full px-4 py-2 text-sm font-bold transition active:scale-95 ${
-                rubrique === (r?.id ?? null)
-                  ? "bg-logo-red text-white shadow-card"
-                  : "bg-white ring-1 ring-border hover:ring-logo-red/40"
-              }`}
-            >
-              {r?.t ?? m.mag_tous()}
-            </button>
-          ))}
-        </div>
+        {axes.length > 0 && (
+          <nav
+            aria-label={m.articles_filtrer_axe()}
+            data-reveal
+            className="mt-8 flex flex-wrap gap-2"
+          >
+            <Filtre actif={!axe} libelle={m.mag_tous()} />
+            {axes.map((a) => (
+              <Filtre key={a.code} actif={axe === a.code} libelle={a.libelle} axe={a.code} />
+            ))}
+          </nav>
+        )}
+        <ContenuEnFrancais className="mt-4" />
 
         {!une ? (
-          <p className="mt-10 rounded-[1.75rem] border border-dashed p-10 text-center font-semibold text-muted-foreground">
-            {m.mag_bientot()}
-          </p>
-        ) : (
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
-            <article
-              key={une.t}
-              data-reveal
-              className="card-fx overflow-hidden rounded-[2rem] bg-white shadow-card lg:col-span-2 lg:row-span-2"
-            >
-              <img
-                src={une.img}
-                alt=""
-                loading="lazy"
-                className={`aspect-[16/10] w-full object-cover ${une.cadrage}`}
-              />
-              <div className="p-7 md:p-9">
-                <Meta a={une} />
-                <h3 className="mt-3 text-3xl leading-tight text-logo-blue md:text-4xl">{une.t}</h3>
-                <p className="mt-3 text-lg font-medium text-muted-foreground">{une.d}</p>
-                <Reactions a={une} />
-              </div>
-            </article>
-            {autres.map((a, i) => (
-              <article
-                key={a.t}
-                data-reveal
-                style={retard(i + 1)}
-                className="card-fx flex flex-col overflow-hidden rounded-[2rem] bg-white shadow-card"
-              >
-                <img
-                  src={a.img}
-                  alt=""
-                  loading="lazy"
-                  className={`aspect-[16/9] w-full object-cover ${a.cadrage}`}
-                />
-                <div className="flex flex-1 flex-col p-6">
-                  <Meta a={a} />
-                  <h3 className="mt-3 font-sans text-xl font-extrabold leading-snug">{a.t}</h3>
-                  <p className="mt-2 flex-1 text-[15px] font-medium text-muted-foreground">{a.d}</p>
-                  <Reactions a={a} />
-                </div>
-              </article>
-            ))}
+          <div className="mt-10 rounded-[1.75rem] border border-dashed p-10 text-center">
+            <Newspaper className="mx-auto size-10 text-logo-blue/40" />
+            {premiere === null ? (
+              <p className="mt-3 font-semibold">{MESSAGE_INDISPONIBLE}</p>
+            ) : (
+              <>
+                <p className="mt-3 font-semibold">
+                  {axe ? m.articles_aucun_axe() : m.articles_aucun()}
+                </p>
+                <p className="text-sm text-muted-foreground">{m.articles_premier()}</p>
+              </>
+            )}
           </div>
+        ) : (
+          <>
+            <div className="mt-10 grid gap-6 lg:grid-cols-3">
+              <CarteArticle article={une} grande />
+              {autres.map((a, i) => (
+                <CarteArticle key={a.adresse} article={a} rang={i} />
+              ))}
+            </div>
+            {erreur && (
+              <p role="alert" className="mt-6 text-center font-semibold text-logo-red">
+                {MESSAGE_INDISPONIBLE}
+              </p>
+            )}
+            {encore && (
+              <div className="mt-10 text-center">
+                <button
+                  type="button"
+                  onClick={voirPlus}
+                  disabled={chargement}
+                  className="btn-fx inline-flex items-center gap-2 rounded-full bg-logo-blue px-7 py-3 font-bold text-white shadow-card disabled:opacity-60"
+                >
+                  {chargement && <Loader2 className="size-4 animate-spin" />} {m.mag_voir_plus()}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -285,28 +262,95 @@ function Magazine() {
   );
 }
 
-function Meta({ a }: { a: Article }) {
+function Filtre({ actif, libelle, axe }: { actif: boolean; libelle: string; axe?: string }) {
   return (
-    <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
-      <span
-        className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white ${rubriqueDe(a.rubrique)?.c ?? "bg-logo-blue"}`}
-      >
-        {rubriqueDe(a.rubrique)?.t}
-      </span>
-      {date(a.date)} · {a.club}
-    </p>
+    <Link
+      to="/magazine"
+      // Un second clic sur l'axe choisi montre tout (spec 061).
+      search={axe && !actif ? { axe } : {}}
+      hash="articles"
+      // Le routeur ne marque comme courant qu'un lien de recherche identique ; le filtre choisi le dit lui-même.
+      activeOptions={{ exact: true, includeSearch: true }}
+      aria-current={actif ? "page" : undefined}
+      className={`rounded-full px-4 py-2 text-sm font-bold transition active:scale-95 ${
+        actif
+          ? "bg-logo-red text-white shadow-card"
+          : "bg-white ring-1 ring-border hover:ring-logo-red/40"
+      }`}
+    >
+      {libelle}
+    </Link>
   );
 }
 
-function Reactions({ a }: { a: Article }) {
+// Une carte d'article : la couverture, ou un visuel aux couleurs du magazine ; l'axe, la date et la signature.
+function CarteArticle({
+  article: a,
+  grande = false,
+  rang = 0,
+}: {
+  article: ResumeArticle;
+  grande?: boolean;
+  rang?: number;
+}) {
   return (
-    <p className="mt-5 flex items-center gap-4 border-t pt-4 text-sm font-bold text-muted-foreground">
-      <span className="flex items-center gap-1.5">
-        <Heart className="size-4 text-rose" /> {a.aime}
-      </span>
-      <span className="flex items-center gap-1.5">
-        <Eye className="size-4" /> {a.vues}
-      </span>
-    </p>
+    <article
+      data-reveal
+      style={grande ? undefined : retard((rang % 3) + 1)}
+      className={`card-fx group relative flex flex-col overflow-hidden rounded-[2rem] bg-white shadow-card ${grande ? "lg:col-span-2 lg:row-span-2" : ""}`}
+    >
+      {a.couverture ? (
+        <Couverture
+          adresse={a.adresse}
+          photo={a.couverture}
+          taille={grande ? "grande" : "vignette"}
+          className={grande ? "aspect-[16/10]" : "aspect-[16/9]"}
+        />
+      ) : (
+        <div
+          aria-hidden
+          className={`flex items-center justify-center bg-linear-to-br from-logo-red to-rose text-white/80 ${grande ? "aspect-[16/10]" : "aspect-[16/9]"}`}
+        >
+          <Newspaper className={grande ? "size-20" : "size-12"} />
+        </div>
+      )}
+      <div className={`flex flex-1 flex-col ${grande ? "p-7 md:p-9" : "p-6"}`}>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <span className="rounded-full bg-logo-red px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-white">
+            {a.axe.libelle}
+          </span>
+          {a.nature === "actualite" && (
+            <span className="rounded-full bg-sun/40 px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-ink">
+              {m.articles_actualite_club()}
+            </span>
+          )}
+          {date(a.publie_le)}
+        </p>
+        <h3
+          className={
+            grande
+              ? "mt-3 text-3xl leading-tight text-logo-blue md:text-4xl"
+              : "mt-3 font-sans text-xl font-extrabold leading-snug"
+          }
+        >
+          <Link
+            to="/articles/$adresse"
+            params={{ adresse: a.adresse }}
+            className="after:absolute after:inset-0 focus-visible:outline-none"
+          >
+            {a.titre}
+          </Link>
+        </h3>
+        <p
+          className={`mt-3 flex-1 font-medium text-muted-foreground ${grande ? "text-lg" : "line-clamp-3 text-[15px]"}`}
+        >
+          {a.chapo}
+        </p>
+        <p className="mt-5 flex items-center justify-between gap-3 border-t pt-4 text-sm font-bold text-muted-foreground">
+          <span>{signer(a.signature)}</span>
+          <ArrowRight className="size-4 shrink-0 text-primary transition group-hover:translate-x-1" />
+        </p>
+      </div>
+    </article>
   );
 }

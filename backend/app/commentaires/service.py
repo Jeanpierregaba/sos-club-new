@@ -33,6 +33,9 @@ from app.notifications.service import notifier
 from app.points.bareme import COMMENTAIRE_ELEVE, COMMENTAIRE_ENCADREUR
 from app.points.models import MouvementPoints
 
+# Un article d'élève ou d'encadreur, ou un article de l'équipe (spec 061) ; pas une actualité de club.
+COMMENTABLES = (ARTICLE, "article_equipe")
+
 TYPE = "commentaire"
 ENVOIS_PAR_JOUR = 20
 REMUNERES_PAR_JOUR = 5
@@ -119,7 +122,7 @@ COMMENTAIRE = enregistrer(
 async def _article_publie(db: AsyncSession, adresse: str) -> Contenu:
     article = await db.scalar(
         select(Contenu).where(
-            Contenu.adresse == adresse, Contenu.type == ARTICLE, Contenu.version_publiee_id.is_not(None)
+            Contenu.adresse == adresse, Contenu.type.in_(COMMENTABLES), Contenu.version_publiee_id.is_not(None)
         )
     )
     if article is None:

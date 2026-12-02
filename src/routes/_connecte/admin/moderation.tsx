@@ -63,7 +63,8 @@ type TypeContenu =
   | "evenement"
   | "partage"
   | "forum"
-  | "message_forum";
+  | "message_forum"
+  | "article_equipe";
 const TYPES: { code: TypeContenu; libelle: string }[] = [
   { code: "article", libelle: "Articles" },
   { code: "actualite", libelle: "Actualités des clubs" },
@@ -80,6 +81,8 @@ const TYPES: { code: TypeContenu; libelle: string }[] = [
   // Spec 058 : les forums publics et chacun de leurs messages.
   { code: "forum", libelle: "Forums publics" },
   { code: "message_forum", libelle: "Messages des forums" },
+  // Spec 061 : décidés avec le droit « Contenus : approuver ».
+  { code: "article_equipe", libelle: "Articles de l'équipe" },
 ];
 const BADGES: Partial<Record<string, string>> = {
   commentaire: "Commentaire",
@@ -92,6 +95,7 @@ const BADGES: Partial<Record<string, string>> = {
   bilan_semestriel: "Bilan semestriel",
   evenement: "Événement",
   partage: "Partage",
+  article_equipe: "Article de l'équipe",
 };
 
 const ONGLETS: { etat: Etat; libelle: string }[] = [

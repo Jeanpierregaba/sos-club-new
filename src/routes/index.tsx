@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { texteAxe } from "@/lib/axes";
 import { lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
   ChevronLeft,
@@ -19,11 +19,16 @@ import {
   MapPinned,
   SearchCheck,
   Landmark,
+  Newspaper,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { ClubsSection } from "@/components/ClubsSection";
-import { chargerDre, chargerProchainsEvenements } from "@/lib/api/client";
+import { Couverture } from "@/components/articles/Galerie";
+import { chargerArticles, chargerDre, chargerProchainsEvenements } from "@/lib/api/client";
+import { signer } from "@/lib/articles";
+import { afficherCarrousel } from "@/lib/magazine";
+import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import { AgendaSidebar } from "@/components/AgendaSidebar";
 import { PartenairesSection } from "@/components/PartenairesSection";
 import { GalerieSection } from "@/components/GalerieSection";
@@ -38,7 +43,6 @@ import { DecorAnime } from "@/components/DecorAnime";
 import { BulleDefi } from "@/components/BulleDefi";
 import { PodiumClubs } from "@/components/PodiumClubs";
 import { BandeAxes, QuelAxe } from "@/components/QuelAxe";
-import hero from "@/assets/hero.jpg";
 import mascotteImhotep from "@/assets/mascotte-imhotep.webp";
 import mascotteValeurs from "@/assets/mascotte-valeurs.webp";
 import mascotteMedias from "@/assets/mascotte-medias.webp";
@@ -49,9 +53,6 @@ import mascotteEnvironnement from "@/assets/mascotte-environnement.webp";
 import mascottesLivres from "@/assets/mascottes-livres.webp";
 import mascottesVs from "@/assets/mascottes-vs.webp";
 import mascottesAxes from "@/assets/mascottes-axes.webp";
-import grandesFinales from "@/assets/agenda-grandes-finales.jpg";
-import story1 from "@/assets/story1.jpg";
-import story2 from "@/assets/story2.jpg";
 import slideMascottes from "@/assets/slide-mascottes.jpg";
 import slideClubs from "@/assets/slide-clubs.webp";
 import slideGenie from "@/assets/slide-genie.jpg";
@@ -73,11 +74,13 @@ export const Route = createFileRoute("/")({
   }),
   // Sans l'API, l'accueil s'affiche quand même : la section des clubs disparaît, l'agenda dit qu'il est vide.
   loader: async () => {
-    const [dre, prochains] = await Promise.all([
+    const [dre, prochains, articles] = await Promise.all([
       chargerDre().catch(() => []),
       chargerProchainsEvenements().catch(() => []),
+      // La une et les 6 articles suivants (spec 061) ; sans l'API, la section montre son état vide.
+      chargerArticles({ taille: 6, une: true }).catch(() => null),
     ]);
-    return { dre, prochains };
+    return { dre, prochains, articles };
   },
   component: Index,
 });
@@ -228,38 +231,6 @@ const chiffresCles = () => [
     fond: "bg-logo-red text-white",
     chiffre: "",
     taille: "text-5xl md:text-6xl",
-  },
-];
-
-// Section Actualités : un article à la une, puis les autres en ligne.
-const aLaUne = () => ({
-  img: grandesFinales,
-  tag: m.accueil_une_etiquette(),
-  t: m.accueil_une_titre(),
-  d: m.accueil_une_texte(),
-});
-
-const stars = () => [
-  {
-    img: story2,
-    tag: m.accueil_star_1_etiquette(),
-    tc: "bg-grape",
-    t: m.accueil_star_1_titre(),
-    d: m.accueil_star_1_texte(),
-  },
-  {
-    img: story1,
-    tag: m.accueil_star_2_etiquette(),
-    tc: "bg-tangerine",
-    t: m.accueil_star_2_titre(),
-    d: m.accueil_star_2_texte(),
-  },
-  {
-    img: hero,
-    tag: m.accueil_star_3_etiquette(),
-    tc: "bg-leaf",
-    t: m.accueil_star_3_titre(),
-    d: m.accueil_star_3_texte(),
   },
 ];
 
@@ -514,11 +485,12 @@ function ObjectifProgramme() {
   );
 }
 
-// Actualités : « C'est toi la star ! » sur deux colonnes (un article à la une, puis trois en ligne), l'agenda en colonne de droite.
+// Actualités : « C'est toi la star ! » sur deux colonnes (l'article à la une, puis les suivants en carrousel), l'agenda
+// en colonne de droite. Les articles viennent de l'API (spec 061) : la une est choisie par l'équipe, sinon le dernier.
 function ActualitesSection() {
-  const { prochains } = Route.useLoaderData();
-  const une = aLaUne();
-  const articles = stars();
+  const { prochains, articles: lus } = Route.useLoaderData();
+  const une = lus?.une ?? null;
+  const articles = lus?.articles ?? [];
   return (
     <section id="actualites" className="mx-auto max-w-7xl scroll-mt-16 px-5 pb-12 pt-20">
       <div data-reveal>
@@ -547,78 +519,105 @@ function ActualitesSection() {
             </a>
           </div>
 
-          {/* À la une : la photo occupe toute la carte ; le texte est posé sur un verre bleu, assez opaque pour rester lisible sur n'importe quelle zone de la photo. */}
-          <article
-            data-reveal="zoom"
-            className="group relative isolate mt-5 flex min-h-[30rem] items-end overflow-hidden rounded-[2rem] shadow-card md:aspect-video md:min-h-0"
-          >
-            <img
-              src={une.img}
-              alt=""
-              loading="lazy"
-              width={2000}
-              height={963}
-              className="absolute inset-0 -z-10 size-full object-cover transition duration-1000 group-hover:scale-105"
-            />
-            <span className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1.5 text-xs font-extrabold uppercase text-ink shadow-card">
-              <Sparkles className="size-3.5" /> {m.accueil_a_la_une()}
-            </span>
-            <div className="relative m-3 max-w-lg overflow-hidden rounded-[1.5rem] border border-white/30 bg-logo-blue/80 p-5 text-white shadow-[0_20px_50px_-12px] shadow-night/50 backdrop-blur-xl backdrop-saturate-150 md:m-5 md:p-7">
-              <div
-                aria-hidden
-                className="absolute inset-x-0 top-0 -z-10 h-1/2 bg-linear-to-b from-white/15 to-transparent"
-              />
-              <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase text-sun ring-1 ring-white/25">
-                {une.tag}
-              </span>
-              <h4 className="mt-3 font-display text-2xl leading-tight md:text-3xl">{une.t}</h4>
-              <p className="mt-2 font-medium text-white/90">{une.d}</p>
+          {!une ? (
+            <div className="mt-5 rounded-[2rem] border border-dashed bg-white p-10 text-center">
+              <Newspaper className="mx-auto size-10 text-logo-blue/40" />
+              <p className="mt-3 font-semibold">{m.accueil_actus_vide()}</p>
               <a
                 href={lien("/magazine")}
-                className="btn-fx mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-[15px] font-bold text-primary-foreground after:absolute after:inset-0"
+                className="mt-4 inline-flex items-center gap-2 font-bold text-logo-blue"
               >
-                {m.accueil_lire_article()} <ArrowRight className="size-4" />
+                {m.accueil_toutes_actus()} <ArrowRight className="size-4" />
               </a>
             </div>
-          </article>
-
-          {/* Carrousel continu : la liste est doublée pour boucler sans saut, et s'arrête au survol.
-              Chaque article est une photo pleine, son titre posé sur un bandeau de verre blanc. */}
-          <div className="group/defile mt-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
-            <ul className="flex w-max gap-4 py-2 motion-safe:animate-marquee group-hover/defile:[animation-play-state:paused] md:gap-5">
-              {[...articles, ...articles].map((s, i) => (
-                <li
-                  key={i}
-                  aria-hidden={i >= articles.length}
-                  className="card-fx group relative isolate flex aspect-[4/5] w-60 shrink-0 items-end overflow-hidden rounded-3xl shadow-card sm:w-64"
-                >
-                  <img
-                    src={s.img}
-                    alt=""
-                    loading="lazy"
-                    className="absolute inset-0 -z-10 size-full object-cover object-right transition duration-500 group-hover:scale-110"
+          ) : (
+            <>
+              <ContenuEnFrancais className="mt-4" />
+              {/* À la une : la photo occupe toute la carte ; le texte est posé sur un verre bleu, assez opaque pour
+                  rester lisible sur n'importe quelle zone de la photo. Sans photo, un dégradé aux couleurs du site. */}
+              <article
+                data-reveal="zoom"
+                className="group relative isolate mt-5 flex min-h-[30rem] items-end overflow-hidden rounded-[2rem] bg-linear-to-br from-logo-blue to-grape shadow-card md:aspect-video md:min-h-0"
+              >
+                {une.couverture && (
+                  <Couverture
+                    adresse={une.adresse}
+                    photo={une.couverture}
+                    className="absolute inset-0 -z-10 !h-full transition duration-1000 group-hover:scale-105"
                   />
-                  <div className="m-2.5 w-full rounded-2xl border border-white/60 bg-white/80 p-3.5 shadow-card backdrop-blur-lg backdrop-saturate-150">
-                    <span
-                      className={`${s.tc} rounded-full px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-primary-foreground`}
-                    >
-                      {s.tag}
-                    </span>
-                    <h4 className="mt-2 font-sans font-extrabold leading-snug text-ink">
-                      <a
-                        href={lien("/magazine")}
-                        tabIndex={i >= articles.length ? -1 : undefined}
-                        className="after:absolute after:inset-0"
+                )}
+                <span className="absolute left-5 top-5 inline-flex items-center gap-1.5 rounded-full bg-sun px-3 py-1.5 text-xs font-extrabold uppercase text-ink shadow-card">
+                  <Sparkles className="size-3.5" /> {m.accueil_a_la_une()}
+                </span>
+                <div className="relative m-3 max-w-lg overflow-hidden rounded-[1.5rem] border border-white/30 bg-logo-blue/80 p-5 text-white shadow-[0_20px_50px_-12px] shadow-night/50 backdrop-blur-xl backdrop-saturate-150 md:m-5 md:p-7">
+                  <div
+                    aria-hidden
+                    className="absolute inset-x-0 top-0 -z-10 h-1/2 bg-linear-to-b from-white/15 to-transparent"
+                  />
+                  <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-extrabold uppercase text-sun ring-1 ring-white/25">
+                    {une.axe.libelle}
+                  </span>
+                  <h4 className="mt-3 font-display text-2xl leading-tight md:text-3xl">
+                    {une.titre}
+                  </h4>
+                  <p className="mt-2 line-clamp-3 font-medium text-white/90">{une.chapo}</p>
+                  <p className="mt-2 text-sm font-semibold text-white/75">
+                    {signer(une.signature)}
+                  </p>
+                  <Link
+                    to="/articles/$adresse"
+                    params={{ adresse: une.adresse }}
+                    className="btn-fx mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 text-[15px] font-bold text-primary-foreground after:absolute after:inset-0"
+                  >
+                    {m.accueil_lire_article()} <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+              </article>
+
+              {/* Carrousel continu, à partir de 3 articles : la liste est doublée pour boucler sans saut, et s'arrête
+                  au survol. Chaque article est une photo pleine, son titre posé sur un bandeau de verre blanc. */}
+              {afficherCarrousel(articles.length) && (
+                <div className="group/defile mt-5 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+                  <ul className="flex w-max gap-4 py-2 motion-safe:animate-marquee group-hover/defile:[animation-play-state:paused] md:gap-5">
+                    {[...articles, ...articles].map((a, i) => (
+                      <li
+                        key={`${a.adresse}-${i}`}
+                        aria-hidden={i >= articles.length}
+                        className="card-fx group relative isolate flex aspect-[4/5] w-60 shrink-0 items-end overflow-hidden rounded-3xl bg-linear-to-br from-logo-red to-rose shadow-card sm:w-64"
                       >
-                        {s.t}
-                      </a>
-                    </h4>
-                    <p className="mt-1 line-clamp-2 text-sm font-medium text-ink/70">{s.d}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
+                        {a.couverture && (
+                          <Couverture
+                            adresse={a.adresse}
+                            photo={a.couverture}
+                            taille="vignette"
+                            className="absolute inset-0 -z-10 !h-full transition duration-500 group-hover:scale-110"
+                          />
+                        )}
+                        <div className="m-2.5 w-full rounded-2xl border border-white/60 bg-white/80 p-3.5 shadow-card backdrop-blur-lg backdrop-saturate-150">
+                          <span className="rounded-full bg-logo-blue px-2.5 py-0.5 text-[11px] font-extrabold uppercase text-primary-foreground">
+                            {a.axe.libelle}
+                          </span>
+                          <h4 className="mt-2 font-sans font-extrabold leading-snug text-ink">
+                            <Link
+                              to="/articles/$adresse"
+                              params={{ adresse: a.adresse }}
+                              tabIndex={i >= articles.length ? -1 : undefined}
+                              className="after:absolute after:inset-0"
+                            >
+                              {a.titre}
+                            </Link>
+                          </h4>
+                          <p className="mt-1 line-clamp-2 text-sm font-medium text-ink/70">
+                            {a.chapo}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         <AgendaSidebar evenements={prochains} />

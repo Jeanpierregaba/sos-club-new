@@ -50,7 +50,8 @@ MODULES: dict[str, tuple[str, bool, tuple[Action, ...]]] = {
     "moderation": ("Modération", True, (C, A, D)),
     # La file des clubs et des passations arrive avec la spec 019 ; le droit `clubs` existait déjà.
     "clubs": ("Clubs et DRE", True, (C, CR, M, A)),
-    "contenus": ("Contenus et rubriques", False, (C, CR, M, S, A, D)),
+    # Articles de l'équipe nationale (spec 061) : niveau national seulement.
+    "contenus": ("Articles de l'équipe", True, (C, CR, M, S, A, D)),
     # Agenda (spec 041) : événements nationaux et régionaux, décisions sur ceux des clubs. Les campagnes viendront avec R21.
     "agenda": ("Agenda et campagnes", True, (C, CR, M, S, A, D)),
     # Archive des rapports (spec 038) : les décisions passent par la modération ; ici, lire et exporter.
@@ -130,7 +131,8 @@ NOTES: dict[str, str] = {
     "quiz": "L'export des candidats à la certification demande « Inscrits : exporter ».",
     "points": "Donne aussi la page « Gold » des jeux.",
     "agenda": "Annuler un événement de club demande « Dépublier » ; un événement de l'équipe, « Modifier ».",
-    "contenus": "Aucun écran ne s'en sert encore : les décisions sur les contenus passent par « Modération ».",
+    "contenus": "Niveau national seulement. « Approuver » publie sans relecture et choisit l'article à la une ; sans"
+    " lui, « Soumettre » envoie l'article en relecture.",
     "inscrits": "Les cartes se suspendent avec « Cartes et QR codes ».",
     "maintenance": "« Modifier » laisse entrer pendant la maintenance, pour la lever ; la page demande « Consulter ».",
     "referentiel": "Les DRE, IESG, axes et types d'activité. Les lire demande « Clubs et DRE : consulter ».",

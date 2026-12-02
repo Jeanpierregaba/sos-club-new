@@ -36,7 +36,7 @@ export function MesPartages() {
         <p className="mt-3 text-sm text-muted-foreground">
           Partage un article sur tes réseaux, puis déclare le lien de ta publication depuis la page
           de l'article : tu gagnes des points une fois le partage vérifié.{" "}
-          <Link to="/articles" className="font-bold text-logo-blue hover:underline">
+          <Link to="/magazine" className="font-bold text-logo-blue hover:underline">
             Voir les articles
           </Link>
         </p>

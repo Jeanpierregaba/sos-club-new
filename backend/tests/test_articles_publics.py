@@ -74,7 +74,7 @@ def test_rien_nest_public_avant_lapprobation(client: TestClient, auteur: Navigat
     refuse = soumettre(auteur, titre="Refusé")
     decider(moderateur, refuse["id"], "refuser", "Non.")
 
-    assert client.get(PUBLICS).json() == {"articles": [], "page": 1, "pages": 1, "total": 0}
+    assert client.get(PUBLICS).json() == {"une": None, "articles": [], "page": 1, "pages": 1, "total": 0}
     for titre in ("un-brouillon", "en-attente", "a-corriger", "refuse"):
         assert client.get(f"{PUBLICS}/{titre}").status_code == 404
     assert en_attente["adresse"] is None

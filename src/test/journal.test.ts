@@ -83,6 +83,7 @@ const TYPES = [
   "rapport_activite",
   "rapport_mensuel",
   "bilan_semestriel",
+  "article_equipe",
 ];
 
 describe("libellés du journal d'audit", () => {

@@ -144,7 +144,8 @@ class PhotoPublique(BaseModel):
 
 class ResumeArticle(BaseModel):
     # « article » : un article personnel ; « actualite » : une actualité du club (spec 026), signée du club.
-    nature: Literal["article", "actualite"]
+    # « equipe » : un article de l'équipe nationale (spec 061), signé de l'équipe.
+    nature: Literal["article", "actualite", "equipe"]
     adresse: str
     titre: str
     chapo: str
@@ -155,6 +156,8 @@ class ResumeArticle(BaseModel):
 
 
 class ArticlesPublics(BaseModel):
+    # En page 1 : l'article à la une (spec 061), que `articles` ne répète pas. `total` le compte.
+    une: ResumeArticle | None = None
     articles: list[ResumeArticle]
     page: int
     pages: int
@@ -165,3 +168,37 @@ class ArticlePublic(ResumeArticle):
     texte: str
     # Les autres photos, en galerie sous le texte (spec 024).
     photos: list[PhotoPublique]
+
+
+# Articles de l'équipe (spec 061) ---------------------------------------------------------------------------------
+
+
+class ArticleEquipe(ArticleAuteur):
+    a_la_une: bool
+
+
+class ResumeArticleEquipe(ResumeArticleAuteur):
+    axe_code: str | None
+    a_la_une: bool
+
+
+class UneActuelle(BaseModel):
+    """L'article choisi par l'équipe, de n'importe quel auteur ; nul si la une est le dernier publié."""
+
+    adresse: str
+    titre: str
+    nature: Literal["article", "actualite", "equipe"]
+
+
+class ArticlesEquipe(BaseModel):
+    articles: list[ResumeArticleEquipe]
+    une: UneActuelle | None
+
+
+class ChoixUne(BaseModel):
+    adresse: str = Field(min_length=1, max_length=140)
+
+
+class RetraitArticleEntree(BaseModel):
+    version: int
+    motif: str = Field(min_length=10, max_length=2000)

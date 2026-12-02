@@ -92,3 +92,22 @@ Il ne se corrige ni ne se retire du site : il n'est jamais publié, seulement va
 (republication ou partage de son propre article) et une clé par article, personne et réseau ; il refuse
 l'approbation si l'article a été retiré du site. Un index partiel sur `donnees ->> 'cle_lien'` sert au contrôle des
 publications déjà déclarées.
+
+## Note (2026-12-02, spec 061)
+
+Un type de plus : `article_equipe`, l'article de l'équipe nationale, signé « Équipe nationale des Clubs Santé ». Il
+se lit comme un article (adresse, photos, commentaires, partages) et ne rapporte aucun point. Deux réglages :
+
+- `collectif` : le contenu appartient à l'équipe. Tout collaborateur qui a le droit « Contenus » le modifie, le plafond
+  de la file compte ceux de l'équipe, et le compte de son créateur, désactivé depuis, ne bloque pas sa publication ;
+- `domaine_droit="contenus"` : le décider dans la file exige « Contenus : approuver ».
+
+La décision `approuver` est découpée en deux temps : les vérifications (dont « un auteur ne décide jamais de son
+propre contenu »), puis `mettre_en_ligne`. De même, `depublier` appelle `retirer_du_site`. La publication directe
+d'un article de l'équipe (`POST /admin/articles/{id}/publier`, « Contenus : approuver ») appelle `mettre_en_ligne`
+sans passer par la file. Elle est réservée à ce type : la règle reste entière pour tous les contenus des élèves, des
+encadreurs et des clubs. La décision reste enregistrée, avec son auteur, dans l'historique et le journal.
+
+L'article à la une tient dans la table `article_a_la_une`, d'une seule ligne. Le crochet `au_retrait` des trois types
+d'articles la vide quand l'article choisi quitte le site ; `retirer_definitivement` appelle désormais ce crochet lui
+aussi.

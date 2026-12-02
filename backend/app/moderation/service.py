@@ -37,9 +37,12 @@ SOUMETTABLES = {EtatContenu.brouillon, EtatContenu.a_corriger}
 async def contenu_de(
     db: AsyncSession, auteur: Utilisateur, contenu_id: UUID, type: str, *, verrouiller: bool = False
 ) -> Contenu:
-    """Le contenu de cet auteur, sinon Introuvable : un contenu d'un autre répond comme s'il n'existait pas."""
+    """Le contenu de cet auteur, sinon Introuvable : un contenu d'un autre répond comme s'il n'existait pas. Un
+    contenu collectif (un article de l'équipe, spec 061) appartient à l'équipe : la route a déjà vérifié le droit."""
     contenu = await db.get(Contenu, contenu_id, with_for_update=verrouiller, populate_existing=verrouiller)
-    if contenu is None or contenu.auteur_id != auteur.id or contenu.type != type:
+    if contenu is None or contenu.type != type:
+        raise Introuvable
+    if contenu.auteur_id != auteur.id and not type_de(type).collectif:
         raise Introuvable
     return contenu
 
@@ -177,11 +180,11 @@ async def soumettre(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, adr
     if travail is None or travail.etat is not EtatVersion.travail:
         raise Refus("Corrige ton contenu avant de le soumettre de nouveau.", 409)
     await verrouiller_auteur(db, auteur)
-    en_attente = await db.scalar(
-        select(func.count())
-        .select_from(Contenu)
-        .where(Contenu.auteur_id == auteur.id, Contenu.type == contenu.type, Contenu.etat == EtatContenu.en_attente)
-    )
+    filtre = [Contenu.type == contenu.type, Contenu.etat == EtatContenu.en_attente]
+    # Un contenu collectif (spec 061) appartient à l'équipe : le plafond compte ceux de l'équipe, pas de son créateur.
+    if not type_de(contenu.type).collectif:
+        filtre.append(Contenu.auteur_id == auteur.id)
+    en_attente = await db.scalar(select(func.count()).select_from(Contenu).where(*filtre))
     # Compté par type : des commentaires en attente ne bloquent pas un article, et l'inverse.
     plafond = type_de(contenu.type).max_en_attente
     if (en_attente or 0) >= plafond:
@@ -228,6 +231,9 @@ async def retirer_definitivement(db: AsyncSession, contenu: Contenu, auteur: Uti
     contenu.version_travail_id = None
     contenu.version_publiee_id = None
     contenu.etat = EtatContenu.retire
+    retrait = type_de(contenu.type).au_retrait
+    if retrait is not None:
+        await retrait(db, contenu)
     journaliser(
         db, f"{contenu.type}_retire", auteur, cible_type="contenu", cible_id=contenu.id,
         perimetre=contenu.dre_code or "national", details={}, adresse_ip=adresse_ip,

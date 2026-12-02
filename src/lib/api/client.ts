@@ -825,10 +825,12 @@ export const chargerPodiumClubs = () => requeteApi<ClubPodium[]>("/api/clubs/pod
 
 // Articles (spec 023) : rédaction par l'auteur, lecture publique, modération. Les actualités du club (spec 026)
 // passent par les mêmes routes, sous /clubs/moi/actualites : chaque fonction prend la nature du contenu.
-export type Nature = "article" | "actualite";
+// Les articles de l'équipe (spec 061) aussi, sous /admin/articles, avec la nature « equipe ».
+export type Nature = "article" | "actualite" | "equipe";
 const REDACTION: Record<Nature, string> = {
   article: "/api/mes-articles",
   actualite: "/api/clubs/moi/actualites",
+  equipe: "/api/admin/articles",
 };
 export const chargerMesArticles = (nature: Nature = "article") =>
   requeteApi<MesArticles>(REDACTION[nature]);
@@ -840,13 +842,44 @@ export const modifierArticle = (id: string, entree: ArticleEcriture, nature: Nat
   envoyerJson<ArticleAuteur>(`${REDACTION[nature]}/${id}`, entree, "PATCH");
 export const soumettreArticle = (id: string, version: number, nature: Nature = "article") =>
   envoyerJson<ArticleAuteur>(`${REDACTION[nature]}/${id}/soumettre`, { version });
+// Retirer de la file : pour l'équipe, la route s'appelle « reprendre » (« retirer » y retire du site).
 export const retirerArticle = (id: string, version: number, nature: Nature = "article") =>
-  envoyerJson<ArticleAuteur>(`${REDACTION[nature]}/${id}/retirer`, { version });
+  envoyerJson<ArticleAuteur>(
+    `${REDACTION[nature]}/${id}/${nature === "equipe" ? "reprendre" : "retirer"}`,
+    { version },
+  );
 export const supprimerArticle = (id: string, nature: Nature = "article") =>
   envoyerJson<void>(`${REDACTION[nature]}/${id}`, undefined, "DELETE");
 
-export const chargerArticles = (filtres: { page?: number; axe?: string } = {}) =>
-  requeteApi<ArticlesPublics>(avecParametres("/api/articles", filtres));
+// `une` : l'article à la une à part, en page 1 (spec 061) ; la liste ne le répète pas.
+export const chargerArticles = (
+  filtres: {
+    page?: number | undefined;
+    axe?: string | undefined;
+    taille?: number;
+    une?: boolean;
+  } = {},
+) =>
+  requeteApi<ArticlesPublics>(
+    avecParametres("/api/articles", { ...filtres, une: filtres.une ? "true" : undefined }),
+  );
+
+// Articles de l'équipe nationale (spec 061) : liste, publication directe, retrait du site et article à la une.
+export type ArticleEquipe = Schemas["ArticleEquipe"];
+export type ArticlesEquipe = Schemas["ArticlesEquipe"];
+export type ResumeArticleEquipe = Schemas["ResumeArticleEquipe"];
+const ARTICLES_EQUIPE = REDACTION.equipe;
+export const chargerArticlesEquipe = (etat?: string) =>
+  requeteApi<ArticlesEquipe>(avecParametres(ARTICLES_EQUIPE, { etat }));
+export const chargerArticleEquipe = (id: string) =>
+  requeteApi<ArticleEquipe>(`${ARTICLES_EQUIPE}/${id}`);
+export const publierArticleEquipe = (id: string, version: number) =>
+  envoyerJson<ArticleEquipe>(`${ARTICLES_EQUIPE}/${id}/publier`, { version });
+export const retirerArticleEquipe = (id: string, version: number, motif: string) =>
+  envoyerJson<ArticleEquipe>(`${ARTICLES_EQUIPE}/${id}/retirer`, { version, motif });
+export const choisirUne = (adresse: string) =>
+  envoyerJson<void>(`${ARTICLES_EQUIPE}/une`, { adresse }, "PUT");
+export const retirerUne = () => envoyerJson<void>(`${ARTICLES_EQUIPE}/une`, undefined, "DELETE");
 export const chargerArticle = (adresse: string) =>
   requeteApi<ArticlePublic>(`/api/articles/${encodeURIComponent(adresse)}`);
 

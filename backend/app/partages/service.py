@@ -34,6 +34,9 @@ from app.partages.schemas import (
 from app.points import service as points
 from app.points.models import LigneBareme, MouvementPoints
 
+# Un article d'élève ou d'encadreur, ou un article de l'équipe (spec 061) ; pas une actualité de club.
+COMMENTABLES = (ARTICLE, "article_equipe")
+
 TYPE = "partage"
 PAR_JOUR = 3
 LIMITE_MIENS = 200
@@ -152,7 +155,7 @@ PARTAGE = enregistrer(
 async def _article_publie(db: AsyncSession, adresse: str) -> Contenu:
     article = await db.scalar(
         select(Contenu).where(
-            Contenu.adresse == adresse, Contenu.type == ARTICLE, Contenu.version_publiee_id.is_not(None)
+            Contenu.adresse == adresse, Contenu.type.in_(COMMENTABLES), Contenu.version_publiee_id.is_not(None)
         )
     )
     if article is None:

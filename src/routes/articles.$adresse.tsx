@@ -48,12 +48,13 @@ function Article() {
         <div className="mx-auto max-w-3xl px-5 pb-10 pt-8 md:pt-12">
           <FilAriane
             rubrique={m.menu_actualites()}
-            parent={{ t: m.articles_fil(), href: "/articles" }}
+            parent={{ t: m.menu_magazine(), href: "/magazine" }}
             page={article.titre}
           />
           <Link
-            to="/articles"
+            to="/magazine"
             search={{ axe: article.axe.code }}
+            hash="articles"
             className="mt-8 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-logo-blue shadow-sm"
           >
             {article.axe.libelle}
@@ -91,14 +92,14 @@ function Article() {
         )}
         <TexteArticle texte={article.texte} />
         <Galerie adresse={article.adresse} photos={article.photos} />
-        {/* Le partage vérifié (spec 044) et les commentaires portent sur les articles personnels, pas sur les
+        {/* Le partage vérifié (spec 044) et les commentaires portent sur les articles personnels et ceux de l'équipe (spec 061), pas sur les
             actualités d'un club. */}
-        {article.nature === "article" && (
+        {article.nature !== "actualite" && (
           <PartagerArticle adresse={article.adresse} titre={article.titre} />
         )}
-        {article.nature === "article" && <Commentaires adresse={article.adresse} />}
+        {article.nature !== "actualite" && <Commentaires adresse={article.adresse} />}
         <Link
-          to="/articles"
+          to="/magazine"
           className="mt-12 inline-flex items-center gap-2 font-bold text-logo-blue hover:underline"
         >
           <ArrowLeft className="size-4" /> {m.article_tous()}
@@ -117,7 +118,7 @@ function Introuvable() {
         <h1 className="text-4xl text-logo-blue">{m.article_introuvable()}</h1>
         <p className="mt-3 text-muted-foreground">{m.article_introuvable_texte()}</p>
         <Link
-          to="/articles"
+          to="/magazine"
           className="btn-fx mt-8 inline-flex rounded-full bg-primary px-6 py-3 font-bold text-primary-foreground"
         >
           {m.article_voir_tous()}

@@ -92,7 +92,7 @@ function MesCommentaires() {
           <div className="mt-8 rounded-3xl bg-card p-8 text-center shadow-card">
             <MessageCircle className="mx-auto size-10 text-logo-blue/40" />
             <p className="mt-3 font-semibold">Tu n'as encore commenté aucun article.</p>
-            <Link to="/articles" className="text-sm font-bold text-logo-blue hover:underline">
+            <Link to="/magazine" className="text-sm font-bold text-logo-blue hover:underline">
               Lire les articles
             </Link>
           </div>

@@ -38,7 +38,7 @@ router_public = APIRouter(prefix="/articles", tags=["articles"])
 
 
 @contextmanager
-def _traduire() -> Iterator[None]:
+def traduire() -> Iterator[None]:
     try:
         yield
     except moteur.Introuvable:
@@ -49,6 +49,29 @@ def _traduire() -> Iterator[None]:
 
 Taille = Literal["grande", "vignette"]
 _LEGENDE = TypeAdapter(Legende)
+
+
+async def photo_recue(fichier: UploadFile, attestation: bool, legende: str | None) -> tuple[bytes, str | None]:
+    """Les contrôles d'une photo envoyée, avant tout traitement : attestation, légende et taille."""
+    if not attestation:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Coche l'attestation : tu dois avoir l'accord des personnes reconnaissables sur la photo.",
+        )
+    try:
+        legende_propre = _LEGENDE.validate_python(legende) or None if legende else None
+    except ValidationError:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "La légende tient sur une ligne de 200 caractères au plus."
+        ) from None
+    # Starlette a déjà reçu le formulaire (dans /tmp) : on n'en lit que la limite + 1 octet pour décider.
+    octets = await fichier.read(settings.photo_octets_max + 1)
+    if len(octets) > settings.photo_octets_max:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Cette photo dépasse {settings.photo_octets_max // (1024 * 1024)} Mo : réduis-la avant de l'envoyer.",
+        )
+    return octets, legende_propre
 
 
 def routes_de_redaction(
@@ -66,24 +89,24 @@ def routes_de_redaction(
 
     @router.post("", status_code=status.HTTP_201_CREATED)
     async def creer(entree: ArticleEcriture, db: Base, auteur: Redacteur) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.creer(
                 db, auteur, entree, type=type, club_id=await club_de(db, auteur) if club_de else None
             )
 
     @router.get("/{contenu_id}")
     async def lire(contenu_id: UUID, db: Base, auteur: Redacteur) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.lire(db, auteur, contenu_id, type=type)
 
     @router.patch("/{contenu_id}")
     async def modifier(contenu_id: UUID, entree: ArticleEcriture, db: Base, auteur: Redacteur) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.modifier(db, auteur, contenu_id, entree, type=type)
 
     @router.delete("/{contenu_id}", status_code=status.HTTP_204_NO_CONTENT)
     async def supprimer(contenu_id: UUID, db: Base, auteur: Redacteur) -> Response:
-        with _traduire():
+        with traduire():
             await service.supprimer(db, auteur, contenu_id, type=type)
         return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -91,14 +114,14 @@ def routes_de_redaction(
     async def soumettre(
         contenu_id: UUID, entree: VersionEntree, request: Request, db: Base, auteur: Redacteur
     ) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.soumettre(db, auteur, contenu_id, entree.version, adresse_ip(request), type=type)
 
     @router.post("/{contenu_id}/retirer")
     async def retirer(
         contenu_id: UUID, entree: VersionEntree, request: Request, db: Base, auteur: Redacteur
     ) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.retirer(db, auteur, contenu_id, entree.version, adresse_ip(request), type=type)
 
         # Photos (spec 024) ------------------------------------------------------------------------------------------
@@ -115,25 +138,8 @@ def routes_de_redaction(
         legende: Annotated[str | None, Form(max_length=400)] = None,
         couverture: Annotated[bool, Form()] = False,
     ) -> ArticleAuteur:
-        if not attestation:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                "Coche l'attestation : tu dois avoir l'accord des personnes reconnaissables sur la photo.",
-            )
-        try:
-            legende_propre = _LEGENDE.validate_python(legende) or None if legende else None
-        except ValidationError:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT, "La légende tient sur une ligne de 200 caractères au plus."
-            ) from None
-        # Starlette a déjà reçu le formulaire (dans /tmp) : on n'en lit que la limite + 1 octet pour décider.
-        octets = await fichier.read(settings.photo_octets_max + 1)
-        if len(octets) > settings.photo_octets_max:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
-                f"Cette photo dépasse {settings.photo_octets_max // (1024 * 1024)} Mo : réduis-la avant de l'envoyer.",
-            )
-        with _traduire():
+        octets, legende_propre = await photo_recue(fichier, attestation, legende)
+        with traduire():
             return await service.ajouter_photo(
                 db, auteur, contenu_id, version, octets, legende_propre, couverture, adresse_ip(request), type=type
             )
@@ -142,14 +148,14 @@ def routes_de_redaction(
     async def modifier_photo(
         contenu_id: UUID, photo_id: UUID, entree: PhotoModification, db: Base, auteur: Redacteur
     ) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.modifier_photo(db, auteur, contenu_id, photo_id, entree, type=type)
 
     @router.delete("/{contenu_id}/photos/{photo_id}")
     async def retirer_photo(
         contenu_id: UUID, photo_id: UUID, version: int, request: Request, db: Base, auteur: Redacteur
     ) -> ArticleAuteur:
-        with _traduire():
+        with traduire():
             return await service.retirer_photo(
                 db, auteur, contenu_id, photo_id, version, adresse_ip(request), type=type
             )
@@ -163,7 +169,7 @@ def routes_de_redaction(
         db: Base,
         utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)],
     ) -> Response:
-        with _traduire():
+        with traduire():
             octets = await photos.lire_pour_auteur(db, utilisateur, contenu_id, type, photo_id, taille)
         return reponse.image(octets, publique=False)
 
@@ -176,9 +182,13 @@ routes_de_redaction(router_auteur, Auteur, service.TYPE)
 
 @router_public.get("")
 async def articles(
-    db: Base, page: Annotated[int, Query(ge=1, le=1000)] = 1, axe: Annotated[str | None, Query(max_length=40)] = None
+    db: Base,
+    page: Annotated[int, Query(ge=1, le=1000)] = 1,
+    axe: Annotated[str | None, Query(max_length=40)] = None,
+    taille: Annotated[int | None, Query(ge=1, le=24)] = None,
+    une: bool = False,
 ) -> ArticlesPublics:
-    return await public.lister(db, page, axe)
+    return await public.lister(db, page, axe, taille, avec_une=une)
 
 
 @router_public.get("/{adresse}")
@@ -193,6 +203,6 @@ async def article(adresse: Annotated[str, Path(max_length=140)], db: Base) -> Ar
 async def photo_publique(
     adresse: Annotated[str, Path(max_length=140)], photo_id: UUID, taille: Taille, db: Base
 ) -> Response:
-    with _traduire():
+    with traduire():
         octets = await photos.lire_publique(db, public.TYPES, adresse, photo_id, taille)
     return reponse.image(octets, publique=True)

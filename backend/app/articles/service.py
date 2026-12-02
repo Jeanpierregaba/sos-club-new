@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.articles import une
 from app.articles.schemas import (
     ArticleAuteur,
     ArticleEcriture,
@@ -35,11 +36,12 @@ ARTICLE = enregistrer(
         actions_auteur={Role.eleve: ARTICLE_ELEVE, Role.encadreur: ARTICLE_ENCADREUR},
         titre=lambda donnees: str(donnees["titre"]),
         lien_auteur=lambda contenu_id: f"/mes-articles/{contenu_id}",
+        au_retrait=une.liberer,
     )
 )
 
 
-async def _verifier_axe(db: AsyncSession, axe_code: str, actuel: str | None) -> None:
+async def verifier_axe(db: AsyncSession, axe_code: str, actuel: str | None) -> None:
     """Un axe désactivé reste accepté s'il était déjà celui de l'article (spec 016) ; sinon, il doit être actif."""
     if axe_code == actuel:
         return
@@ -48,7 +50,7 @@ async def _verifier_axe(db: AsyncSession, axe_code: str, actuel: str | None) -> 
         raise Refus("Choisis un axe parmi les axes proposés.")
 
 
-def _donnees(entree: ArticleEcriture) -> dict[str, Any]:
+def donnees(entree: ArticleEcriture) -> dict[str, Any]:
     return ChampsArticle.model_validate(entree.model_dump(exclude={"version"})).model_dump()
 
 
@@ -123,8 +125,8 @@ async def mes_articles(db: AsyncSession, auteur: Utilisateur, *, type: str = TYP
 async def creer(
     db: AsyncSession, auteur: Utilisateur, entree: ArticleEcriture, *, type: str = TYPE, club_id: UUID | None = None
 ) -> ArticleAuteur:
-    await _verifier_axe(db, entree.axe_code, None)
-    contenu = await moteur.creer(db, auteur, type, _donnees(entree), club_id=club_id)
+    await verifier_axe(db, entree.axe_code, None)
+    contenu = await moteur.creer(db, auteur, type, donnees(entree), club_id=club_id)
     await db.commit()
     return await article_auteur(db, contenu)
 
@@ -139,8 +141,8 @@ async def modifier(
     contenu = await moteur.contenu_de(db, auteur, contenu_id, type, verrouiller=True)
     moteur.verifier_version(contenu, entree.version)
     actuelle = await moteur.version_visible_auteur(db, contenu)
-    await _verifier_axe(db, entree.axe_code, actuelle.donnees.get("axe_code"))
-    await moteur.modifier(db, contenu, _donnees(entree))
+    await verifier_axe(db, entree.axe_code, actuelle.donnees.get("axe_code"))
+    await moteur.modifier(db, contenu, donnees(entree))
     await db.commit()
     return await article_auteur(db, contenu)
 

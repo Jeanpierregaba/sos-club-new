@@ -171,7 +171,9 @@ def test_le_seed_prepare_une_actualite_et_une_proposition_de_fiche(
     )
     assert sorted((t, e.value) for t, e in lignes) == [("actualite", "publie"), ("fiche_club", "en_attente")]
     natures = [a["nature"] for a in client.get("/api/articles").json()["articles"]]
-    assert sorted(natures) == ["actualite", "article"]
+    # Deux articles de l'équipe publiés (spec 061), le plus récent à la une.
+    assert sorted(natures) == ["actualite", "article", "equipe", "equipe"]
+    assert client.get("/api/articles", params={"une": "true"}).json()["une"]["adresse"] == "article-de-test-equipe-1"
 
 
 def test_le_seed_prepare_lagenda_une_seule_fois(client: TestClient, en_base: Callable[..., Any]) -> None:

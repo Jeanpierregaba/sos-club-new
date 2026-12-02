@@ -4130,6 +4130,181 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_articles_get"];
+        put?: never;
+        /** Creer */
+        post: operations["creer_api_admin_articles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/une": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choisir Une */
+        put: operations["choisir_une_api_admin_articles_une_put"];
+        post?: never;
+        /** Retirer Une */
+        delete: operations["retirer_une_api_admin_articles_une_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire */
+        get: operations["lire_api_admin_articles__contenu_id__get"];
+        put?: never;
+        post?: never;
+        /** Supprimer */
+        delete: operations["supprimer_api_admin_articles__contenu_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier */
+        patch: operations["modifier_api_admin_articles__contenu_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/soumettre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Soumettre */
+        post: operations["soumettre_api_admin_articles__contenu_id__soumettre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/reprendre": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reprendre */
+        post: operations["reprendre_api_admin_articles__contenu_id__reprendre_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/publier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publier */
+        post: operations["publier_api_admin_articles__contenu_id__publier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retirer Du Site */
+        post: operations["retirer_du_site_api_admin_articles__contenu_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter Photo */
+        post: operations["ajouter_photo_api_admin_articles__contenu_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Photo */
+        delete: operations["retirer_photo_api_admin_articles__contenu_id__photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Photo */
+        patch: operations["modifier_photo_api_admin_articles__contenu_id__photos__photo_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/articles/{contenu_id}/photos/{photo_id}/{taille}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Photo */
+        get: operations["lire_photo_api_admin_articles__contenu_id__photos__photo_id___taille__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/articles/{adresse}/commentaires": {
         parameters: {
             query?: never;
@@ -5952,13 +6127,49 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** ArticleEquipe */
+        ArticleEquipe: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            etat: components["schemas"]["EtatContenu"];
+            /** Version */
+            version: number;
+            champs: components["schemas"]["ChampsArticle"];
+            /** En Ligne */
+            en_ligne: boolean;
+            /** Adresse */
+            adresse: string | null;
+            /** Modifiable */
+            modifiable: boolean;
+            /** Soumettable */
+            soumettable: boolean;
+            /** Supprimable */
+            supprimable: boolean;
+            derniere_decision: components["schemas"]["DerniereDecision"] | null;
+            /** Photos */
+            photos: components["schemas"]["PhotoAuteur"][];
+            /** Soumis Le */
+            soumis_le: string | null;
+            /** Publie Le */
+            publie_le: string | null;
+            /**
+             * Modifie Le
+             * Format: date-time
+             */
+            modifie_le: string;
+            /** A La Une */
+            a_la_une: boolean;
+        };
         /** ArticlePublic */
         ArticlePublic: {
             /**
              * Nature
              * @enum {string}
              */
-            nature: "article" | "actualite";
+            nature: "article" | "actualite" | "equipe";
             /** Adresse */
             adresse: string;
             /** Titre */
@@ -5978,8 +6189,15 @@ export interface components {
             /** Photos */
             photos: components["schemas"]["PhotoPublique"][];
         };
+        /** ArticlesEquipe */
+        ArticlesEquipe: {
+            /** Articles */
+            articles: components["schemas"]["ResumeArticleEquipe"][];
+            une: components["schemas"]["UneActuelle"] | null;
+        };
         /** ArticlesPublics */
         ArticlesPublics: {
+            une?: components["schemas"]["ResumeArticle"] | null;
             /** Articles */
             articles: components["schemas"]["ResumeArticle"][];
             /** Page */
@@ -6230,6 +6448,25 @@ export interface components {
             fichier: string;
             /** Version */
             version: number;
+        };
+        /** Body_ajouter_photo_api_admin_articles__contenu_id__photos_post */
+        Body_ajouter_photo_api_admin_articles__contenu_id__photos_post: {
+            /** Fichier */
+            fichier: string;
+            /** Version */
+            version: number;
+            /**
+             * Attestation
+             * @default false
+             */
+            attestation: boolean;
+            /** Legende */
+            legende?: string | null;
+            /**
+             * Couverture
+             * @default false
+             */
+            couverture: boolean;
         };
         /** Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post */
         Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post: {
@@ -6772,6 +7009,11 @@ export interface components {
              * @enum {string}
              */
             lettre: "A" | "B" | "C" | "D";
+        };
+        /** ChoixUne */
+        ChoixUne: {
+            /** Adresse */
+            adresse: string;
         };
         /**
          * Classe
@@ -11878,7 +12120,7 @@ export interface components {
              * Nature
              * @enum {string}
              */
-            nature: "article" | "actualite";
+            nature: "article" | "actualite" | "equipe";
             /** Adresse */
             adresse: string;
             /** Titre */
@@ -11914,6 +12156,30 @@ export interface components {
              */
             modifie_le: string;
         };
+        /** ResumeArticleEquipe */
+        ResumeArticleEquipe: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titre */
+            titre: string;
+            etat: components["schemas"]["EtatContenu"];
+            /** En Ligne */
+            en_ligne: boolean;
+            /** Adresse */
+            adresse: string | null;
+            /**
+             * Modifie Le
+             * Format: date-time
+             */
+            modifie_le: string;
+            /** Axe Code */
+            axe_code: string | null;
+            /** A La Une */
+            a_la_une: boolean;
+        };
         /** ResumePoints */
         ResumePoints: {
             semestre: components["schemas"]["SemestreResume"] | null;
@@ -11938,6 +12204,13 @@ export interface components {
             temps_total_s: number;
             /** Temps Moyen S */
             temps_moyen_s: number;
+        };
+        /** RetraitArticleEntree */
+        RetraitArticleEntree: {
+            /** Version */
+            version: number;
+            /** Motif */
+            motif: string;
         };
         /** RetraitEntree */
         RetraitEntree: {
@@ -12686,6 +12959,21 @@ export interface components {
          * @enum {string}
          */
         TypeExport: "agrege" | "nominatif";
+        /**
+         * UneActuelle
+         * @description L'article choisi par l'équipe, de n'importe quel auteur ; nul si la une est le dernier publié.
+         */
+        UneActuelle: {
+            /** Adresse */
+            adresse: string;
+            /** Titre */
+            titre: string;
+            /**
+             * Nature
+             * @enum {string}
+             */
+            nature: "article" | "actualite" | "equipe";
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -20959,6 +21247,8 @@ export interface operations {
             query?: {
                 page?: number;
                 axe?: string | null;
+                taille?: number | null;
+                une?: boolean;
             };
             header?: never;
             path?: never;
@@ -21023,6 +21313,490 @@ export interface operations {
             header?: never;
             path: {
                 adresse: string;
+                photo_id: string;
+                taille: "grande" | "vignette";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_articles_get: {
+        parameters: {
+            query?: {
+                etat?: components["schemas"]["EtatContenu"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticlesEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    creer_api_admin_articles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArticleEcriture"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    choisir_une_api_admin_articles_une_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChoixUne"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_une_api_admin_articles_une_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lire_api_admin_articles__contenu_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_api_admin_articles__contenu_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_api_admin_articles__contenu_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArticleEcriture"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    soumettre_api_admin_articles__contenu_id__soumettre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__articles__schemas__VersionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reprendre_api_admin_articles__contenu_id__reprendre_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__articles__schemas__VersionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publier_api_admin_articles__contenu_id__publier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__articles__schemas__VersionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_du_site_api_admin_articles__contenu_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetraitArticleEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_photo_api_admin_articles__contenu_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_ajouter_photo_api_admin_articles__contenu_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_photo_api_admin_articles__contenu_id__photos__photo_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                contenu_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_photo_api_admin_articles__contenu_id__photos__photo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoModification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArticleEquipe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_photo_api_admin_articles__contenu_id__photos__photo_id___taille__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
                 photo_id: string;
                 taille: "grande" | "vignette";
             };

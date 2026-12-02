@@ -64,6 +64,10 @@ class TypeContenu:
     a_chaque_approbation: Callable[[AsyncSession, Contenu, dict[str, Any], bool], Awaitable[None]] | None = None
     # Appelée quand le contenu est retiré du site, dans la transaction de la décision.
     au_retrait: Callable[[AsyncSession, Contenu], Awaitable[None]] | None = None
+    # Spec 061 (articles de l'équipe) -----------------------------------------------------------------------------
+    # Le contenu appartient à l'équipe, pas à son créateur : tout collaborateur qui a le droit du domaine le modifie,
+    # et le compte du créateur (désactivé depuis) ne bloque pas sa publication.
+    collectif: bool = False
 
 
 TYPES: dict[str, TypeContenu] = {}

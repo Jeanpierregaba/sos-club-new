@@ -102,6 +102,8 @@ const CONTENUS_MODERES: [code: string, libelle: string, accord: "" | "e", etapes
   ["rapport_activite", "Rapport d'activité", "", RAPPORT],
   ["rapport_mensuel", "Rapport mensuel", "", RAPPORT],
   ["bilan_semestriel", "Bilan semestriel", "", RAPPORT],
+  // Articles de l'équipe nationale (spec 061) : « retiré par son auteur » est la reprise d'une relecture.
+  ["article_equipe", "Article de l'équipe", "", PUBLIE],
 ];
 const ACTIONS_MODERATION = Object.fromEntries(
   CONTENUS_MODERES.flatMap(([code, libelle, accord, etapes]) =>
@@ -209,6 +211,10 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   carte_suspendue: "Carte suspendue",
   carte_reactivee: "Carte réactivée",
   // Spec 041.
+  article_equipe_cree: "Article de l'équipe créé",
+  article_equipe_modifie: "Article de l'équipe modifié",
+  article_a_la_une: "Article mis à la une",
+  article_retire_de_la_une: "Article retiré de la une",
   evenement_cree: "Événement de l'équipe publié",
   evenement_modifie: "Événement de l'équipe modifié",
   evenement_annule: "Événement annulé",

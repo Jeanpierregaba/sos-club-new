@@ -22,6 +22,7 @@ import {
   MapPinned,
   Menu,
   MessagesSquare,
+  Newspaper,
   ScrollText,
   ShieldCheck,
   Star,
@@ -109,6 +110,12 @@ function entrees(admin: AdminMoi): Entree[] {
       i: ShieldCheck,
       visible: peut(admin, "moderation", "consulter"),
       compteur: admin.contenus_a_moderer ?? 0,
+    },
+    {
+      to: "/admin/articles",
+      libelle: "Articles",
+      i: Newspaper,
+      visible: peutNational(admin, "contenus", "consulter"),
     },
     {
       to: "/admin/quiz",

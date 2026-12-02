@@ -340,8 +340,11 @@ async def _consigner(
     ip: str,
     titre_avis: str,
     type_avis: str,
+    *,
+    avis: bool = True,
 ) -> None:
-    """La décision, la notification de l'auteur et le journal : dans la même transaction que le nouvel état."""
+    """La décision, la notification de l'auteur et le journal : dans la même transaction que le nouvel état.
+    `avis` faux : personne n'est notifié (un article de l'équipe publié par l'équipe elle-même, spec 061)."""
     type_contenu = type_de(contenu.type)
     db.add(
         DecisionModeration(
@@ -352,10 +355,16 @@ async def _consigner(
             decide_par=acces.utilisateur.id,
         )
     )
-    notifier(
-        db, contenu.auteur_id, f"{contenu.type}_{type_avis}", titre_avis, motif, type_contenu.lien_auteur(contenu.id)
-    )
-    if type_contenu.destinataires is not None:
+    if avis:
+        notifier(
+            db,
+            contenu.auteur_id,
+            f"{contenu.type}_{type_avis}",
+            titre_avis,
+            motif,
+            type_contenu.lien_auteur(contenu.id),
+        )
+    if avis and type_contenu.destinataires is not None:
         for destinataire in await type_contenu.destinataires(db, contenu):
             if destinataire != contenu.auteur_id:
                 notifier(
@@ -381,16 +390,23 @@ async def approuver(
         if lier is None:
             raise Refus("Ce contenu ne s'approuve pas comme doublon.", 422)
         await lier(db, contenu, doublon_de)
+    await mettre_en_ligne(db, acces, contenu, ip)
+    await db.commit()
+
+
+async def mettre_en_ligne(db: AsyncSession, acces: Acces, contenu: Contenu, ip: str, *, avis: bool = True) -> None:
+    """Publie la version de travail du contenu, déjà verrouillé et vérifié par l'appelant : adresse, état, points,
+    crochets du type, décision, notification et journal. L'appelant valide la transaction."""
     # Sans bloquer les clés étrangères : deux modérateurs dont les auteurs se préviennent l'un l'autre s'attendraient.
     auteur = await db.get(Utilisateur, contenu.auteur_id, with_for_update={"key_share": True}, populate_existing=True)
     assert auteur is not None
-    if auteur.statut is not StatutCompte.actif:
+    type_contenu = type_de(contenu.type)
+    if auteur.statut is not StatutCompte.actif and not type_contenu.collectif:
         raise Refus("Le compte de l'auteur est suspendu : rien n'est publié tant qu'il l'est.", 409)
     if auteur.role is Role.encadreur:
         encadreur = await db.get(Encadreur, auteur.id)
         if encadreur is None or encadreur.etat is not EtatVerification.actif:
             raise Refus("L'encadreur n'est plus vérifié : son contenu ne peut pas être publié.", 409)
-    type_contenu = type_de(contenu.type)
     travail = await _travail(db, contenu)
     donnees = type_contenu.schema.model_validate(travail.donnees).model_dump()
     titre = type_contenu.titre(donnees)
@@ -432,8 +448,9 @@ async def approuver(
         else f"{type_contenu.determinant} {type_contenu.libelle} « {titre} » "
         f"{type_contenu.avis_approbation or 'est publié' + type_contenu.accord}"
     )
-    await _consigner(db, acces, contenu, travail, TypeDecision.approuver, None, ip, titre_avis, "approuve")
-    await db.commit()
+    await _consigner(
+        db, acces, contenu, travail, TypeDecision.approuver, None, ip, titre_avis, "approuve", avis=avis
+    )  # fmt: skip
 
 
 async def demander_correction(
@@ -477,6 +494,14 @@ async def depublier(db: AsyncSession, acces: Acces, contenu_id: UUID, version: i
     contenu = await _a_decider(db, acces, contenu_id, version, Action.depublier)
     if not type_de(contenu.type).depublication:
         raise Refus("Ce contenu ne se retire pas du site : il a déjà été appliqué.", 409)
+    await retirer_du_site(db, acces, contenu, motif, ip)
+    await db.commit()
+
+
+async def retirer_du_site(
+    db: AsyncSession, acces: Acces, contenu: Contenu, motif: str, ip: str, *, avis: bool = True
+) -> None:
+    """Retire du site un contenu verrouillé et vérifié par l'appelant ; l'appelant valide la transaction."""
     if contenu.version_publiee_id is None:
         raise Refus("Ce contenu n'est pas en ligne.", 409)
     publiee = await db.get(VersionContenu, contenu.version_publiee_id)
@@ -503,6 +528,6 @@ async def depublier(db: AsyncSession, acces: Acces, contenu_id: UUID, version: i
     if retrait is not None:
         await retrait(db, contenu)
     await _consigner(
-        db, acces, contenu, publiee, TypeDecision.depublier, motif, ip, f"« {titre} » a été retiré du site", "depublie"
-    )
-    await db.commit()
+        db, acces, contenu, publiee, TypeDecision.depublier, motif, ip, f"« {titre} » a été retiré du site", "depublie",
+        avis=avis,
+    )  # fmt: skip

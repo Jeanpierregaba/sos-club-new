@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.journal import journaliser
-from app.articles import public
+from app.articles import public, une
 from app.articles.dependances import auteur as redacteur
 from app.articles.schemas import ChampsArticle, ResumeArticleAuteur
 from app.clubs import activation, adhesions
@@ -102,6 +102,7 @@ enregistrer(
         lien_auteur=lambda _contenu_id: "/mon-club",
         determinant="Ta",
         accord="e",
+        au_retrait=une.liberer,
     )
 )
 

@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.articles.schemas import ArticlePublic, ArticlesPublics, AxeArticle, PhotoPublique, ResumeArticle, Signature
 from app.articles.service import TYPE
+from app.articles.une import TYPES_ARTICLES, contenu_choisi
 from app.clubs.activation import en_service
 from app.clubs.models import Adhesion, Club, EtatAdhesion
 from app.comptes.models import Role, Utilisateur
@@ -33,9 +34,14 @@ FONCTIONS = {
 }
 
 
-# Les articles personnels et les actualités des clubs (spec 026) : même lecture publique, même adresse.
+# Les articles personnels, les actualités des clubs (spec 026) et les articles de l'équipe (spec 061) : même lecture
+# publique, même adresse.
 ACTUALITE = "actualite"
-TYPES = (TYPE, ACTUALITE)
+EQUIPE = "article_equipe"
+TYPES = TYPES_ARTICLES
+assert TYPE in TYPES and ACTUALITE in TYPES and EQUIPE in TYPES
+
+SIGNATURE_EQUIPE = "Équipe nationale des Clubs Santé"
 
 
 def _publics() -> Select[tuple[Contenu, VersionContenu, Axe]]:
@@ -52,6 +58,9 @@ async def signature(db: AsyncSession, contenu: Contenu) -> Signature:
         # Une actualité parle au nom du club : jamais le nom ni le pseudonyme du président.
         nom = await db.scalar(select(Club.nom).where(Club.id == contenu.club_id))
         return Signature(profil="club", nom=nom or "Club Santé")
+    if contenu.type == EQUIPE:
+        # Jamais le nom du collaborateur : l'article est celui de l'équipe.
+        return Signature(profil="equipe", nom=SIGNATURE_EQUIPE)
     auteur = await db.get(Utilisateur, contenu.auteur_id)
     assert auteur is not None
     if auteur.role is Role.eleve:
@@ -91,7 +100,7 @@ async def _resume(
 ) -> ResumeArticle:
     assert contenu.adresse is not None and contenu.publie_le is not None
     return ResumeArticle(
-        nature="actualite" if contenu.type == ACTUALITE else "article",
+        nature="actualite" if contenu.type == ACTUALITE else "equipe" if contenu.type == EQUIPE else "article",
         adresse=contenu.adresse,
         titre=version.donnees["titre"],
         chapo=version.donnees["chapo"],
@@ -124,20 +133,32 @@ async def actualites_du_club(db: AsyncSession, club_id: UUID, limite: int = 6) -
     return await _resumes(db, lignes)
 
 
-async def lister(db: AsyncSession, page: int, axe: str | None) -> ArticlesPublics:
+async def lister(
+    db: AsyncSession, page: int, axe: str | None, taille: int | None = None, *, avec_une: bool = False
+) -> ArticlesPublics:
+    """Les articles publiés, du plus récent au plus ancien. `avec_une` (spec 061) : la une à part. Sans filtre, c'est
+    l'article choisi par l'équipe s'il est en ligne, sinon le plus récent ; avec un axe, le plus récent de l'axe. La
+    une n'est renvoyée qu'en page 1, et la liste ne la répète jamais."""
+    taille = taille or PAR_PAGE
     requete = _publics()
     if axe:
         requete = requete.where(Contenu.axe_code == axe)
     total = (await db.scalar(select(func.count()).select_from(requete.with_only_columns(Contenu.id).subquery()))) or 0
-    lignes = (
-        await db.execute(
-            requete.order_by(Contenu.publie_le.desc(), Contenu.id.desc()).offset((page - 1) * PAR_PAGE).limit(PAR_PAGE)
-        )
-    ).all()
+    ordre = (Contenu.publie_le.desc(), Contenu.id.desc())
+    ligne_une = None
+    if avec_une:
+        choisi = None if axe else await contenu_choisi(db)
+        requete_une = requete.where(Contenu.id == choisi) if choisi is not None else requete.order_by(*ordre)
+        ligne_une = (await db.execute(requete_une.limit(1))).one_or_none()
+    if ligne_une is not None:
+        requete = requete.where(Contenu.id != ligne_une[0].id)
+    lignes = (await db.execute(requete.order_by(*ordre).offset((page - 1) * taille).limit(taille))).all()
+    reste = total - (1 if ligne_une is not None else 0)
     return ArticlesPublics(
+        une=(await _resumes(db, [ligne_une]))[0] if ligne_une is not None and page == 1 else None,
         articles=await _resumes(db, lignes),
         page=page,
-        pages=max(1, math.ceil(total / PAR_PAGE)),
+        pages=max(1, math.ceil(reste / taille)),
         total=total,
     )
 

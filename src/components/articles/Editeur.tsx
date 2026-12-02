@@ -16,6 +16,7 @@ import {
   ErreurApi,
   MESSAGE_INDISPONIBLE,
   modifierArticle,
+  publierArticleEquipe,
   retirerArticle,
   soumettreArticle,
   supprimerArticle,
@@ -34,6 +35,12 @@ const MOTIFS = {
   refuser: "Ton article n'a pas été retenu",
   depublier: "Ton article a été retiré du site",
 } as const;
+// Pour un article de l'équipe (spec 061) : il n'appartient pas à la personne qui le lit.
+const MOTIFS_EQUIPE: Record<keyof typeof MOTIFS, string> = {
+  corriger: "Une correction est demandée",
+  refuser: "L'article n'a pas été retenu",
+  depublier: "L'article a été retiré du site",
+};
 
 // L'éditeur d'un article (spec 023) : champs, barre d'outils Markdown, aperçu, puis enregistrer, soumettre,
 // retirer de la file ou supprimer un brouillon. L'API garde la main : elle refuse ce que l'état ne permet pas.
@@ -42,22 +49,35 @@ export function Editeur({
   axes,
   eleve,
   nature = "article",
+  droits = { publier: false, soumettre: true },
+  onArticle,
 }: {
   article: ArticleAuteur | null;
   axes: AxePublic[];
   eleve: boolean;
   // « actualite » : une actualité au nom du club (spec 026), écrite par le président.
+  // « equipe » : un article de l'équipe nationale (spec 061), écrit dans l'espace administrateur.
   nature?: Nature;
+  // Pour l'équipe : « Contenus : approuver » publie sans relecture ; « Contenus : soumettre » envoie en relecture.
+  droits?: { publier: boolean; soumettre: boolean };
+  onArticle?: (article: ArticleAuteur) => void;
 }) {
   const navigate = useNavigate();
   const club = nature === "actualite";
+  const equipe = nature === "equipe";
   const ouvrir = (id: string) =>
     club
       ? navigate({ to: "/mon-club/actualites/$id", params: { id }, replace: true })
-      : navigate({ to: "/mes-articles/$id", params: { id }, replace: true });
+      : equipe
+        ? navigate({ to: "/admin/articles/$id", params: { id }, replace: true })
+        : navigate({ to: "/mes-articles/$id", params: { id }, replace: true });
   const router = useRouter();
   const [champs, setChamps] = useState<ChampsArticle>(article?.champs ?? VIDE);
-  const [actuel, setActuel] = useState(article);
+  const [actuel, setActuelLocal] = useState(article);
+  const setActuel = (a: ArticleAuteur | null) => {
+    setActuelLocal(a);
+    if (a) onArticle?.(a);
+  };
   const [apercu, setApercu] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -123,8 +143,25 @@ export function Editeur({
       setInfo(
         club
           ? "L'actualité est envoyée à l'équipe : tu recevras sa décision dans tes notifications."
-          : "Ton article est envoyé à l'équipe : tu recevras sa décision dans tes notifications.",
+          : equipe
+            ? "L'article est envoyé en relecture : un collaborateur qui peut publier le décidera."
+            : "Ton article est envoyé à l'équipe : tu recevras sa décision dans tes notifications.",
       );
+    });
+
+  // Publication directe d'un article de l'équipe (spec 061) : brouillon, révision, relecture ou republication.
+  const publier = () =>
+    agir(async () => {
+      const nouveau = !actuel;
+      const enregistre = actuel?.etat === "en_attente" ? actuel : await enregistrer();
+      const publie = await publierArticleEquipe(enregistre.id, enregistre.version);
+      if (nouveau) {
+        await ouvrir(publie.id);
+        return;
+      }
+      setActuel(publie);
+      setChamps(publie.champs);
+      setInfo("L'article est publié.");
     });
 
   const retirer = () =>
@@ -145,7 +182,11 @@ export function Editeur({
         return;
       await supprimerArticle(actuel.id, nature);
       await router.invalidate();
-      await (club ? navigate({ to: "/mon-club" }) : navigate({ to: "/mes-articles" }));
+      await (club
+        ? navigate({ to: "/mon-club" })
+        : equipe
+          ? navigate({ to: "/admin/articles" })
+          : navigate({ to: "/mes-articles" }));
     });
 
   // Insère une marque Markdown autour de la sélection, ou en début de ligne.
@@ -191,7 +232,7 @@ export function Editeur({
         <Alert className="border-tangerine/40 bg-tangerine/10">
           <AlertDescription>
             <strong className="block text-ink">
-              {MOTIFS[motif.decision as keyof typeof MOTIFS]}
+              {(equipe ? MOTIFS_EQUIPE : MOTIFS)[motif.decision as keyof typeof MOTIFS]}
             </strong>
             <span className="mt-1 block whitespace-pre-line">{motif.motif}</span>
           </AlertDescription>
@@ -200,16 +241,18 @@ export function Editeur({
       {actuel?.etat === "en_attente" && (
         <Alert className="border-sun/50 bg-sun/15">
           <AlertDescription>
-            L'équipe des Clubs Santé relit ton article. Pour le modifier, retire-le d'abord de la
-            file.
+            {equipe
+              ? "Cet article attend la relecture d'un collaborateur qui peut publier. Pour le modifier, retire-le d'abord de la file."
+              : "L'équipe des Clubs Santé relit ton article. Pour le modifier, retire-le d'abord de la file."}
           </AlertDescription>
         </Alert>
       )}
       {actuel?.en_ligne && modifiable && actuel.etat === "brouillon" && (
         <Alert>
           <AlertDescription>
-            Ta nouvelle version reste invisible jusqu'à sa validation : la version publiée reste en
-            ligne d'ici là.
+            {equipe
+              ? "La nouvelle version reste invisible jusqu'à sa publication : la version publiée reste en ligne d'ici là."
+              : "Ta nouvelle version reste invisible jusqu'à sa validation : la version publiée reste en ligne d'ici là."}
           </AlertDescription>
         </Alert>
       )}
@@ -339,14 +382,35 @@ export function Editeur({
             >
               Enregistrer le brouillon
             </Button>
-            <Button
-              className="h-11 rounded-full px-6 font-bold"
-              disabled={enCours || (!!actuel && !actuel.soumettable && !modifie)}
-              onClick={soumettre}
-            >
-              <Send className="size-4" /> Soumettre à l'équipe
-            </Button>
+            {equipe && droits.publier ? (
+              <Button
+                className="h-11 rounded-full px-6 font-bold"
+                disabled={
+                  enCours ||
+                  (!!actuel && !actuel.soumettable && !modifie && actuel.etat !== "depublie")
+                }
+                onClick={publier}
+              >
+                <Send className="size-4" /> {actuel?.etat === "depublie" ? "Republier" : "Publier"}
+              </Button>
+            ) : (
+              (!equipe || droits.soumettre) && (
+                <Button
+                  className="h-11 rounded-full px-6 font-bold"
+                  disabled={enCours || (!!actuel && !actuel.soumettable && !modifie)}
+                  onClick={soumettre}
+                >
+                  <Send className="size-4" />{" "}
+                  {equipe ? "Envoyer en relecture" : "Soumettre à l'équipe"}
+                </Button>
+              )
+            )}
           </>
+        )}
+        {equipe && droits.publier && actuel?.etat === "en_attente" && (
+          <Button className="h-11 rounded-full px-6 font-bold" disabled={enCours} onClick={publier}>
+            <Send className="size-4" /> Publier
+          </Button>
         )}
         {actuel?.etat === "en_attente" && (
           <Button

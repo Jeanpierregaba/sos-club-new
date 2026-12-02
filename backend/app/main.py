@@ -28,6 +28,7 @@ from app.agenda.router import router_club as router_agenda_club
 from app.agenda.router_admin import router_admin as router_agenda_admin
 from app.articles.router import router_auteur as router_articles_auteur
 from app.articles.router import router_public as router_articles
+from app.articles.router_admin import router_admin as router_articles_admin
 from app.bibliotheque.router import router as router_bibliotheque
 from app.bibliotheque.router_gestion import router_gestion as router_bibliotheque_gestion
 from app.cartes.router import router as router_cartes
@@ -140,6 +141,7 @@ api.include_router(router_jeux_admin)
 api.include_router(router_notifications)
 api.include_router(router_articles_auteur)
 api.include_router(router_articles)
+api.include_router(router_articles_admin)
 api.include_router(router_commentaires)
 api.include_router(router_commentaires_auteur)
 api.include_router(router_partages_article)

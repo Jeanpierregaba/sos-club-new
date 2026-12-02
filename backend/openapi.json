@@ -12359,6 +12359,34 @@
               ],
               "title": "Axe"
             }
+          },
+          {
+            "name": "taille",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 24,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Taille"
+            }
+          },
+          {
+            "name": "une",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Une"
+            }
           }
         ],
         "responses": {
@@ -12444,6 +12472,715 @@
               "type": "string",
               "maxLength": 140,
               "title": "Adresse"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "taille",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "grande",
+                "vignette"
+              ],
+              "type": "string",
+              "title": "Taille"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister",
+        "operationId": "lister_api_admin_articles_get",
+        "parameters": [
+          {
+            "name": "etat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EtatContenu"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Etat"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Creer",
+        "operationId": "creer_api_admin_articles_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleEcriture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/une": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Choisir Une",
+        "operationId": "choisir_une_api_admin_articles_une_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChoixUne"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Une",
+        "operationId": "retirer_une_api_admin_articles_une_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire",
+        "operationId": "lire_api_admin_articles__contenu_id__get",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier",
+        "operationId": "modifier_api_admin_articles__contenu_id__patch",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleEcriture"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Supprimer",
+        "operationId": "supprimer_api_admin_articles__contenu_id__delete",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/soumettre": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Soumettre",
+        "operationId": "soumettre_api_admin_articles__contenu_id__soumettre_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__articles__schemas__VersionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/reprendre": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Reprendre",
+        "operationId": "reprendre_api_admin_articles__contenu_id__reprendre_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__articles__schemas__VersionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/publier": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publier",
+        "operationId": "publier_api_admin_articles__contenu_id__publier_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__articles__schemas__VersionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Du Site",
+        "operationId": "retirer_du_site_api_admin_articles__contenu_id__retirer_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetraitArticleEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/photos": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ajouter Photo",
+        "operationId": "ajouter_photo_api_admin_articles__contenu_id__photos_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ajouter_photo_api_admin_articles__contenu_id__photos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/photos/{photo_id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Photo",
+        "operationId": "modifier_photo_api_admin_articles__contenu_id__photos__photo_id__patch",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Photo",
+        "operationId": "retirer_photo_api_admin_articles__contenu_id__photos__photo_id__delete",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleEquipe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/articles/{contenu_id}/photos/{photo_id}/{taille}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire Photo",
+        "operationId": "lire_photo_api_admin_articles__contenu_id__photos__photo_id___taille__get",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
             }
           },
           {
@@ -18260,13 +18997,129 @@
         "title": "ArticleEcriture",
         "description": "Création et modification. `version` (verrou optimiste) est exigée pour une modification."
       },
+      "ArticleEquipe": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatContenu"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "champs": {
+            "$ref": "#/components/schemas/ChampsArticle"
+          },
+          "en_ligne": {
+            "type": "boolean",
+            "title": "En Ligne"
+          },
+          "adresse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse"
+          },
+          "modifiable": {
+            "type": "boolean",
+            "title": "Modifiable"
+          },
+          "soumettable": {
+            "type": "boolean",
+            "title": "Soumettable"
+          },
+          "supprimable": {
+            "type": "boolean",
+            "title": "Supprimable"
+          },
+          "derniere_decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DerniereDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoAuteur"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "soumis_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soumis Le"
+          },
+          "publie_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publie Le"
+          },
+          "modifie_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modifie Le"
+          },
+          "a_la_une": {
+            "type": "boolean",
+            "title": "A La Une"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etat",
+          "version",
+          "champs",
+          "en_ligne",
+          "adresse",
+          "modifiable",
+          "soumettable",
+          "supprimable",
+          "derniere_decision",
+          "photos",
+          "soumis_le",
+          "publie_le",
+          "modifie_le",
+          "a_la_une"
+        ],
+        "title": "ArticleEquipe"
+      },
       "ArticlePublic": {
         "properties": {
           "nature": {
             "type": "string",
             "enum": [
               "article",
-              "actualite"
+              "actualite",
+              "equipe"
             ],
             "title": "Nature"
           },
@@ -18330,8 +19183,45 @@
         ],
         "title": "ArticlePublic"
       },
+      "ArticlesEquipe": {
+        "properties": {
+          "articles": {
+            "items": {
+              "$ref": "#/components/schemas/ResumeArticleEquipe"
+            },
+            "type": "array",
+            "title": "Articles"
+          },
+          "une": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UneActuelle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "articles",
+          "une"
+        ],
+        "title": "ArticlesEquipe"
+      },
       "ArticlesPublics": {
         "properties": {
+          "une": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumeArticle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "articles": {
             "items": {
               "$ref": "#/components/schemas/ResumeArticle"
@@ -18979,6 +19869,47 @@
           "version"
         ],
         "title": "Body_ajouter_document_api_rapports__contenu_id__documents_post"
+      },
+      "Body_ajouter_photo_api_admin_articles__contenu_id__photos_post": {
+        "properties": {
+          "fichier": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fichier"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "attestation": {
+            "type": "boolean",
+            "title": "Attestation",
+            "default": false
+          },
+          "legende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legende"
+          },
+          "couverture": {
+            "type": "boolean",
+            "title": "Couverture",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "fichier",
+          "version"
+        ],
+        "title": "Body_ajouter_photo_api_admin_articles__contenu_id__photos_post"
       },
       "Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post": {
         "properties": {
@@ -20504,6 +21435,21 @@
           "lettre"
         ],
         "title": "ChoixQuelAxe"
+      },
+      "ChoixUne": {
+        "properties": {
+          "adresse": {
+            "type": "string",
+            "maxLength": 140,
+            "minLength": 1,
+            "title": "Adresse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "adresse"
+        ],
+        "title": "ChoixUne"
       },
       "Classe": {
         "type": "string",
@@ -35813,7 +36759,8 @@
             "type": "string",
             "enum": [
               "article",
-              "actualite"
+              "actualite",
+              "equipe"
             ],
             "title": "Nature"
           },
@@ -35910,6 +36857,69 @@
         ],
         "title": "ResumeArticleAuteur"
       },
+      "ResumeArticleEquipe": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatContenu"
+          },
+          "en_ligne": {
+            "type": "boolean",
+            "title": "En Ligne"
+          },
+          "adresse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse"
+          },
+          "modifie_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modifie Le"
+          },
+          "axe_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Axe Code"
+          },
+          "a_la_une": {
+            "type": "boolean",
+            "title": "A La Une"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titre",
+          "etat",
+          "en_ligne",
+          "adresse",
+          "modifie_le",
+          "axe_code",
+          "a_la_une"
+        ],
+        "title": "ResumeArticleEquipe"
+      },
       "ResumePoints": {
         "properties": {
           "semestre": {
@@ -35984,6 +36994,26 @@
           "temps_moyen_s"
         ],
         "title": "ResumeQuiz"
+      },
+      "RetraitArticleEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "motif"
+        ],
+        "title": "RetraitArticleEntree"
       },
       "RetraitEntree": {
         "properties": {
@@ -37966,6 +38996,35 @@
           "nominatif"
         ],
         "title": "TypeExport"
+      },
+      "UneActuelle": {
+        "properties": {
+          "adresse": {
+            "type": "string",
+            "title": "Adresse"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "nature": {
+            "type": "string",
+            "enum": [
+              "article",
+              "actualite",
+              "equipe"
+            ],
+            "title": "Nature"
+          }
+        },
+        "type": "object",
+        "required": [
+          "adresse",
+          "titre",
+          "nature"
+        ],
+        "title": "UneActuelle",
+        "description": "L'article choisi par l'équipe, de n'importe quel auteur ; nul si la une est le dernier publié."
       },
       "ValidationError": {
         "properties": {

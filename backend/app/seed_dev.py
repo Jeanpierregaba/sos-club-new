@@ -28,6 +28,7 @@ from app.admin.models import DoubleAuth
 from app.agenda.models import Evenement, NiveauEvenement, Reponse, ReponseEvenement
 from app.agenda.schemas import ChampsEvenement
 from app.agenda.service import copier as copier_evenement
+from app.articles.models import ArticleALaUne
 from app.bibliotheque import livres_officiels
 from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
 from app.clubs import activation
@@ -375,6 +376,51 @@ async def _preparer_contenus_du_club(db: AsyncSession) -> None:
         else:
             contenu.version_travail_id = version.id
             contenu.etat = EtatContenu.en_attente
+
+
+async def _preparer_articles_equipe(db: AsyncSession) -> None:
+    """Deux articles de l'équipe publiés (spec 061), le premier à la une, et un brouillon, une fois. Leur auteur est
+    le compte national de démonstration."""
+    if await db.scalar(select(Contenu.id).where(Contenu.type == "article_equipe")):
+        return
+    auteur_id = await db.scalar(select(Utilisateur.id).where(Utilisateur.identifiant == "dev.national"))
+    if auteur_id is None:
+        return
+    maintenant = datetime.now(UTC)
+    articles = (
+        ("Lancement de la saison des Clubs Santé", "sante-environnement", True),
+        ("Les finales nationales approchent", "genie-imhotep", True),
+        ("Bilan des campagnes d'hygiène", "sante-environnement", False),
+    )
+    une_id = None
+    for rang, (titre, axe, publie) in enumerate(articles):
+        contenu = Contenu(id=uuid7(), type="article_equipe", auteur_id=auteur_id, etat=EtatContenu.brouillon)
+        db.add(contenu)
+        await db.flush()
+        version = VersionContenu(
+            id=uuid7(), contenu_id=contenu.id, numero=1, donnees=_article_de_test(titre, axe),
+            etat=EtatVersion.approuvee if publie else EtatVersion.travail,
+            soumise_le=maintenant if publie else None,
+        )  # fmt: skip
+        db.add(version)
+        await db.flush()
+        if publie:
+            contenu.adresse = f"article-de-test-equipe-{rang + 1}"
+            contenu.axe_code = axe
+            contenu.publie_le = maintenant - timedelta(days=rang)
+            contenu.soumis_le = maintenant
+            contenu.version_publiee_id = version.id
+            contenu.etat = EtatContenu.publie
+            db.add(
+                DecisionModeration(
+                    contenu_id=contenu.id, version_id=version.id, decision=TypeDecision.approuver, decide_par=auteur_id
+                )
+            )
+            une_id = une_id or contenu.id
+        else:
+            contenu.version_travail_id = version.id
+    await db.flush()
+    db.add(ArticleALaUne(contenu_id=une_id, choisi_par_id=auteur_id))
 
 
 async def _preparer_agenda(db: AsyncSession) -> None:
@@ -769,6 +815,7 @@ async def semer(db: AsyncSession) -> list[dict[str, str]]:
     await _preparer_photo(db)
     await _preparer_commentaires(db)
     await _preparer_contenus_du_club(db)
+    await _preparer_articles_equipe(db)
     await _preparer_agenda(db)
     await _preparer_forums(db)
     await _preparer_quiz(db)
