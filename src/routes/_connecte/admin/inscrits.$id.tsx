@@ -439,7 +439,7 @@ function SectionEleve({
         ouvert={reinitialiser}
         onOuvert={setReinitialiser}
         titre="Réinitialiser le mot de passe"
-        description="Un mot de passe provisoire est créé et l'élève est déconnecté partout. Transmets-le lui en personne ou par son encadreur, et invite-le à le changer."
+        description="Un mot de passe provisoire est créé et l'élève est déconnecté partout. Transmets-le lui en personne ou par son encadrant, et invite-le à le changer."
         bouton="Réinitialiser"
         danger
         onConfirme={async (motif) => {
@@ -560,10 +560,10 @@ function SectionEncadreur({ encadreur }: { encadreur: ProfilEncadreurAdmin }) {
   return (
     <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-border md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <h2 className="text-xl text-logo-blue">Profil d'encadreur</h2>
+        <h2 className="text-xl text-logo-blue">Profil d'encadrant</h2>
         {encadreur.etat === "en_attente" && peut(admin, "encadreurs", "consulter") && (
           <Link
-            to="/admin/encadreurs"
+            to="/admin/encadrants"
             className="rounded-full px-4 py-2 text-sm font-bold text-logo-blue ring-1 ring-border hover:ring-night/30"
           >
             Voir la file de vérification

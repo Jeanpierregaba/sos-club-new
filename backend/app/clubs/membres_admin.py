@@ -1,8 +1,8 @@
 """Confirmation des affiliations par les collaborateurs (spec 020, revue par la spec 033).
 
-Une affiliation « à confirmer » peut l'être par un encadreur du club ou, à sa place, par l'équipe (décision 2 de la
+Une affiliation « à confirmer » peut l'être par un encadrant du club ou, à sa place, par l'équipe (décision 2 de la
 spec 033). Un collaborateur national voit toutes les affiliations ; un collaborateur de DRE, celles des clubs de sa
-DRE ; pour les autres, la réponse est celle d'une demande inexistante. Les rattachements des encadreurs sont
+DRE ; pour les autres, la réponse est celle d'une demande inexistante. Les rattachements des encadrants sont
 automatiques : il n'y a plus rien à valider.
 
 Les décisions se prennent en lot : chaque demande est traitée dans son propre point de sauvegarde, et la
@@ -35,7 +35,7 @@ from app.referentiel.models import Dre, Etablissement, Iesg
 
 LIMITE_FILE = 200
 INTROUVABLE = "Cette demande est introuvable."
-A_UN_ENCADREUR = "Ce club a un encadreur actif : c'est à lui de décider."
+A_UN_ENCADREUR = "Ce club a un encadrant actif : c'est à lui de décider."
 
 
 def dans_le_perimetre[T: Select](requete: T, acces: Acces) -> T:
@@ -51,12 +51,12 @@ def dans_le_perimetre[T: Select](requete: T, acces: Acces) -> T:
 
 
 def sans_encadreur_sql() -> ColumnElement[bool]:
-    """Le club n'a aucun encadreur actif : l'équipe décide à sa place (spec 053)."""
+    """Le club n'a aucun encadrant actif : l'équipe décide à sa place (spec 053)."""
     return ~encadreurs_actifs(Club.id).correlate(Club).exists()
 
 
 async def club_sans_encadreur(db: AsyncSession, acces: Acces, club_id: UUID) -> Club:
-    """Le club, verrouillé, où l'équipe peut agir : dans son périmètre, et sans encadreur actif."""
+    """Le club, verrouillé, où l'équipe peut agir : dans son périmètre, et sans encadrant actif."""
     club = await db.scalar(
         dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces)
         .with_for_update(of=Club)
@@ -137,7 +137,7 @@ async def _en_lot(
 
 
 async def _adhesion_a_decider(db: AsyncSession, acces: Acces, element: ElementLot) -> tuple[Adhesion, Club, str]:
-    """Le club d'abord, l'adhésion ensuite, comme les encadreurs : les décisions simultanées se suivent."""
+    """Le club d'abord, l'adhésion ensuite, comme les encadrants : les décisions simultanées se suivent."""
     club_id = await db.scalar(select(Adhesion.club_id).where(Adhesion.id == element.id))
     if club_id is None:
         raise Refus(INTROUVABLE, 404)

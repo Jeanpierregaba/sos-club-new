@@ -137,7 +137,7 @@ describe("VerificationCarte (spec 040)", () => {
     });
 
     expect(screen.getByTestId("statut-carte")).toHaveTextContent("Valide");
-    expect(screen.getByText("Carte encadreur")).toBeInTheDocument();
+    expect(screen.getByText("Carte encadrant")).toBeInTheDocument();
   });
 });
 

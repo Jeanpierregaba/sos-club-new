@@ -58,7 +58,7 @@ function MesForums() {
           )}
         </div>
         <p className="mt-3 max-w-2xl font-medium text-muted-foreground">
-          Tous les encadreurs du club animent ses forums avec les mêmes droits. Un forum public
+          Tous les encadrants du club animent ses forums avec les mêmes droits. Un forum public
           validé te rapporte des points, deux fois par mois au plus ; un forum privé n'en rapporte
           pas.
         </p>

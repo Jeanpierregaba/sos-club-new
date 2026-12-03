@@ -13,8 +13,8 @@ from app.encadreurs.models import Encadreur, EtatVerification
 
 
 def encadreurs_actifs(club_id: UUID | ColumnElement[UUID]) -> Select[tuple[UUID]]:
-    """Les encadreurs qui peuvent agir pour ce club : rattachement actif, profil vérifié, compte non suspendu.
-    Un encadreur suspendu garde son rattachement, mais ne compte plus (le club peut alors être sans encadreur actif)."""
+    """Les encadrants qui peuvent agir pour ce club : rattachement actif, profil vérifié, compte non suspendu.
+    Un encadrant suspendu garde son rattachement, mais ne compte plus (le club peut alors être sans encadrant actif)."""
     return (
         select(Rattachement.encadreur_id)
         .join(Encadreur, Encadreur.utilisateur_id == Rattachement.encadreur_id)

@@ -102,7 +102,7 @@ def _requete(acces: Acces, filtres: Filtres) -> Select:
 
 
 def _auteur(role: Role, prenom: str, nom: str) -> str:
-    """Le nom d'un encadreur ; jamais celui d'un élève : le président apparaît par sa fonction."""
+    """Le nom d'un encadrant ; jamais celui d'un élève : le président apparaît par sa fonction."""
     return "Président du club" if role is Role.eleve else f"{prenom} {nom}".strip()
 
 

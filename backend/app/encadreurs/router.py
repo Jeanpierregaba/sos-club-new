@@ -1,4 +1,4 @@
-"""Compte encadreur (spec 018) : inscription et espace sous /encadreurs, vérification sous /admin/encadreurs."""
+"""Compte encadrant (spec 018) : inscription et espace sous /encadreurs, vérification sous /admin/encadreurs."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -52,10 +52,10 @@ def _traduire_refus() -> Iterator[None]:
     except Refus as refus:
         raise HTTPException(refus.statut, str(refus)) from None
     except service.PasUnEncadreur:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cet espace est réservé aux encadreurs.") from None
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cet espace est réservé aux encadrants.") from None
     except service.ProfilAbsent:
         raise HTTPException(
-            status.HTTP_404_NOT_FOUND, "Ton profil d'encadreur est incomplet : contacte l'équipe des Clubs Santé."
+            status.HTTP_404_NOT_FOUND, "Ton profil d'encadrant est incomplet : contacte l'équipe des Clubs Santé."
         ) from None
 
 

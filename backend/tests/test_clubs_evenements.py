@@ -61,7 +61,7 @@ def club_actif_avec(
     creer_eleve: Callable[..., Any],
     etab: UUID,
 ) -> tuple[Any, Any]:
-    """Un club actif dont un encadreur (« prof ») et un élève (« ama », confirmé) peuvent se connecter."""
+    """Un club actif dont un encadrant (« prof ») et un élève (« ama », confirmé) peuvent se connecter."""
     peupler(en_base, etab, 2, 20)
     prof = creer_encadreur("prof", etablissement_id=etab)
     rattacher(en_base, prof.id, etab)

@@ -218,7 +218,7 @@ async def dernieres_lignes(db: AsyncSession, utilisateur_id: UUID, nombre: int) 
 
 
 async def resume(db: AsyncSession, utilisateur_id: UUID, nombre: int) -> ResumePoints:
-    """Totaux et dernières lignes, pour l'espace d'un élève ou d'un encadreur et pour sa fiche admin."""
+    """Totaux et dernières lignes, pour l'espace d'un élève ou d'un encadrant et pour sa fiche admin."""
     calcul = await totaux(db, utilisateur_id)
     lignes = await dernieres_lignes(db, utilisateur_id, nombre)
     semestre = calcul.semestre

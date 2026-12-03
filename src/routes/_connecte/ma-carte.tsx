@@ -40,7 +40,7 @@ function PageMaCarte() {
     ? TYPES_CARTE[carte.type]
     : moi.role === "eleve"
       ? "Carte membre"
-      : "Carte encadreur";
+      : "Carte encadrant";
   return (
     <main className="min-h-screen bg-carnet px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-4xl">
@@ -60,7 +60,7 @@ function PageMaCarte() {
           ) : (
             <p className="max-w-xl rounded-3xl bg-white p-6 font-semibold shadow-card ring-1 ring-border">
               {moi.role === "encadreur"
-                ? "Ta carte encadreur arrivera quand l'équipe nationale aura vérifié ton compte."
+                ? "Ta carte encadrant arrivera quand l'équipe nationale aura vérifié ton compte."
                 : "Ta carte membre n'est pas encore prête : contacte l'équipe nationale des Clubs Santé."}
             </p>
           )}

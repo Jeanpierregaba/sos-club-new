@@ -27,7 +27,7 @@ LONGUEUR_EXTRAIT = 60
 
 
 async def _points_permis(db: AsyncSession, contenu: Contenu) -> bool:
-    """Deux forums récompensés par mois et par encadreur. Appelée sous le verrou de l'auteur : deux approbations
+    """Deux forums récompensés par mois et par encadrant. Appelée sous le verrou de l'auteur : deux approbations
     simultanées ne dépassent pas le plafond."""
     debut = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     recompenses = await db.scalar(
@@ -57,7 +57,7 @@ async def _approuver_forum(db: AsyncSession, contenu: Contenu, donnees: dict[str
         raise Refus("Le club de ce forum n'est plus en service : demande une correction ou refuse-le.", 409)
     auteur = await db.get(Utilisateur, contenu.auteur_id)
     if auteur is None or not await acces.est_encadreur_du_club(db, auteur, club.id):
-        raise Refus("L'encadreur n'est plus rattaché à ce club : refuse ce forum.", 409)
+        raise Refus("L'encadrant n'est plus rattaché à ce club : refuse ce forum.", 409)
 
 
 async def _annoncer_forum(db: AsyncSession, contenu: Contenu) -> None:

@@ -1,4 +1,4 @@
-"""Présidence et bureau du club (spec 053) : décidés par un encadreur du club, ou par l'équipe s'il n'y en a pas."""
+"""Présidence et bureau du club (spec 053) : décidés par un encadrant du club, ou par l'équipe s'il n'y en a pas."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -24,7 +24,7 @@ MON_CLUB = "/api/clubs/mon-club-sante"
 def s(
     client: Any, creer_eleve: Any, creer_club: Any, creer_encadreur: Any, creer_collaborateur: Any, en_base: Any
 ) -> dict[str, Any]:
-    """Un club actif : Zoé (présidente), Ama et Kofi (membres), un encadreur."""
+    """Un club actif : Zoé (présidente), Ama et Kofi (membres), un encadrant."""
     resultat = scene(client, creer_eleve, creer_club, creer_encadreur, creer_collaborateur, en_base)
     kofi = creer_eleve("kofi", "Kofi", etablissement_id=resultat["club"].etablissement_id)
     return resultat | {

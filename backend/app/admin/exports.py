@@ -41,7 +41,7 @@ COLONNES: dict[str, str] = {
 }
 LIBELLES_PROFILS = {
     "eleve": "Élève",
-    "encadreur": "Encadreur",
+    "encadreur": "Encadrant",
     "admin": "Collaborateur",
     "visiteur": "Visiteur",
     "invite": "Joueur sans compte",

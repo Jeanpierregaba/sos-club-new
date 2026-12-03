@@ -1,4 +1,4 @@
-"""Forums d'un club (spec 058) : création et vie d'un forum, par les encadreurs du club."""
+"""Forums d'un club (spec 058) : création et vie d'un forum, par les encadrants du club."""
 
 from collections.abc import Sequence
 from typing import Any
@@ -61,7 +61,7 @@ async def verifier_axe(db: AsyncSession, code: str, actuel: str | None = None) -
 
 
 async def du_club(db: AsyncSession, club_id: UUID, *, sauf: UUID | None = None) -> list[UUID]:
-    """Les membres confirmés, le président et les encadreurs du club : ceux à qui un forum du club s'annonce."""
+    """Les membres confirmés, le président et les encadrants du club : ceux à qui un forum du club s'annonce."""
     ids = list((await db.scalars(activation.eleves_comptes(club_id))).all())
     ids += list((await db.scalars(encadreurs_actifs(club_id))).all())
     anciens = set(

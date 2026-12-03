@@ -97,7 +97,7 @@ export function CarteAnnonce({
             <DialogDescription>
               {actif
                 ? "La bêta redeviendra accessible à tous."
-                : "Les visiteurs, élèves et encadreurs ne verront plus que l'annonce. L'équipe et les comptes de test continueront à utiliser la bêta."}
+                : "Les visiteurs, élèves et encadrants ne verront plus que l'annonce. L'équipe et les comptes de test continueront à utiliser la bêta."}
             </DialogDescription>
           </DialogHeader>
           {erreur && (

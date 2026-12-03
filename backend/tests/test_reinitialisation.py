@@ -1,4 +1,4 @@
-"""Réinitialisation du mot de passe d'un élève par un encadreur de son club (spec 039, Q4). Partie critique (droits,
+"""Réinitialisation du mot de passe d'un élève par un encadrant de son club (spec 039, Q4). Partie critique (droits,
 comptes), écrite avant le code."""
 
 import asyncio

@@ -52,7 +52,7 @@ async def modifier(db: AsyncSession, acces: Acces, utilisateur_id: UUID, entree:
     if utilisateur.statut is StatutCompte.efface:
         raise Refus("Ce compte a été effacé : il ne peut plus être modifié.", 409)
     if utilisateur.role not in ROLES_MODIFIABLES:
-        raise Refus("Seuls un élève ou un encadreur se modifient ici.", 409)
+        raise Refus("Seuls un élève ou un encadrant se modifient ici.", 409)
     envoyes = entree.model_fields_set - {"motif", "version"}
 
     eleve = await db.get(Eleve, utilisateur.id, with_for_update=True)
@@ -61,7 +61,7 @@ async def modifier(db: AsyncSession, acces: Acces, utilisateur_id: UUID, entree:
     if envoyes & set(CHAMPS_ELEVE) and eleve is None:
         raise Refus("La classe ne concerne qu'un élève.")
     if envoyes & set(CHAMPS_ENCADREUR) and encadreur is None:
-        raise Refus("La fonction, la discipline et la commune ne concernent qu'un encadreur.")
+        raise Refus("La fonction, la discipline et la commune ne concernent qu'un encadrant.")
     if profil is not None and profil.version != entree.version:
         raise Refus(MESSAGE_VERSION, 409)
 
@@ -82,7 +82,7 @@ async def modifier(db: AsyncSession, acces: Acces, utilisateur_id: UUID, entree:
 
     if "telephone" in envoyes:
         if est_encadreur and not entree.telephone:
-            raise Refus("Le téléphone d'un encadreur est obligatoire.")
+            raise Refus("Le téléphone d'un encadrant est obligatoire.")
         if entree.telephone != utilisateur.telephone:
             utilisateur.telephone = entree.telephone
             changes.append("telephone")
@@ -155,7 +155,7 @@ def _modifier_encadreur(
         precision = None
     commune = entree.commune if "commune" in envoyes else encadreur.commune
     if "commune" in envoyes and not commune:
-        raise Refus("La commune d'un encadreur est obligatoire.")
+        raise Refus("La commune d'un encadrant est obligatoire.")
     discipline = entree.discipline if "discipline" in envoyes else encadreur.discipline
     nouveau = {"fonction": fonction, "fonction_precision": precision, "discipline": discipline, "commune": commune}
     ancien = {champ: getattr(encadreur, champ) for champ in nouveau}

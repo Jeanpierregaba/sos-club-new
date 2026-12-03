@@ -40,10 +40,10 @@ encore vers des pages absentes.
 | Carte des clubs | `/clubs`                   | Carte par région et palmarès                                                                                                                                                     | Filtrer, ouvrir un club                              |
 | Page d'un club  | `/clubs/:id`               | Score, articles, événements, sans liste d'élèves                                                                                                                                 | Lire                                                 |
 | S'informer      | `/videos`                  | Capsules par axe                                                                                                                                                                 | Filtrer, lire                                        |
-| Hall of Fame    | `/hall-of-fame`            | Classements DRE et national : élèves, encadreurs, clubs ; semestre ou historique ; palmarès des semestres publiés (Top 3, spec 037) ; lien vers le Hall of Fame du Génie Imhotep | Changer de DRE, de catégorie et de période ; paginer |
+| Hall of Fame    | `/hall-of-fame`            | Classements DRE et national : élèves, encadrants, clubs ; semestre ou historique ; palmarès des semestres publiés (Top 3, spec 037) ; lien vers le Hall of Fame du Génie Imhotep | Changer de DRE, de catégorie et de période ; paginer |
 | Agenda          | `/agenda`                  | Calendrier et liste                                                                                                                                                              | Filtrer par région, club, type                       |
 | Gamification    | `/quiz`, `/quiz/:id`       | Meilleurs scores, quiz par thème, partie chronométrée                                                                                                                            | Jouer, reprendre                                     |
-| Actualités      | `/actualites`              | Magazine et Paroles aux Élèves                                                                                                                                                   | Lire, commenter (encadreur)                          |
+| Actualités      | `/actualites`              | Magazine et Paroles aux Élèves                                                                                                                                                   | Lire, commenter (encadrant)                          |
 | Bibliothèque    | `/bibliotheque`            | Les 3 derniers magazines à la une, guides                                                                                                                                        | Lire, télécharger                                    |
 | Rejoindre       | `/rejoindre`, `/connexion` | Choix du profil et formulaires                                                                                                                                                   | S'inscrire, se connecter                             |
 | Passeport Santé | `/passeport`               | Points, badges, quiz réussis                                                                                                                                                     | Soumettre un témoignage                              |
@@ -51,7 +51,7 @@ encore vers des pages absentes.
 | Console admin   | `/admin`                   | Modération, suivi des clubs, contenus, badges, chiffres                                                                                                                          | Approuver, rejeter, publier                          |
 
 Le **classement interne d'un club** n'a pas de page publique : il s'affiche dans « Mon espace » (élève), « Mon Club
-Santé » (encadreur) et l'espace du président, avec deux onglets Élèves et Encadreurs et la ligne du lecteur mise en
+Santé » (encadrant) et l'espace du président, avec deux onglets Élèves et Encadrants et la ligne du lecteur mise en
 évidence. L'admin le consulte depuis `/admin/points/classements`, avec le registre dans
 `/admin/points/registre` (lecture seule, correction et annulation motivées). La clôture d'un semestre (gel,
 contrôle des candidats, validation, publication du Top 3) se fait dans `/admin/points/clotures` (spec 037).
@@ -83,7 +83,7 @@ un ordinateur.
 
 ## Ton et microcopie
 
-Français, tutoiement partout (élèves, encadreurs, admin), sans exception. Phrases courtes et
+Français, tutoiement partout (élèves, encadrants, admin), sans exception. Phrases courtes et
 encourageantes. Les messages d'erreur disent quoi faire ensuite. Les contenus médicaux restent factuels,
 sans dramatiser. Aucun texte en anglais visible sur une page française, y compris les pages d'erreur.
 
@@ -107,11 +107,11 @@ Une pastille arrondie, toujours accompagnée de son libellé (jamais la couleur 
 | Suspendu          | Suspendu          | `bg-logo-red/10 text-logo-red`  |
 
 Sur la carte publique, un club en régularisation se montre « Club actif ». Les effectifs face aux seuils (3
-encadreurs, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans « Mon Club Santé ».
+encadrants, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans « Mon Club Santé ».
 
 ## Rapports d'activité (spec 038)
 
-- **Encadreur** : « Mes rapports » avec deux onglets, _Mes rapports_ (état, référence, points) et _Rapports du
+- **Encadrant** : « Mes rapports » avec deux onglets, _Mes rapports_ (état, référence, points) et _Rapports du
   club_ (qui l'a reçu, qui l'a consulté). Un bouton « Nouveau rapport » propose les trois modèles : rapport
   d'activité, rapport mensuel, bilan semestriel. Le formulaire est découpé en sections (identification,
   description, participants, justificatifs) et rappelle de n'écrire aucun nom d'élève.
@@ -123,13 +123,13 @@ encadreurs, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans
 
 ## Mot de passe (spec 039)
 
-- **Encadreur** : dans « Mon Club Santé », chaque membre confirmé a « Réinitialiser son mot de passe ». Le dialogue
+- **Encadrant** : dans « Mon Club Santé », chaque membre confirmé a « Réinitialiser son mot de passe ». Le dialogue
   demande un motif, puis montre une seule fois le mot de passe provisoire, en gros caractères, avec « Copier » et la
   consigne de le donner à l'élève en main propre.
 - **Élève** : après une réinitialisation, un bandeau soleil dans son espace conseille de choisir son propre mot de
   passe ; il n'empêche rien.
-- **Connexion** : « Mot de passe oublié ? » mène à une page qui dit à l'élève de s'adresser à un encadreur de son
-  club, et propose aux encadreurs et visiteurs de recevoir un lien par e-mail. Le message de confirmation est le même
+- **Connexion** : « Mot de passe oublié ? » mène à une page qui dit à l'élève de s'adresser à un encadrant de son
+  club, et propose aux encadrants et visiteurs de recevoir un lien par e-mail. Le message de confirmation est le même
   que l'adresse existe ou non.
 
 ## Cartes numériques (spec 040)
@@ -148,7 +148,7 @@ encadreurs, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans
   date, l'heure de Lomé, le lieu ou « En ligne », le club, le nombre de participants, et une pastille « Annulé »
   (rouge) ou « Complet ». Aucun nom d'élève. Page d'un événement (`/agenda/<id>`) ; un membre connecté du club y
   répond « Je participe », « Peut-être » ou « Je ne peux pas ».
-- **Agenda du club** (« Mon club » → « Agenda du club », encadreurs et président) : événements par état
+- **Agenda du club** (« Mon club » → « Agenda du club », encadrants et président) : événements par état
   (brouillon, en attente, à corriger, publié, annulé, passé), formulaire en une page, « Soumettre à l'équipe »,
   « Annuler l'événement » avec motif ; pour un événement publié, la liste des réponses et, après le début, le
   pointage des présents en cases à cocher.
@@ -162,7 +162,7 @@ encadreurs, 21 élèves) se lisent sur des jauges avec `role="progressbar"` dans
   « Écartées » pour rétablir une paire. État vide : « Aucun doublon probable dans ta DRE ».
 - **Fusionner** (boîte de dialogue, depuis la liste des établissements ou une paire) : les deux fiches côte à côte,
   « Inverser » pour choisir le gardé, le choix du nom final, puis une phrase qui annonce l'effet (« 12 élèves et
-  1 encadreur rejoindront … ») avant le bouton « Fusionner ». Un refus (deux clubs actifs) s'affiche avant la
+  1 encadrant rejoindront … ») avant le bouton « Fusionner ». Un refus (deux clubs actifs) s'affiche avant la
   confirmation. Un absorbé porte la mention « Fusionné dans … » dans la liste.
 
 ## Suivi de la certification (spec 043)

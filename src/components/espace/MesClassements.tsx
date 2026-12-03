@@ -117,7 +117,7 @@ const PAR_PAGE = 50;
 type Categorie = "eleves" | "encadreurs";
 const CATEGORIES_CLUB: { valeur: Categorie; libelle: string }[] = [
   { valeur: "eleves", libelle: "Élèves" },
-  { valeur: "encadreurs", libelle: "Encadreurs" },
+  { valeur: "encadreurs", libelle: "Encadrants" },
 ];
 
 // Le classement interne du club (spec 036) : privé, visible de ses membres, de ses encadreurs et de son président.

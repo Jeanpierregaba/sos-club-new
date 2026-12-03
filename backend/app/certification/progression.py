@@ -62,7 +62,7 @@ async def place_ouverte(db: AsyncSession, utilisateur_id: UUID, place: int) -> b
 
 
 async def club_beneficiaire(db: AsyncSession, utilisateur: Utilisateur) -> UUID | None:
-    """Le club qui reçoit la moitié des gains de l'élève (spec 034, ADR-0012) ; aucun pour un encadreur."""
+    """Le club qui reçoit la moitié des gains de l'élève (spec 034, ADR-0012) ; aucun pour un encadrant."""
     if utilisateur.role is not Role.eleve:
         return None
     return await points.club_beneficiaire(db, utilisateur.id)

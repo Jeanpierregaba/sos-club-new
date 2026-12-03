@@ -1,7 +1,7 @@
 """Échéances des régularisations (spec 033) : `python -m app.clubs.echeances`, lancée chaque jour par le cron du VPS.
 
 Un club en régularisation dont l'échéance est passée est recalculé (il passe « suspendu » s'il n'a pas retrouvé son
-seuil) ; sinon ses encadreurs reçoivent un rappel à J+7 puis à J+14. La commande est idempotente : chaque club est
+seuil) ; sinon ses encadrants reçoivent un rappel à J+7 puis à J+14. La commande est idempotente : chaque club est
 traité sous son verrou, et un rappel déjà parti n'est jamais renvoyé. Sans elle, l'affichage reste juste (statut
 effectif) ; seuls les rappels manquent.
 """
@@ -41,7 +41,7 @@ async def _rappel(db: AsyncSession, club: Club, instant: datetime) -> bool:
     # Arrondi au jour supérieur : à moins de 24 h de l'échéance, il reste encore « 1 jour », jamais « 0 ».
     restant = max(math.ceil((club.regularisation_jusquau - instant).total_seconds() / 86400), 1)
     message = (
-        f"Il reste {restant} jour{'s' if restant > 1 else ''} au club pour retrouver 3 encadreurs et 21 élèves, "
+        f"Il reste {restant} jour{'s' if restant > 1 else ''} au club pour retrouver 3 encadrants et 21 élèves, "
         f"avant le {club.regularisation_jusquau.strftime('%d/%m/%Y')}. Sinon il sera suspendu."
     )
     for utilisateur_id in await activation.destinataires(db, club):

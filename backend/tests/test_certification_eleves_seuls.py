@@ -1,4 +1,4 @@
-"""Spec 057 : la certification est réservée aux élèves. Les droits, puis la migration des acquis d'encadreurs."""
+"""Spec 057 : la certification est réservée aux élèves. Les droits, puis la migration des acquis d'encadrants."""
 
 from collections.abc import Callable
 from datetime import timedelta

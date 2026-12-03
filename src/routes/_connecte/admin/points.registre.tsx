@@ -160,7 +160,7 @@ function Registre() {
           >
             <option value="">Tous</option>
             <option value="eleve">Élèves</option>
-            <option value="encadreur">Encadreurs</option>
+            <option value="encadreur">Encadrants</option>
           </select>
         </Champ>
         <Champ libelle="Type">
@@ -323,7 +323,7 @@ function LigneDuRegistre({
               ? "Élève"
               : ligne.role === "club"
                 ? "Compte du club"
-                : "Encadreur"}
+                : "Encadrant"}
           </span>
         </p>
         <p className="break-words text-sm font-semibold text-ink/80">

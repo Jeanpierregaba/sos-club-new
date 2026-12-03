@@ -1,4 +1,4 @@
-"""Inscription d'un encadreur et son espace (spec 018).
+"""Inscription d'un encadrant et son espace (spec 018).
 
 L'inscription est une seule transaction : compte, profil « en attente », établissement proposé et session. Aucun
 point avant la vérification par l'équipe : la bienvenue est créditée à l'activation (`verification.py`).
@@ -37,7 +37,7 @@ class PasUnEncadreur(Exception):
 
 
 class ProfilAbsent(Exception):
-    """Un compte encadreur créé avant la spec 018, sans établissement ni fonction."""
+    """Un compte encadrant créé avant la spec 018, sans établissement ni fonction."""
 
 
 async def _dre(db: AsyncSession, etablissement_id: UUID) -> str:
@@ -191,7 +191,7 @@ async def modifier_profil(
 
 
 async def renvoyer(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> EspaceEncadreur:
-    """Un encadreur refusé, après correction, repasse en fin de file. Le motif précédent reste au journal."""
+    """Un encadrant refusé, après correction, repasse en fin de file. Le motif précédent reste au journal."""
     encadreur = await profil(db, utilisateur, verrouiller=True)
     if encadreur.etat is not EtatVerification.refuse:
         raise Refus("Seule une demande refusée peut être renvoyée.", 409)

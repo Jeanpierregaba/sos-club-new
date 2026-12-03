@@ -1,4 +1,4 @@
-"""Mécanismes communs aux inscriptions des élèves (spec 017) et des encadreurs (spec 018).
+"""Mécanismes communs aux inscriptions des élèves (spec 017) et des encadrants (spec 018).
 
 Chaque inscription est une seule transaction : si une étape échoue, rien n'est écrit. Seule la limite par adresse
 est validée à part, avant tout le reste, et elle est partagée par les deux profils.

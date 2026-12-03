@@ -50,7 +50,7 @@ function apercu(garde: FicheDoublon, absorbe: FicheDoublon, refus: string | null
   return {
     garde,
     absorbe,
-    effet: `${absorbe.nb_eleves} élèves et 0 encadreur rejoindront « ${garde.nom} ».`,
+    effet: `${absorbe.nb_eleves} élèves et 0 encadrant rejoindront « ${garde.nom} ».`,
     refus,
   } satisfies ApercuFusion;
 }
@@ -94,7 +94,7 @@ describe("FusionEtablissements", () => {
     await ouvrir();
 
     expect(api.adminApercuFusion).toHaveBeenLastCalledWith(ANNUAIRE.id, IMPORT.id);
-    expect(screen.getByRole("status").textContent).toContain("2 élèves et 0 encadreur");
+    expect(screen.getByRole("status").textContent).toContain("2 élèves et 0 encadrant");
     expect(screen.getByRole("status").textContent).toContain("s'appellera « Lycée de Tokoin I »");
   });
 

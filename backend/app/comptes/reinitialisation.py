@@ -1,4 +1,4 @@
-"""Réinitialisation du mot de passe d'un élève (specs 017 et 039, Q4), commune à l'équipe et à l'encadreur.
+"""Réinitialisation du mot de passe d'un élève (specs 017 et 039, Q4), commune à l'équipe et à l'encadrant.
 
 Le mot de passe provisoire est rendu une seule fois à celui qui l'a demandé : il n'est écrit ni au journal, ni dans
 une notification, ni dans un e-mail. Les sessions de l'élève sont coupées et il est prévenu dans son espace.
@@ -36,7 +36,7 @@ async def reinitialiser(
     par: str,
     details: dict[str, Any] | None = None,
 ) -> str:
-    """`par` est le nom montré à l'élève : celui de l'encadreur, ou « l'équipe des Clubs Santé ». Ne valide pas la
+    """`par` est le nom montré à l'élève : celui de l'encadrant, ou « l'équipe des Clubs Santé ». Ne valide pas la
     transaction : l'appelant le fait après ses propres contrôles."""
     mot_de_passe = provisoire()
     eleve.mot_de_passe_hash = await hacher(mot_de_passe)
@@ -45,7 +45,7 @@ async def reinitialiser(
     notifier(
         db, eleve.id, "mot_de_passe_reinitialise", f"Ton mot de passe a été réinitialisé par {par}",
         "Choisis maintenant ton propre mot de passe dans ton espace. Si tu ne l'as pas demandé, préviens un "
-        "encadreur ou l'équipe des Clubs Santé.",
+        "encadrant ou l'équipe des Clubs Santé.",
         "/mon-espace",
     )  # fmt: skip
     journaliser(

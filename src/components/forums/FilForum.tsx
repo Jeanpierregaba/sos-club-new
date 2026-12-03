@@ -229,7 +229,7 @@ export function FilForum({
         titre="Signaler ce message"
         description={
           prive
-            ? "Le message est caché le temps qu'un encadreur ou l'équipe décide. Son auteur ne sait pas qui l'a signalé. N'écris aucun nom."
+            ? "Le message est caché le temps qu'un encadrant ou l'équipe décide. Son auteur ne sait pas qui l'a signalé. N'écris aucun nom."
             : "L'équipe nationale reçoit ton signalement et décide. L'auteur du message ne sait pas qui l'a signalé. N'écris aucun nom."
         }
         libelle="Que se passe-t-il ?"

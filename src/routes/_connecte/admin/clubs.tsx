@@ -101,10 +101,10 @@ function Clubs() {
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Clubs Santé" bleu="Suivi" vert="des clubs">
-        Un club s'active tout seul dès qu'il réunit 3 encadreurs et 21 élèves confirmés, et passe en
+        Un club s'active tout seul dès qu'il réunit 3 encadrants et 21 élèves confirmés, et passe en
         régularisation pour 15 jours s'il descend sous ce seuil. Ici, tu suis les statuts, tu
-        confirmes les désistements signalés par les encadreurs et, seulement dans un club sans
-        encadreur actif, tu confirmes les élèves et désignes le président.
+        confirmes les désistements signalés par les encadrants et, seulement dans un club sans
+        encadrant actif, tu confirmes les élèves et désignes le président.
         {admin.perimetre_dre &&
           ` Tu vois les clubs de la DRE ${catalogue.dre[admin.perimetre_dre]}.`}
       </EnTeteAdmin>
@@ -217,7 +217,7 @@ function Desistements({
         titre="Confirmer ce départ ?"
         description={
           aConfirmer &&
-          `${aConfirmer.encadreur_prenom} ${aConfirmer.encadreur_nom} ne fera plus partie de « ${aConfirmer.club_nom} ». Son compte et ses contributions restent. S'il manque un encadreur, le club entre en régularisation pour 15 jours.`
+          `${aConfirmer.encadreur_prenom} ${aConfirmer.encadreur_nom} ne fera plus partie de « ${aConfirmer.club_nom} ». Son compte et ses contributions restent. S'il manque un encadrant, le club entre en régularisation pour 15 jours.`
         }
         bouton="Confirmer"
         onEnvoie={async () => {
@@ -230,7 +230,7 @@ function Desistements({
         ouvert={aRejeter !== null}
         onOuvert={(o) => !o && setARejeter(null)}
         titre="Rejeter ce signalement ?"
-        description="Rien ne change pour le club. L'encadreur qui a signalé lira ton motif ; l'encadreur visé n'est pas prévenu."
+        description="Rien ne change pour le club. L'encadrant qui a signalé lira ton motif ; l'encadrant visé n'est pas prévenu."
         bouton="Rejeter"
         danger
         onConfirme={async (motif) => {

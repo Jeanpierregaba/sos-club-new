@@ -413,7 +413,7 @@ async def mettre_en_ligne(
     if auteur.role is Role.encadreur:
         encadreur = await db.get(Encadreur, auteur.id)
         if encadreur is None or encadreur.etat is not EtatVerification.actif:
-            raise Refus("L'encadreur n'est plus vérifié : son contenu ne peut pas être publié.", 409)
+            raise Refus("L'encadrant n'est plus vérifié : son contenu ne peut pas être publié.", 409)
     travail = await _travail(db, contenu)
     donnees = type_contenu.schema.model_validate(travail.donnees).model_dump()
     titre = type_contenu.titre(donnees)

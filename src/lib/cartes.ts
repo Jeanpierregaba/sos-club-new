@@ -6,12 +6,12 @@ import { m } from "@/paraglide/messages.js";
 export const ROLES_CARTE: Record<MaCarte["role"], string> = {
   membre: "Membre",
   president: "Président du club",
-  encadreur: "Encadreur",
+  encadreur: "Encadrant",
 };
 
 export const TYPES_CARTE: Record<MaCarte["type"], string> = {
   membre: "Carte membre",
-  encadreur: "Carte encadreur",
+  encadreur: "Carte encadrant",
 };
 
 type Cause = NonNullable<MaCarte["cause"]>;
@@ -32,8 +32,8 @@ export const CAUSES_ADMIN: Record<Cause, string> = {
   compte_supprime: "Compte supprimé",
   compte_suspendu: "Compte suspendu",
   suspendue_par_l_equipe: "Suspendue par l'équipe",
-  non_verifie: "Encadreur non vérifié",
-  sans_rattachement: "Encadreur sans rattachement",
+  non_verifie: "Encadrant non vérifié",
+  sans_rattachement: "Encadrant sans rattachement",
 };
 
 /** Le type de carte dans la langue de la page (spec 052), pour la vérification publique. */

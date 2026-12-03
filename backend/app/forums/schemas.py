@@ -1,4 +1,4 @@
-"""Schémas des forums (spec 058). Aucun de ceux que lisent un élève, un encadreur ou le public ne porte le nom d'un
+"""Schémas des forums (spec 058). Aucun de ceux que lisent un élève, un encadrant ou le public ne porte le nom d'un
 élève : seulement sa signature."""
 
 from datetime import datetime
@@ -81,7 +81,7 @@ class MotifEntree(_Entree):
 
 
 class MotifAnimation(StrEnum):
-    """Les motifs d'un encadreur, en liste fermée : un texte libre, lu du seul élève, serait un message individuel
+    """Les motifs d'un encadrant, en liste fermée : un texte libre, lu du seul élève, serait un message individuel
     d'adulte à mineur, ce que l'ADR-0017 interdit."""
 
     propos_blessants = "propos_blessants"
@@ -116,7 +116,7 @@ class RetraitEquipeEntree(_Entree):
 
 
 class ExclusionEntree(_Entree):
-    """L'élève se désigne par un de ses messages : l'encadreur ne connaît pas son compte."""
+    """L'élève se désigne par un de ses messages : l'encadrant ne connaît pas son compte."""
 
     message_id: UUID
     motif: MotifAnimation
@@ -207,7 +207,7 @@ class MessagePublicAuteur(BaseModel):
 
 
 class ForumAnime(ForumResume):
-    """Un forum du club, vu par un de ses encadreurs : l'état de modération d'un public en plus."""
+    """Un forum du club, vu par un de ses encadrants : l'état de modération d'un public en plus."""
 
     etat_contenu: EtatContenu | None
     motif_decision: str | None

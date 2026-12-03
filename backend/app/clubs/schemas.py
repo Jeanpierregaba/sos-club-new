@@ -103,7 +103,7 @@ class RefusDemandeEntree(BaseModel):
 
 
 class AffiliationAValider(BaseModel):
-    """Une affiliation à confirmer, dans la file d'un collaborateur (à la place d'un encadreur du club)."""
+    """Une affiliation à confirmer, dans la file d'un collaborateur (à la place d'un encadrant du club)."""
 
     id: UUID
     pseudonyme: str
@@ -167,7 +167,7 @@ class MembreClub(BaseModel):
 
 
 class EncadreurDuClub(BaseModel):
-    """Un encadreur rattaché au club : un adulte, identifié par son nom et sa fonction."""
+    """Un encadrant rattaché au club : un adulte, identifié par son nom et sa fonction."""
 
     id: UUID
     prenom: str
@@ -246,7 +246,7 @@ class SuiviClub(BaseModel):
 
 
 class EspaceClub(BaseModel):
-    """La vue « Mon club » : le suivi pour le président seul ; la lecture pour les membres et les encadreurs
+    """La vue « Mon club » : le suivi pour le président seul ; la lecture pour les membres et les encadrants
     rattachés."""
 
     club: ClubEspace
@@ -268,7 +268,7 @@ class Seuils(BaseModel):
 
 
 class MembreEquipe(BaseModel):
-    """Un encadreur du club, vu par les autres encadreurs : un adulte identifié par son nom."""
+    """Un encadrant du club, vu par les autres encadrants : un adulte identifié par son nom."""
 
     utilisateur_id: UUID
     prenom: str
@@ -316,7 +316,7 @@ class MonClubSante(BaseModel):
 
 
 class AffiliationDuClub(BaseModel):
-    """Un élève du club, vu par ses encadreurs : pseudonyme et classe seulement (décision 4 de la spec 033)."""
+    """Un élève du club, vu par ses encadrants : pseudonyme et classe seulement (décision 4 de la spec 033)."""
 
     id: UUID
     pseudonyme: str

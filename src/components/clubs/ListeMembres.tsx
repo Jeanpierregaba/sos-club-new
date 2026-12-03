@@ -62,11 +62,11 @@ export function ListeMembres({
 
       <div>
         <p className="text-sm font-extrabold uppercase tracking-wider text-muted-foreground">
-          Encadreurs
+          Encadrants
         </p>
         {liste.encadreurs.length === 0 ? (
           <p className="mt-2 rounded-2xl bg-mist-soft px-4 py-3 text-sm font-medium text-muted-foreground">
-            Aucun encadreur rattaché pour l'instant.
+            Aucun encadrant rattaché pour l'instant.
           </p>
         ) : (
           <ul className="mt-2 divide-y rounded-2xl border">

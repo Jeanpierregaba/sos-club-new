@@ -1,4 +1,4 @@
-"""Messages d'un forum privé (spec 058) : visibles aussitôt des membres et encadreurs du club, d'eux seuls."""
+"""Messages d'un forum privé (spec 058) : visibles aussitôt des membres et encadrants du club, d'eux seuls."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7

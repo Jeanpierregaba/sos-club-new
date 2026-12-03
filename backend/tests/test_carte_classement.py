@@ -32,7 +32,7 @@ def reseau(
     en_base: Callable[..., Any],
     semestre: Semestre,  # noqa: F811
 ) -> dict[str, Any]:
-    """Le réseau des tests des classements : Ama présidente et Kofi au club de Tokoin, un encadreur, Yao à Kara."""
+    """Le réseau des tests des classements : Ama présidente et Kofi au club de Tokoin, un encadrant, Yao à Kara."""
     ama = creer_eleve("ama", "Ama Présidente", dre="grand-lome")
     club = creer_club(ama, nom="Club Santé Tokoin")
     kofi = creer_eleve("kofi", "Kofi Membre", dre="grand-lome")

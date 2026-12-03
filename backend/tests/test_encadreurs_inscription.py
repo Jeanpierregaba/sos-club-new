@@ -1,4 +1,4 @@
-"""Inscription d'un encadreur (spec 018) : compte en attente, profil, établissement proposé, sans aucun point."""
+"""Inscription d'un encadrant (spec 018) : compte en attente, profil, établissement proposé, sans aucun point."""
 
 from collections.abc import Callable
 from typing import Any

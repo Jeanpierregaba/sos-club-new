@@ -1,6 +1,6 @@
 """Affiliations automatiques des membres (spec 033).
 
-Un élève est affilié « à confirmer » au club de son établissement dès son inscription ; un encadreur est rattaché
+Un élève est affilié « à confirmer » au club de son établissement dès son inscription ; un encadrant est rattaché
 au club de son établissement dès que l'équipe l'a vérifié. Un changement d'établissement clôt le lien précédent et
 en ouvre un nouveau. Chaque fonction qui change un effectif recalcule le club concerné, dans la transaction de
 l'appelant, qui la valide.
@@ -184,7 +184,7 @@ async def changer_etablissement_eleve(
     )
     if await db.scalar(select(Club.id).where(Club.president_id == utilisateur.id)):
         raise Refus(
-            "Tu présides le club de ton établissement : demande d'abord à un encadreur d'en désigner un autre.", 409
+            "Tu présides le club de ton établissement : demande d'abord à un encadrant d'en désigner un autre.", 409
         )
     ancien_club = await _clore_adhesion(db, utilisateur, CHANGEMENT, adresse_ip)
     await db.flush()
@@ -196,7 +196,7 @@ async def changer_etablissement_eleve(
 async def clore_rattachements(
     db: AsyncSession, encadreur_id: UUID, motif: str, par: UUID | None, adresse_ip: str | None, sauf: UUID | None = None
 ) -> list[UUID]:
-    """Termine les rattachements en cours de l'encadreur (sauf au club `sauf`) et renvoie leurs clubs."""
+    """Termine les rattachements en cours de l'encadrant (sauf au club `sauf`) et renvoie leurs clubs."""
     requete = select(Rattachement).where(
         Rattachement.encadreur_id == encadreur_id, Rattachement.etat.in_(RATTACHEMENT_EN_COURS)
     )
@@ -224,7 +224,7 @@ async def clore_rattachements(
 async def rattacher_encadreur(
     db: AsyncSession, encadreur_id: UUID, etablissement_id: UUID, cause: str, par: UUID | None
 ) -> None:
-    """Le rattachement actif de l'encadreur vérifié au club de son établissement, et à lui seul (amende Q16)."""
+    """Le rattachement actif de l'encadrant vérifié au club de son établissement, et à lui seul (amende Q16)."""
     club = await activation.club_de(db, etablissement_id)
     anciens = await clore_rattachements(db, encadreur_id, CHANGEMENT, par, None, sauf=club.id)
     deja = await db.scalar(
@@ -254,7 +254,7 @@ async def rattacher_encadreur(
 async def changer_etablissement_encadreur(
     db: AsyncSession, utilisateur: Utilisateur, encadreur: Encadreur, nouvel_etablissement_id: UUID, adresse_ip: str
 ) -> None:
-    """Un encadreur vérifié suit son établissement ; un encadreur en attente sera rattaché à sa vérification."""
+    """Un encadrant vérifié suit son établissement ; un encadrant en attente sera rattaché à sa vérification."""
     if encadreur.etat is EtatVerification.actif:
         await rattacher_encadreur(
             db, utilisateur.id, nouvel_etablissement_id, "changement_etablissement", utilisateur.id
@@ -333,7 +333,7 @@ async def _verser(
     db: AsyncSession, source: Club, cible: Club, par: Utilisateur, adresse_ip: str | None, perimetre: str | None
 ) -> None:
     """Les affiliations et rattachements en cours de `source` passent, dans leur état, à `cible` ; `source` est clos.
-    Un encadreur déjà en cours dans les deux clubs n'y garde que son rattachement le plus avancé (index
+    Un encadrant déjà en cours dans les deux clubs n'y garde que son rattachement le plus avancé (index
     `uq_rattachement_en_cours`). Un élève n'a qu'une affiliation en cours, tous clubs confondus : rien à arbitrer."""
     for adhesion in (
         await db.scalars(

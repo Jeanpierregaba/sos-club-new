@@ -37,8 +37,8 @@ def lien(contenu_id: UUID) -> str:
 
 
 def cles(rapport: Rapport, auteur_id: UUID) -> tuple[str, str | None]:
-    """Les clés du registre : un rapport d'activité crédite une fois ; un mensuel une fois par encadreur et par mois ;
-    un bilan une fois par encadreur et par semestre, et une fois par club et par semestre pour le club."""
+    """Les clés du registre : un rapport d'activité crédite une fois ; un mensuel une fois par encadrant et par mois ;
+    un bilan une fois par encadrant et par semestre, et une fois par club et par semestre pour le club."""
     if rapport.modele is ModeleRapport.activite:
         return f"rapport_activite:{rapport.contenu_id}", f"club.rapport_activite:{rapport.contenu_id}"
     if rapport.modele is ModeleRapport.mensuel:
@@ -88,7 +88,7 @@ async def _lier_doublon(db: AsyncSession, contenu: Contenu, original_id: UUID) -
 
 
 async def destinataires(db: AsyncSession, contenu: Contenu) -> list[UUID]:
-    """Les encadreurs du club, et le président pour un rapport d'activité : ils reçoivent soumissions et
+    """Les encadrants du club, et le président pour un rapport d'activité : ils reçoivent soumissions et
     décisions."""
     rapport = await db.get(Rapport, contenu.id)
     assert rapport is not None

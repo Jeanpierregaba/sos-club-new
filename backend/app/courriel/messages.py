@@ -25,23 +25,23 @@ def invitation(prenom: str, lien: str, heures: int, invite_par: str) -> Courriel
 
 def encadreur_active(prenom: str) -> Courriel:
     return rendre(
-        "Ton compte encadreur est activé",
-        surtitre="Compte encadreur",
+        "Ton compte encadrant est activé",
+        surtitre="Compte encadrant",
         titre=("Ton compte est", "activé"),
         salutation=f"Bonjour {prenom},",
-        paragraphes=["L'équipe des Clubs Santé a vérifié ton inscription : ton compte encadreur est maintenant actif."],
+        paragraphes=["L'équipe des Clubs Santé a vérifié ton inscription : ton compte encadrant est maintenant actif."],
         bouton=Bouton("Me connecter", f"{settings.site_origine}/connexion"),
     )
 
 
 def encadreur_refuse(prenom: str, motif: str) -> Courriel:
     return rendre(
-        "Ton inscription d'encadreur",
-        surtitre="Compte encadreur",
+        "Ton inscription d'encadrant",
+        surtitre="Compte encadrant",
         titre=("Ton inscription", "à corriger"),
         salutation=f"Bonjour {prenom},",
         paragraphes=[
-            "L'équipe des Clubs Santé n'a pas pu valider ton inscription d'encadreur, pour ce motif :",
+            "L'équipe des Clubs Santé n'a pas pu valider ton inscription d'encadrant, pour ce motif :",
             motif,
             "Tu peux corriger ton profil et renvoyer ta demande depuis ton espace.",
         ],

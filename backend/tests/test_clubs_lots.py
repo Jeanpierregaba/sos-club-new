@@ -31,7 +31,7 @@ def autre_club(creer_eleve: Callable[..., Utilisateur], creer_club: Callable[...
 
 
 def confirmee(en_base: Callable[..., Any], eleve: Utilisateur, club: Any) -> Adhesion:
-    """Une affiliation à confirmer : un encadreur du club ou l'équipe la décide (spec 033)."""
+    """Une affiliation à confirmer : un encadrant du club ou l'équipe la décide (spec 033)."""
 
     async def inserer(db: AsyncSession) -> Adhesion:
         adhesion = Adhesion(eleve_id=eleve.id, club_id=club.id, etat=EtatAdhesion.en_attente_validation)

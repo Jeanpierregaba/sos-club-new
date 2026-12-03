@@ -1,7 +1,7 @@
-"""Qui peut jouer (spec 027) : un élève au compte actif, ou un encadreur vérifié. Un collaborateur ne joue qu'en
+"""Qui peut jouer (spec 027) : un élève au compte actif, ou un encadrant vérifié. Un collaborateur ne joue qu'en
 mode test, depuis l'espace admin. Un visiteur confirmé (spec 030) joue aux quiz « jeux », sans points ni
 certification. Depuis la spec 053, un élève restreint ne joue plus. La certification (spec 057) est le parcours des seuls
-élèves, membres d'un club : un encadreur joue aux quiz « jeux », sans points."""
+élèves, membres d'un club : un encadrant joue aux quiz « jeux », sans points."""
 
 from typing import Annotated
 

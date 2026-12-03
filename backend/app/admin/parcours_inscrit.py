@@ -70,7 +70,7 @@ class Introuvable(Exception):
 
 
 async def verifier(db: AsyncSession, utilisateur_id: UUID) -> Utilisateur:
-    """Un élève ou un encadreur : ni un collaborateur, ni un visiteur, ni un joueur sans compte (spec 045)."""
+    """Un élève ou un encadrant : ni un collaborateur, ni un visiteur, ni un joueur sans compte (spec 045)."""
     utilisateur = await db.get(Utilisateur, utilisateur_id)
     if utilisateur is None or utilisateur.role not in (Role.eleve, Role.encadreur):
         raise Introuvable

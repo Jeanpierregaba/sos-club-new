@@ -1,5 +1,5 @@
 """La banque de quiz (spec 027) : préparée par le gestionnaire pédagogique, publiée par un autre collaborateur qui
-nomme le validateur médical ; aucun accès pour les élèves, encadreurs et présidents, même par l'API."""
+nomme le validateur médical ; aucun accès pour les élèves, encadrants et présidents, même par l'API."""
 
 import asyncio
 from collections.abc import Callable

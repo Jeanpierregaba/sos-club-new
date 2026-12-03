@@ -62,7 +62,7 @@ function MessageStatut({ club }: { club: MonClubSante }) {
   if (club.statut === "en_constitution")
     return (
       <p className="rounded-2xl bg-mist-soft px-4 py-3 text-sm font-medium text-ink/80">
-        Le club s'active tout seul dès qu'il réunit {seuils.encadreurs} encadreurs et{" "}
+        Le club s'active tout seul dès qu'il réunit {seuils.encadreurs} encadrants et{" "}
         {seuils.eleves} élèves confirmés. Confirme les élèves de ton établissement pour l'y aider.
       </p>
     );
@@ -73,7 +73,7 @@ function MessageStatut({ club }: { club: MonClubSante }) {
         Le club est passé sous le seuil. Il a jusqu'au {dateCourte(
           club.regularisation_jusquau,
         )}{" "}
-        pour retrouver {seuils.encadreurs} encadreurs et {seuils.eleves} élèves, sinon il sera
+        pour retrouver {seuils.encadreurs} encadrants et {seuils.eleves} élèves, sinon il sera
         suspendu.
       </p>
     );
@@ -81,7 +81,7 @@ function MessageStatut({ club }: { club: MonClubSante }) {
     return (
       <p className="rounded-2xl bg-logo-red/10 px-4 py-3 text-sm font-semibold text-ink">
         Le club est suspendu : il ne publie plus et ne gagne plus de points. Il redevient actif dès
-        qu'il retrouve {seuils.encadreurs} encadreurs et {seuils.eleves} élèves confirmés.
+        qu'il retrouve {seuils.encadreurs} encadrants et {seuils.eleves} élèves confirmés.
       </p>
     );
   return null;
@@ -112,7 +112,7 @@ export function ResumeClubSante({ club }: { club: MonClubSante | null }) {
       </div>
       <p className="mt-1 font-extrabold text-ink">{club.nom}</p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Jauge libelle="Encadreurs" valeur={club.nb_encadreurs} seuil={club.seuils.encadreurs} />
+        <Jauge libelle="Encadrants" valeur={club.nb_encadreurs} seuil={club.seuils.encadreurs} />
         <Jauge libelle="Élèves confirmés" valeur={club.nb_eleves} seuil={club.seuils.eleves} />
       </div>
       <div className="mt-4">
@@ -215,7 +215,7 @@ export function EspaceClubSante({
           </span>
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
-          <Jauge libelle="Encadreurs" valeur={club.nb_encadreurs} seuil={club.seuils.encadreurs} />
+          <Jauge libelle="Encadrants" valeur={club.nb_encadreurs} seuil={club.seuils.encadreurs} />
           <Jauge libelle="Élèves confirmés" valeur={club.nb_eleves} seuil={club.seuils.eleves} />
         </div>
         <div className="mt-4">

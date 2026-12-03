@@ -86,7 +86,7 @@ function Inscrits() {
           )
         }
       >
-        Élèves, encadreurs et collaborateurs. Les filtres par club et par DRE arriveront avec les
+        Élèves, encadrants et collaborateurs. Les filtres par club et par DRE arriveront avec les
         clubs.
       </EnTeteAdmin>
 

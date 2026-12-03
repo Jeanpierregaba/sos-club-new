@@ -305,7 +305,7 @@ async def _prevenir_signaleur(db: AsyncSession, signalement: SignalementDesistem
 async def confirmer_desistement(
     db: AsyncSession, acces: Acces, signalement_id: UUID, version: int, ip: str
 ) -> FileDesistements:
-    """L'encadreur visé quitte le club (son compte et ses contributions restent) ; le club est recalculé."""
+    """L'encadrant visé quitte le club (son compte et ses contributions restent) ; le club est recalculé."""
     signalement, club = await _signalement_a_decider(db, acces, signalement_id, version)
     signalement.etat = EtatSignalement.confirme
     signalement.decide_le = datetime.now(UTC)
@@ -348,7 +348,7 @@ async def confirmer_desistement(
 async def rejeter_desistement(
     db: AsyncSession, acces: Acces, signalement_id: UUID, motif: str, version: int, ip: str
 ) -> FileDesistements:
-    """Rien ne change pour le club ; l'encadreur visé n'est pas prévenu (spec 033, cas limites)."""
+    """Rien ne change pour le club ; l'encadrant visé n'est pas prévenu (spec 033, cas limites)."""
     signalement, club = await _signalement_a_decider(db, acces, signalement_id, version)
     signalement.etat = EtatSignalement.rejete
     signalement.motif_decision = motif

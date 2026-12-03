@@ -169,7 +169,7 @@ async def detail(db: AsyncSession, acces: Acces, forum_id: UUID, ip: str) -> For
 
 
 async def _noms(db: AsyncSession, ids: set[UUID]) -> dict[UUID, tuple[str, str]]:
-    """Le pseudonyme d'un élève, le nom d'un encadreur : la fiche d'inscrit dit le reste à qui en a le droit."""
+    """Le pseudonyme d'un élève, le nom d'un encadrant : la fiche d'inscrit dit le reste à qui en a le droit."""
     if not ids:
         return {}
     lignes = await db.execute(

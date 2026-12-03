@@ -1,7 +1,7 @@
-"""Profil d'un encadreur (spec 018), lié un à un à son compte.
+"""Profil d'un encadrant (spec 018), lié un à un à son compte.
 
 L'état de la vérification vit ici, pas dans `utilisateur.statut` : le statut du compte garde son sens de la
-spec 015 (la suspension), qui prime toujours. Un encadreur en attente se connecte, voit son espace et corrige son
+spec 015 (la suspension), qui prime toujours. Un encadrant en attente se connecte, voit son espace et corrige son
 profil, sans aucun autre accès.
 """
 

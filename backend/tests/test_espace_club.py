@@ -1,4 +1,4 @@
-"""Vue « Mon club » (spec 026) : le président gère, les membres et les encadreurs rattachés lisent, les autres ne
+"""Vue « Mon club » (spec 026) : le président gère, les membres et les encadrants rattachés lisent, les autres ne
 voient rien.
 
 Écrits avant le code : les droits se vérifient dans l'API pour chaque route (ADR-0003, docs/TESTING.md)."""

@@ -16,7 +16,7 @@ from app.moderation.types import TypeContenu, enregistrer
 
 
 async def destinataires(db: AsyncSession, contenu: Contenu) -> list[UUID]:
-    """Les autres encadreurs du club et son président : ils reçoivent soumissions et décisions."""
+    """Les autres encadrants du club et son président : ils reçoivent soumissions et décisions."""
     assert contenu.club_id is not None
     return [i for i in await service.gestionnaires(db, contenu.club_id) if i != contenu.auteur_id]
 

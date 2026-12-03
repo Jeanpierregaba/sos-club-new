@@ -1,4 +1,4 @@
-"""Compteur des clubs du tableau de bord. Depuis la spec 053, l'équipe ne valide plus les passations : les encadreurs
+"""Compteur des clubs du tableau de bord. Depuis la spec 053, l'équipe ne valide plus les passations : les encadrants
 désignent le président (`bureau.py`). Le périmètre de DRE d'un collaborateur s'applique à chaque décompte."""
 
 from sqlalchemy import func, select
@@ -10,7 +10,7 @@ from app.clubs.models import Club, EtatSignalement, SignalementDesistement
 
 
 async def compter_en_attente(db: AsyncSession, acces: Acces) -> int:
-    """Affiliations (clubs sans encadreur) et désistements à décider, dans le périmètre du collaborateur."""
+    """Affiliations (clubs sans encadrant) et désistements à décider, dans le périmètre du collaborateur."""
     desistements = await db.scalar(
         dans_le_perimetre(
             select(func.count())

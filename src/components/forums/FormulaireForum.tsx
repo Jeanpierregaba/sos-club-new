@@ -21,14 +21,14 @@ const CHOIX: { code: VisibiliteForum; titre: string; texte: string; icone: typeo
     code: "prive",
     titre: "Privé",
     texte:
-      "Réservé aux membres confirmés et aux encadreurs de ton club. Il ouvre aussitôt, et les messages paraissent sans validation : tu les animes avec tes collègues. L'équipe nationale peut les lire.",
+      "Réservé aux membres confirmés et aux encadrants de ton club. Il ouvre aussitôt, et les messages paraissent sans validation : tu les animes avec tes collègues. L'équipe nationale peut les lire.",
     icone: Lock,
   },
   {
     code: "public",
     titre: "Public",
     texte:
-      "Lu par tout le monde. L'équipe valide ton forum, puis chaque message avant sa parution. Les élèves confirmés et les encadreurs vérifiés de tous les clubs y écrivent.",
+      "Lu par tout le monde. L'équipe valide ton forum, puis chaque message avant sa parution. Les élèves confirmés et les encadrants vérifiés de tous les clubs y écrivent.",
     icone: Globe,
   },
 ];

@@ -137,8 +137,8 @@ function Espace({
         {!enService && (
           <p className="mt-3 rounded-2xl bg-sun/25 px-4 py-3 text-sm font-semibold text-ink">
             {espace.statut === "suspendu"
-              ? "Le club est suspendu : il ne publie plus et ne gagne plus de points jusqu'à ce qu'il retrouve 3 encadreurs et 21 élèves confirmés."
-              : "Le club s'activera dès qu'il réunira 3 encadreurs et 21 élèves confirmés : les publications s'ouvriront alors."}
+              ? "Le club est suspendu : il ne publie plus et ne gagne plus de points jusqu'à ce qu'il retrouve 3 encadrants et 21 élèves confirmés."
+              : "Le club s'activera dès qu'il réunira 3 encadrants et 21 élèves confirmés : les publications s'ouvriront alors."}
           </p>
         )}
         <p className="mt-3 text-muted-foreground">

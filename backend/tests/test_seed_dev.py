@@ -108,7 +108,7 @@ def test_les_encadreurs_ont_un_profil_et_le_premier_est_actif(client: TestClient
 
     assert (espace["etat"], espace["fonction"]) == ("actif", "enseignant")
     assert espace["points"]["total"] == 100
-    assert acces_de(en_base(semer), "dev.encadreur.attente")["profil"] == "Encadreur (en attente)"
+    assert acces_de(en_base(semer), "dev.encadreur.attente")["profil"] == "Encadrant (en attente)"
 
 
 def test_les_eleves_ont_un_profil_et_leur_bienvenue(client: TestClient, en_base: Callable[..., Any]) -> None:

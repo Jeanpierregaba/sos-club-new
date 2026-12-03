@@ -1,5 +1,5 @@
 """Clubs et présidence (spec 019) : demande, validation, fiche publique, passation.
-Affiliations des élèves et rattachements des encadreurs (spec 020).
+Affiliations des élèves et rattachements des encadrants (spec 020).
 
 Un club est une entité collective rattachée à un établissement : il n'a jamais de compte. Son président,
 un élève, le gère avec son compte. Aucune ligne de points n'est écrite ici : le score du club viendra
@@ -137,7 +137,7 @@ class EtatSignalement(StrEnum):
 
 
 class SignalementDesistement(Suivi, Base):
-    """Un encadreur signale qu'un autre encadreur du club s'est désisté ; l'équipe confirme ou rejette (spec 033)."""
+    """Un encadrant signale qu'un autre encadrant du club s'est désisté ; l'équipe confirme ou rejette (spec 033)."""
 
     __tablename__ = "signalement_desistement"
     __table_args__ = (
@@ -226,7 +226,7 @@ class Poste(StrEnum):
 
 
 class PosteBureau(Base):
-    """Un poste du bureau, attribué par un encadreur (spec 053). Le président reste `club.president_id`. Un poste
+    """Un poste du bureau, attribué par un encadrant (spec 053). Le président reste `club.president_id`. Un poste
     retiré garde sa ligne : c'est l'historique du bureau."""
 
     __tablename__ = "poste_bureau"
@@ -318,7 +318,7 @@ class Adhesion(Suivi, Base):
 
 
 class Rattachement(Suivi, Base):
-    """Le rattachement d'un encadreur à un club ; un encadreur peut en avoir plusieurs (Q16)."""
+    """Le rattachement d'un encadrant à un club ; un encadrant peut en avoir plusieurs (Q16)."""
 
     __tablename__ = "rattachement"
     __table_args__ = (

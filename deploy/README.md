@@ -127,7 +127,7 @@ remplace `prod` par `preprod` :
 cd /opt/sosclub/prod && docker compose exec -it api python -m app.comptes.creer_compte --role admin --identifiant ton-identifiant --prenom Prénom --nom Nom --email adresse@exemple.tg
 ```
 
-**Comptes de test de la preprod** (facultatif) : un super-administrateur (2FA active), un encadreur actif, un
+**Comptes de test de la preprod** (facultatif) : un super-administrateur (2FA active), un encadrant actif, un
 élève et un élève président d'un club actif, tous du même établissement de la DRE Grand Lomé. Le script est
 refusé hors de la preprod. Relancé, il change les mots de passe et coupe les sessions en cours.
 
@@ -151,7 +151,7 @@ test a déjà un autre club actif, ou si une passation du club de test est en at
 Il reste à copier `/opt/sosclub/prod/sauvegardes/` hors du VPS, de façon chiffrée. Le service reste à choisir.
 
 **8 bis. Programmer les échéances des clubs** (spec 033), dans le même `crontab -e`, chaque matin à 6 h : un club
-passé sous le seuil de 3 encadreurs et 21 élèves est suspendu au bout de 15 jours, et ses encadreurs reçoivent un
+passé sous le seuil de 3 encadrants et 21 élèves est suspendu au bout de 15 jours, et ses encadrants reçoivent un
 rappel à J+7 et J+14. Sans cette ligne, l'affichage reste juste, mais les rappels ne partent pas.
 
 ```cron
@@ -179,7 +179,7 @@ rien de plus.
 ```
 
 **9. Brancher l'envoi des e-mails** (spec 030). Sans SMTP, la production refuse l'inscription des visiteurs (leur
-code de confirmation ne pourrait pas partir) et n'envoie ni invitation ni avis aux encadreurs. Fournisseur proposé :
+code de confirmation ne pourrait pas partir) et n'envoie ni invitation ni avis aux encadrants. Fournisseur proposé :
 [Brevo](https://www.brevo.com/), offre gratuite (environ 300 e-mails par jour : vérifie sur sa page tarifs).
 
 1. Crée le compte Brevo de l'association, puis ajoute et **authentifie le domaine d'envoi** : Brevo donne les

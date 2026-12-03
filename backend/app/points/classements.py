@@ -493,7 +493,7 @@ async def classement_du_club(
     lecteur_id: UUID | None = None,
 ) -> ClassementClub:
     if categorie not in (Categorie.eleves, Categorie.encadreurs):
-        raise ValueError("Un classement interne oppose les élèves ou les encadreurs, jamais les clubs.")
+        raise ValueError("Un classement interne oppose les élèves ou les encadrants, jamais les clubs.")
     semestre = await semestre_en_cours(db)
     if periode is Periode.semestre and semestre is None:
         return ClassementClub(club, categorie, periode, None, 0, [])

@@ -96,7 +96,7 @@ function Maintenance() {
               <p className="mt-1 font-medium text-muted-foreground">
                 {actif
                   ? `Le site est fermé aux visiteurs depuis le ${dateHeure(etat.active_le)} (UTC). Seuls le super-administrateur et ceux qui peuvent la modifier entrent encore.`
-                  : "Les visiteurs, élèves et encadreurs accèdent normalement au site."}
+                  : "Les visiteurs, élèves et encadrants accèdent normalement au site."}
               </p>
             </div>
           </div>
@@ -141,7 +141,7 @@ function Maintenance() {
             </DialogTitle>
             <DialogDescription>
               {dialogue === "activer"
-                ? "Le site sera fermé à tous les visiteurs, élèves et encadreurs. Les collaborateurs seront bloqués eux aussi, sauf ceux qui peuvent modifier la maintenance. Tu pourras le rouvrir depuis cette page."
+                ? "Le site sera fermé à tous les visiteurs, élèves et encadrants. Les collaborateurs seront bloqués eux aussi, sauf ceux qui peuvent modifier la maintenance. Tu pourras le rouvrir depuis cette page."
                 : "Le site redeviendra accessible à tous immédiatement."}
             </DialogDescription>
           </DialogHeader>

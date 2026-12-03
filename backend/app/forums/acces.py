@@ -1,6 +1,6 @@
 """Qui lit, qui écrit, qui anime un forum (spec 058). Toutes les routes passent par ce module.
 
-Un forum privé n'existe que pour les membres et les encadreurs de son club : pour tout autre, `Introuvable` (404), jamais
+Un forum privé n'existe que pour les membres et les encadrants de son club : pour tout autre, `Introuvable` (404), jamais
 un refus qui en révélerait l'existence. L'équipe passe par ses propres routes (`administration`).
 """
 
@@ -25,10 +25,10 @@ from app.moderation.service import Introuvable
 VERROU = {"key_share": True}
 
 CLOS = "Ce forum est clos : il se lit encore, sans nouveau message."
-CLUB_EN_PAUSE = "Le club de ce forum n'est plus actif, ou n'a plus d'encadreur : le forum est en lecture seule."
-EXCLU = "Un encadreur ou l'équipe t'a retiré le droit d'écrire dans ce forum. Tu peux encore le lire."
+CLUB_EN_PAUSE = "Le club de ce forum n'est plus actif, ou n'a plus d'encadrant : le forum est en lecture seule."
+EXCLU = "Un encadrant ou l'équipe t'a retiré le droit d'écrire dans ce forum. Tu peux encore le lire."
 RESTREINT = "Ton compte est restreint : complète ta fiche d'adhésion dans ton espace pour écrire."
-NON_MEMBRE = "Seuls les élèves confirmés dans un club et les encadreurs vérifiés écrivent dans les forums."
+NON_MEMBRE = "Seuls les élèves confirmés dans un club et les encadrants vérifiés écrivent dans les forums."
 
 
 @dataclass(frozen=True)
@@ -74,7 +74,7 @@ async def est_membre_du_club(db: AsyncSession, utilisateur: Utilisateur, club_id
 
 
 async def est_du_club(db: AsyncSession, utilisateur_id: UUID | None, club_id: UUID) -> bool:
-    """Membre ou encadreur aujourd'hui : rien d'un forum privé, pas même une notification, ne part ailleurs."""
+    """Membre ou encadrant aujourd'hui : rien d'un forum privé, pas même une notification, ne part ailleurs."""
     utilisateur = await db.get(Utilisateur, utilisateur_id) if utilisateur_id else None
     if utilisateur is None:
         return False
@@ -82,7 +82,7 @@ async def est_du_club(db: AsyncSession, utilisateur_id: UUID | None, club_id: UU
 
 
 async def club_anime(db: AsyncSession, club_id: UUID) -> bool:
-    """Le club est en service et garde au moins un encadreur actif : sans eux, ses forums sont en lecture seule."""
+    """Le club est en service et garde au moins un encadrant actif : sans eux, ses forums sont en lecture seule."""
     club = await db.get(Club, club_id)
     if club is None or not activation.est_en_service(club):
         return False
@@ -167,7 +167,7 @@ async def forum_public(db: AsyncSession, utilisateur: Utilisateur | None, forum_
 async def forum_anime(
     db: AsyncSession, utilisateur: Utilisateur, forum_id: UUID, *, verrouiller: bool = False
 ) -> Forum:
-    """Un forum, privé ou public, du club dont cette personne est un encadreur actif ; sinon `Introuvable`."""
+    """Un forum, privé ou public, du club dont cette personne est un encadrant actif ; sinon `Introuvable`."""
     forum = await db.get(Forum, forum_id, with_for_update=verrouiller or None, populate_existing=verrouiller)
     if forum is None or forum.etat is EtatForum.retire:
         raise Introuvable

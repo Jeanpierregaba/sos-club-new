@@ -270,9 +270,9 @@ function Moderation() {
           }
           className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
         >
-          <option value="">Élèves et encadreurs</option>
+          <option value="">Élèves et encadrants</option>
           <option value="eleve">Élèves</option>
-          <option value="encadreur">Encadreurs</option>
+          <option value="encadreur">Encadrants</option>
         </select>
         {/* Un collaborateur de DRE ne voit que la sienne : le filtre ne sert qu'au niveau national. */}
         {!admin.perimetre_dre && (
@@ -767,7 +767,7 @@ function Apercu({
                 : apercu?.nouvelle_version
                   ? "Cette nouvelle version remplace la version en ligne. Aucun point n'est crédité de nouveau."
                   : apercu?.type === "evenement"
-                    ? "L'événement paraît dans l'agenda public et les membres du club sont invités. Un encadreur auteur reçoit ses points."
+                    ? "L'événement paraît dans l'agenda public et les membres du club sont invités. Un encadrant auteur reçoit ses points."
                     : apercu?.type === "fiche_club"
                       ? "La fiche publique du club prend aussitôt cette description et ces axes."
                       : apercu?.type === "actualite"
@@ -777,7 +777,7 @@ function Apercu({
                             ? "Le partage est validé : l'autrice ou l'auteur de l'article reçoit les points de ce réseau, au barème en vigueur. Rien n'est publié."
                             : "La republication est validée : son auteur reçoit les points de la republication, au barème en vigueur. Rien n'est publié."
                           : apercu?.type === "forum"
-                            ? "Le forum s'ouvre au public et les membres du club sont prévenus. Son encadreur reçoit +30 points, pour deux forums par mois au plus."
+                            ? "Le forum s'ouvre au public et les membres du club sont prévenus. Son encadrant reçoit +30 points, pour deux forums par mois au plus."
                             : apercu?.type === "message_forum"
                               ? "Le message paraît dans le forum. Il ne rapporte pas de points."
                               : apercu?.type === "commentaire"
@@ -817,7 +817,7 @@ function Apercu({
 
 function pointsPrevus(rapport: RapportModeration) {
   const parts = [
-    rapport.points_auteur !== null ? `+${rapport.points_auteur} pour l'encadreur auteur` : null,
+    rapport.points_auteur !== null ? `+${rapport.points_auteur} pour l'encadrant auteur` : null,
     rapport.points_club !== null ? `+${rapport.points_club} pour le club` : null,
   ].filter(Boolean);
   return parts.length > 0 ? `Points crédités : ${parts.join(", ")}.` : "Aucun point n'est crédité.";

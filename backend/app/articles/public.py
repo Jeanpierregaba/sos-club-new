@@ -1,6 +1,6 @@
 """Lecture publique des articles (spec 023). Seule la version approuvée (`version_publiee_id`) se lit ; rien d'un
 brouillon, d'une version en attente, refusée ou dépubliée. La signature ne montre jamais un nom complet : un élève
-par son pseudonyme (et son club s'il l'a choisi), un encadreur par son prénom, l'initiale de son nom et sa fonction.
+par son pseudonyme (et son club s'il l'a choisi), un encadrant par son prénom, l'initiale de son nom et sa fonction.
 """
 
 import math

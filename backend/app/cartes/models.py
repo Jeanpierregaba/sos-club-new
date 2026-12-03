@@ -1,4 +1,4 @@
-"""Cartes numériques de l'élève et de l'encadreur (spec 040, R15).
+"""Cartes numériques de l'élève et de l'encadrant (spec 040, R15).
 
 La table ne garde que ce qui ne se recalcule pas : le numéro, le code du QR, le type, la date de délivrance et la
 suspension par l'équipe. La validité, le club et le rôle se calculent à chaque lecture (`service.etat_de`), depuis le

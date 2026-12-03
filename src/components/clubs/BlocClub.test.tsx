@@ -74,8 +74,8 @@ describe("BlocClub (spec 033)", () => {
       />,
     );
     expect(screen.getByText("En constitution")).toBeInTheDocument();
-    expect(screen.getByText(/3 encadreurs et 21 élèves/)).toBeInTheDocument();
-    expect(screen.getByText(/attend la confirmation d'un encadreur/)).toBeInTheDocument();
+    expect(screen.getByText(/3 encadrants et 21 élèves/)).toBeInTheDocument();
+    expect(screen.getByText(/attend la confirmation d'un encadrant/)).toBeInTheDocument();
     expect(screen.getByText(/tu peux jouer à 3 quiz/)).toBeInTheDocument();
   });
 
@@ -123,7 +123,7 @@ describe("BlocClub (spec 033)", () => {
     expect(screen.getByRole("button", { name: "Redemander mon affiliation" })).toBeInTheDocument();
   });
 
-  it("laisse le président gérer son club, sans passation : les encadreurs décident", async () => {
+  it("laisse le président gérer son club, sans passation : les encadrants décident", async () => {
     await afficher(
       <BlocClub
         club={club({ statut: "actif", actif_le: "2026-10-01T08:00:00Z", president: true })}
@@ -133,7 +133,7 @@ describe("BlocClub (spec 033)", () => {
       />,
     );
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
-    expect(screen.getByText(/encadreurs de ton club désignent/)).toBeInTheDocument();
+    expect(screen.getByText(/encadrants de ton club désignent/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Gérer mon club/ })).toBeInTheDocument();
   });
 });

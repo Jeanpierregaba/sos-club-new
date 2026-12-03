@@ -143,7 +143,7 @@ class VersionPiece(Base):
 
 
 class LectureRapport(Base):
-    """« Consulté » : la première ouverture d'un rapport par un encadreur du club."""
+    """« Consulté » : la première ouverture d'un rapport par un encadrant du club."""
 
     __tablename__ = "lecture_rapport"
 

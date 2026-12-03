@@ -6,7 +6,7 @@ import { m } from "@/paraglide/messages.js";
 
 export const CATEGORIES: { valeur: CategorieClassement; libelle: string }[] = [
   { valeur: "eleves", libelle: "Élèves" },
-  { valeur: "encadreurs", libelle: "Encadreurs" },
+  { valeur: "encadreurs", libelle: "Encadrants" },
   { valeur: "clubs", libelle: "Clubs" },
 ];
 

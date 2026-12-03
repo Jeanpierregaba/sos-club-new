@@ -113,7 +113,7 @@ class SemestrePublic(BaseModel):
 
 
 class LignePersonnePublic(BaseModel):
-    """Un élève ou un encadreur, sans aucun identifiant ni contact."""
+    """Un élève ou un encadrant, sans aucun identifiant ni contact."""
 
     model_config = ConfigDict(extra="forbid")
 

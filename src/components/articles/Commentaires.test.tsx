@@ -309,13 +309,13 @@ describe("Commentaires", () => {
     expect(api.commenterArticle).toHaveBeenCalledWith("lavage", "Bravo !", false);
   });
 
-  it("explique à un encadreur non vérifié qu'il ne peut pas encore commenter", async () => {
+  it("explique à un encadrant non vérifié qu'il ne peut pas encore commenter", async () => {
     api.chargerMoi.mockResolvedValue({ ...eleve, role: "encadreur" });
     api.chargerCommentaires.mockResolvedValue(aucun);
     api.chargerMesCommentaires.mockRejectedValue(
       new ErreurApi(
         403,
-        "Ton compte encadreur doit d'abord être vérifié par l'équipe des Clubs Santé.",
+        "Ton compte encadrant doit d'abord être vérifié par l'équipe des Clubs Santé.",
       ),
     );
     await afficher();

@@ -1,6 +1,6 @@
 """Rapports d'activité, rapports mensuels et bilans semestriels (spec 038) : dépôt, soumission et lecture.
 
-Un rapport se rédige par son auteur seul ; une fois soumis, il a sa référence et le club le reçoit : les encadreurs
+Un rapport se rédige par son auteur seul ; une fois soumis, il a sa référence et le club le reçoit : les encadrants
 du club et, pour un rapport d'activité, le président. Pour tout autre, il n'existe pas (404). Rien n'est public.
 """
 
@@ -90,7 +90,7 @@ async def club_de_l_auteur(db: AsyncSession, utilisateur: Utilisateur) -> tuple[
         club = await club_gere(db, utilisateur)
         if club is not None:
             return club, True
-    raise Refus("Les rapports sont déposés par les encadreurs vérifiés et le président d'un club en service.", 403)
+    raise Refus("Les rapports sont déposés par les encadrants vérifiés et le président d'un club en service.", 403)
 
 
 async def _lecteur(db: AsyncSession, utilisateur: Utilisateur, contenu: Contenu, rapport: Rapport) -> str | None:
@@ -150,7 +150,7 @@ def _periode(rapport: Rapport, semestres: dict[UUID, str]) -> str | None:
 
 
 async def _noms(db: AsyncSession, ids: set[UUID]) -> dict[UUID, str]:
-    """Le nom d'un encadreur, le pseudonyme d'un élève : ce que le club voit déjà de son équipe."""
+    """Le nom d'un encadrant, le pseudonyme d'un élève : ce que le club voit déjà de son équipe."""
     if not ids:
         return {}
     lignes = await db.execute(
@@ -434,7 +434,7 @@ async def creer(
 ) -> RapportDetail:
     club, president = await club_de_l_auteur(db, utilisateur)
     if president and modele is not ModeleRapport.activite:
-        raise Refus("Le rapport mensuel et le bilan semestriel sont réservés aux encadreurs.", 403)
+        raise Refus("Le rapport mensuel et le bilan semestriel sont réservés aux encadrants.", 403)
     donnees: dict[str, Any] = {}
     if axe_code is not None:
         if modele is not ModeleRapport.activite:

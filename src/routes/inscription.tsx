@@ -19,15 +19,19 @@ import { chargerAxes, chargerDre, chargerEtatInscription, chargerMoi } from "@/l
 import { m } from "@/paraglide/messages.js";
 
 // « visiteur » : particulier ou visiteur qui veut jouer aux quiz santé (spec 030), sans points ni certification.
-type Profil = "eleve" | "encadreur" | "visiteur";
-const PROFILS_VALIDES: Profil[] = ["eleve", "encadreur", "visiteur"];
+// L'adresse dit « encadrant » ; l'ancienne valeur « encadreur » (avant le 2026-12-03) y mène encore.
+type Profil = "eleve" | "encadrant" | "visiteur";
+const PROFILS_VALIDES: Profil[] = ["eleve", "encadrant", "visiteur"];
+const ANCIENS_PROFILS: Record<string, Profil> = { encadreur: "encadrant" };
 
 export const Route = createFileRoute("/inscription")({
-  // Sans profil, la page propose de choisir : élève, encadreur (spec 018) ou particulier / visiteur.
-  validateSearch: (search: Record<string, unknown>): { profil?: Profil } =>
-    PROFILS_VALIDES.includes(search["profil"] as Profil)
-      ? { profil: search["profil"] as Profil }
-      : {},
+  // Sans profil, la page propose de choisir : élève, encadrant (spec 018) ou particulier / visiteur.
+  validateSearch: (search: Record<string, unknown>): { profil?: Profil | undefined } => {
+    const brut = String(search["profil"]);
+    const profil = Object.hasOwn(ANCIENS_PROFILS, brut) ? ANCIENS_PROFILS[brut] : search["profil"];
+    // « profil: undefined » écrase la valeur brute, que le routeur garderait sinon (?profil=xyz faisait planter la page).
+    return { profil: PROFILS_VALIDES.includes(profil as Profil) ? (profil as Profil) : undefined };
+  },
   beforeLoad: async () => {
     const moi = await chargerMoi().catch(() => null);
     if (moi) throw redirect({ to: "/mon-espace" });
@@ -53,7 +57,7 @@ export const Route = createFileRoute("/inscription")({
 // Des fonctions : les textes suivent la langue de la page (spec 052).
 const ATOUTS: Record<Profil, () => string[]> = {
   eleve: () => [m.ins_atout_eleve_1(), m.ins_atout_eleve_2(), m.ins_atout_eleve_3()],
-  encadreur: () => [
+  encadrant: () => [
     m.ins_atout_encadreur_1(),
     m.ins_atout_encadreur_2(),
     m.ins_atout_encadreur_3(),
@@ -63,7 +67,7 @@ const ATOUTS: Record<Profil, () => string[]> = {
 
 const TEXTES: Record<Profil, () => { eyebrow: string; intro: string }> = {
   eleve: () => ({ eyebrow: m.ins_eyebrow_eleve(), intro: m.ins_intro_eleve() }),
-  encadreur: () => ({ eyebrow: m.ins_eyebrow_encadreur(), intro: m.ins_intro_encadreur() }),
+  encadrant: () => ({ eyebrow: m.ins_eyebrow_encadreur(), intro: m.ins_intro_encadreur() }),
   visiteur: () => ({ eyebrow: m.ins_eyebrow_visiteur(), intro: m.ins_intro_visiteur() }),
 };
 
@@ -146,7 +150,7 @@ function Inscription() {
                 <Lock aria-hidden className="mt-0.5 size-5 shrink-0 text-logo-blue" />
                 <p className="font-medium text-ink/80">{m.ins_fermees()}</p>
               </div>
-            ) : profil === "encadreur" ? (
+            ) : profil === "encadrant" ? (
               <InscriptionEncadreur dre={dre} />
             ) : profil === "eleve" ? (
               <InscriptionEleve dre={dre} axes={axes} />
@@ -199,7 +203,7 @@ const PROFILS = (): {
     icone: GraduationCap,
   },
   {
-    profil: "encadreur",
+    profil: "encadrant",
     titre: m.ins_profil_encadreur(),
     texte: m.ins_profil_encadreur_d(),
     icone: Presentation,

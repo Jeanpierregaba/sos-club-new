@@ -24,10 +24,10 @@ QUIZ_SANS_CLUB = 3
 
 MESSAGE_FICHE = "Ton compte est restreint : complète ta fiche d'adhésion dans ton espace pour retrouver les jeux."
 MESSAGE_NON_MEMBRE = (
-    "La certification est réservée aux membres des clubs : demande à un encadreur de ton club de valider ton adhésion."
+    "La certification est réservée aux membres des clubs : demande à un encadrant de ton club de valider ton adhésion."
 )
 MESSAGE_LIMITE = (
-    f"Tu as joué tes {QUIZ_SANS_CLUB} quiz. Pour continuer, demande à un encadreur de ton club de valider ton adhésion."
+    f"Tu as joué tes {QUIZ_SANS_CLUB} quiz. Pour continuer, demande à un encadrant de ton club de valider ton adhésion."
 )
 
 Colonne = InstrumentedAttribute[UUID] | ColumnElement[UUID]

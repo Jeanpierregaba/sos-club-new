@@ -1,4 +1,4 @@
-"""Les encadreurs dans les écrans admin existants (spec 018) : fiche d'un inscrit, recherche, tableau de bord,
+"""Les encadrants dans les écrans admin existants (spec 018) : fiche d'un inscrit, recherche, tableau de bord,
 compteur du menu, établissements."""
 
 from collections.abc import Callable

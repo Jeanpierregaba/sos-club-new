@@ -37,7 +37,7 @@ def contenu_du_forum(en_base: Callable[..., Any], forum_id: str) -> str:
 
 
 def publier(s: dict[str, Any], en_base: Callable[..., Any], **autres: Any) -> str:
-    """Un forum public de l'encadreur de la scène, approuvé ; renvoie son identifiant."""
+    """Un forum public de l'encadrant de la scène, approuvé ; renvoie son identifiant."""
     forum = ouvrir(s["nav_encadreur"], "public", **autres)
     soumis = s["nav_encadreur"].post(f"{MES}/{forum['id']}/soumettre", json={"version": forum["version"]})
     assert soumis.status_code == 200, soumis.text

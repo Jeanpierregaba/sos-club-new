@@ -203,7 +203,7 @@ async def lister_une(db: AsyncSession, ligne_id: UUID) -> dict[str, Any]:
 
 
 async def chercher_beneficiaires(db: AsyncSession, texte: str) -> list[dict[str, Any]]:
-    """Au plus 20 élèves ou encadreurs dont le pseudonyme, l'identifiant, le prénom ou le nom contient le texte."""
+    """Au plus 20 élèves ou encadrants dont le pseudonyme, l'identifiant, le prénom ou le nom contient le texte."""
     motif = _motif_like(texte.strip())
     club_eleve = aliased(Club)
     club_encadreur = aliased(Club)
@@ -303,7 +303,7 @@ async def corriger(
     if cible is None:
         raise Introuvable
     if cible.role not in ROLES_CORRIGIBLES:
-        raise Refus("Seuls les points d'un élève ou d'un encadreur se corrigent.", 422)
+        raise Refus("Seuls les points d'un élève ou d'un encadrant se corrigent.", 422)
 
     cle_registre = f"correction:{cle}"
     existante = await db.scalar(select(MouvementPoints).where(MouvementPoints.cle == cle_registre))

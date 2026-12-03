@@ -1,4 +1,4 @@
-"""Signalements, retraits et exclusions (spec 058). Un encadreur décide pour les messages d'élèves de son club ; jamais
+"""Signalements, retraits et exclusions (spec 058). Un encadrant décide pour les messages d'élèves de son club ; jamais
 pour son propre message ni celui d'un collègue : l'équipe seule en décide."""
 
 from datetime import UTC, datetime
@@ -54,7 +54,7 @@ async def _enregistrer(
         select(func.count()).where(ForumSignalement.par == utilisateur.id, ForumSignalement.cree_le >= debut)
     )
     if (du_jour or 0) >= SIGNALEMENTS_PAR_JOUR:
-        raise Refus(f"Tu as déjà fait {SIGNALEMENTS_PAR_JOUR} signalements aujourd'hui : préviens un encadreur.", 429)
+        raise Refus(f"Tu as déjà fait {SIGNALEMENTS_PAR_JOUR} signalements aujourd'hui : préviens un encadrant.", 429)
     db.add(
         ForumSignalement(
             id=uuid7(), forum_id=forum.id, message_id=message_id, contenu_id=contenu_id, par=utilisateur.id,

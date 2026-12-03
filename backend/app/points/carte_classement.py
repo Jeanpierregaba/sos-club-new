@@ -2,7 +2,7 @@
 produite à la demande pour son seul titulaire et jamais stockée.
 
 Les textes sont choisis par `textes`, une fonction pure que les tests lisent : le nom affiché (pseudonyme d'un élève,
-prénom et initiale d'un encadreur), le rang, les points, le niveau et la période ; le club seulement si la personne
+prénom et initiale d'un encadrant), le rang, les points, le niveau et la période ; le club seulement si la personne
 le choisit. Jamais le nom complet, l'établissement, l'identifiant ni une coordonnée (docs/RULES.md). Un classement
 du semestre en cours est dit provisoire : seul le palmarès publié à la clôture (spec 037) est officiel.
 """

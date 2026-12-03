@@ -23,7 +23,7 @@ INCONNU = Signature(profil="inconnu", nom="Compte fermé")
 
 
 async def signatures(db: AsyncSession, ids: set[UUID]) -> dict[UUID, Signature]:
-    """Élève : son pseudonyme. Encadreur : prénom, initiale et fonction. Sans club : voir `avec_clubs`."""
+    """Élève : son pseudonyme. Encadrant : prénom, initiale et fonction. Sans club : voir `avec_clubs`."""
     if not ids:
         return {}
     lignes = await db.execute(
@@ -98,7 +98,7 @@ async def sujets(
     db: AsyncSession, forums: Sequence[Forum], *, publie: bool = True, pour: UUID | None = None
 ) -> dict[UUID, tuple[str, str, str]]:
     """Titre, axe et présentation de chaque forum. Un public : sa version en ligne ; à défaut, sa dernière version, pour
-    l'équipe et les encadreurs (`publie=False`). La révision en cours ne se montre qu'à son auteur (`pour`)."""
+    l'équipe et les encadrants (`publie=False`). La révision en cours ne se montre qu'à son auteur (`pour`)."""
     resultat = {f.id: (f.titre or "", f.axe_code or "", f.presentation or "") for f in forums if f.contenu_id is None}
     publics = {f.contenu_id: f.id for f in forums if f.contenu_id is not None}
     if publics:

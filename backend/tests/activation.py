@@ -1,4 +1,4 @@
-"""Aides des tests de l'activation des clubs (spec 033) : peupler un établissement d'encadreurs et d'élèves sans
+"""Aides des tests de l'activation des clubs (spec 033) : peupler un établissement d'encadrants et d'élèves sans
 passer par l'inscription, et figer l'heure du moteur."""
 
 from collections.abc import Callable
@@ -61,7 +61,7 @@ def ajouter_encadreur(
     statut: StatutCompte = StatutCompte.actif,
     rattache: bool = True,
 ) -> UUID:
-    """Un encadreur de l'établissement ; rattaché au club (comme après sa vérification) si `rattache`."""
+    """Un encadrant de l'établissement ; rattaché au club (comme après sa vérification) si `rattache`."""
 
     async def inserer(db: AsyncSession) -> UUID:
         compte = _compte(Role.encadreur, "enc", statut)
@@ -122,7 +122,7 @@ def ajouter_eleves(
 
 
 def peupler(en_base: Callable[..., Any], etablissement_id: UUID, encadreurs: int, eleves: int) -> Effectif:
-    """Un club avec `encadreurs` encadreurs vérifiés et `eleves` élèves confirmés, sans recalcul."""
+    """Un club avec `encadreurs` encadrants vérifiés et `eleves` élèves confirmés, sans recalcul."""
     effectif = Effectif(club_id=en_base(lambda db: activation.club_de(db, etablissement_id)).id)
     effectif.encadreurs = [ajouter_encadreur(en_base, etablissement_id) for _ in range(encadreurs)]
     effectif.eleves = ajouter_eleves(en_base, etablissement_id, eleves)
@@ -134,7 +134,7 @@ def recalculer(en_base: Callable[..., Any], club_id: UUID, cause: str = "test") 
 
 
 def rattacher(en_base: Callable[..., Any], utilisateur_id: UUID, etablissement_id: UUID) -> None:
-    """Le rattachement automatique d'un encadreur vérifié (comme à sa vérification), avec recalcul."""
+    """Le rattachement automatique d'un encadrant vérifié (comme à sa vérification), avec recalcul."""
     from app.clubs.affiliations import rattacher_encadreur
 
     en_base(lambda db: rattacher_encadreur(db, utilisateur_id, etablissement_id, "test", None))

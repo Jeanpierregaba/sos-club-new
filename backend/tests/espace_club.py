@@ -1,5 +1,5 @@
 """Aides communes aux tests de l'espace du président (spec 026) : un club actif avec son président, un membre, un
-encadreur rattaché, un élève extérieur, et un modérateur."""
+encadrant rattaché, un élève extérieur, et un modérateur."""
 
 from collections.abc import Callable
 from typing import Any
@@ -51,7 +51,7 @@ def rattacher(en_base: Callable[..., Any], encadreur: Any, club: Any) -> Rattach
 def moderateur(
     client: Any, creer_collaborateur: Callable[..., Any], identifiant: str = "moderateur", **options: Any
 ) -> Navigateur:
-    """Un collaborateur qui modère les contenus et décide pour les clubs sans encadreur."""
+    """Un collaborateur qui modère les contenus et décide pour les clubs sans encadrant."""
     creer_collaborateur(identifiant, droits=MODERATION | VERIFICATION_CLUBS, double_auth=True, **options)
     navigateur = Navigateur(client)
     connecter_admin(navigateur, identifiant)  # type: ignore[arg-type]

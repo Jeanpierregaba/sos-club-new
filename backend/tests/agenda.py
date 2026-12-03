@@ -54,8 +54,8 @@ def club(
     creer_club: Callable[..., Any],
     en_base: Callable[..., Any],
 ) -> dict[str, Any]:
-    """Un club en service : sa présidente (membre), deux encadreurs, deux membres et un élève non affilié ; un autre
-    club avec son encadreur et sa présidente."""
+    """Un club en service : sa présidente (membre), deux encadrants, deux membres et un élève non affilié ; un autre
+    club avec son encadrant et sa présidente."""
     presidente = creer_eleve("presidente", "Ama")
     club = creer_club(presidente, nom="Club Santé Tokoin")
     prof = creer_encadreur("prof", etablissement_id=club.etablissement_id)

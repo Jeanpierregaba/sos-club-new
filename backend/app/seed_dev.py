@@ -87,7 +87,7 @@ COMPTES: list[tuple[str, str, str, Role, RoleDepart | None | str, str | None]] =
     ("dev.clubs.kara", "Komla", "Clubs", Role.admin, RoleDepart.gestionnaire_clubs, "kara"),
     ("dev.agenda", "Ablavi", "Agenda", Role.admin, RoleDepart.gestionnaire_agenda, None),
     ("dev.analyste", "Mawuli", "Analyste", Role.admin, RoleDepart.analyste, None),
-    ("dev.encadreur", "Kafui", "Encadreur", Role.encadreur, "", None),
+    ("dev.encadreur", "Kafui", "Encadrant", Role.encadreur, "", None),
     ("dev.encadreur.attente", "Yao", "Attente", Role.encadreur, "", None),
     ("dev.eleve1", "Ama", "Eleve", Role.eleve, "", None),
     ("dev.eleve2", "Kofi", "Eleve", Role.eleve, "", None),
@@ -141,7 +141,7 @@ async def _etablissement_dre(db: AsyncSession, dre: str) -> UUID | None:
 async def _preparer_clubs(db: AsyncSession) -> None:
     """Trois clubs de démonstration (spec 033), nés et activés seuls :
 
-    - celui de dev.eleve1 (président) et dev.encadreur, actif : 3 encadreurs et 21 élèves confirmés, plus deux élèves
+    - celui de dev.eleve1 (président) et dev.encadreur, actif : 3 encadrants et 21 élèves confirmés, plus deux élèves
       à confirmer ;
     - celui de dev.eleve2, en constitution ;
     - un club de la DRE Maritime en régularisation (un élève retiré après l'activation).
@@ -780,7 +780,7 @@ async def semer(db: AsyncSession) -> list[dict[str, str]]:
             await _preparer_visiteur(db, utilisateur)
             ligne["profil"] = "Visiteur (adresse confirmée)"
         else:
-            ligne["profil"] = "Encadreur" if role is Role.encadreur else "Élève"
+            ligne["profil"] = "Encadrant" if role is Role.encadreur else "Élève"
             if role is Role.eleve:
                 affiche, classe, nom_etablissement = PROFILS_ELEVES[identifiant]
                 etablissement_id = await _etablissement_eleve(db, nom_etablissement)

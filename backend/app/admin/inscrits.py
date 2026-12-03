@@ -233,7 +233,7 @@ async def _profil_encadreur(db: AsyncSession, utilisateur_id: UUID) -> ProfilEnc
 async def changer_statut(
     db: AsyncSession, auteur: Acces, utilisateur_id: UUID, nouveau: StatutCompte, motif: str, ip: str
 ) -> InscritDetail:
-    """Élèves et encadreurs seulement : les collaborateurs se gèrent depuis leur propre écran."""
+    """Élèves et encadrants seulement : les collaborateurs se gèrent depuis leur propre écran."""
     utilisateur = await db.scalar(select(Utilisateur).where(Utilisateur.id == utilisateur_id).with_for_update())
     if utilisateur is None:
         raise Introuvable

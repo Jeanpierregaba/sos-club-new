@@ -1,6 +1,6 @@
 """La banque de quiz (spec 027, CDC admin § 7) : le gestionnaire pédagogique prépare et soumet ; un autre
 collaborateur publie en nommant le validateur médical (Q11). Seuls les droits `quiz` y donnent accès, vérifiés par
-les routes ; les élèves, encadreurs et présidents n'y ont jamais accès.
+les routes ; les élèves, encadrants et présidents n'y ont jamais accès.
 
 Chaque transition verrouille le quiz et vérifie son état : de deux décisions simultanées, la seconde reçoit 409.
 Chaque écriture entre au journal d'audit, dans la même transaction.

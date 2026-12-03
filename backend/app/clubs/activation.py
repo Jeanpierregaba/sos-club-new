@@ -93,7 +93,7 @@ def eleves_comptes(club_id: UUID | ColumnElement[UUID]):
 
 
 def encadreurs_comptes(club_id: UUID | ColumnElement[UUID]) -> Select[tuple[UUID]]:
-    """Les encadreurs qui comptent : rattachement actif, compte vérifié par l'équipe et actif (même règle que pour
+    """Les encadrants qui comptent : rattachement actif, compte vérifié par l'équipe et actif (même règle que pour
     décider dans le club, `requetes.encadreurs_actifs`)."""
     return encadreurs_actifs(club_id)  # type: ignore[arg-type]
 
@@ -123,7 +123,7 @@ async def dre_du_club(db: AsyncSession, club_id: UUID) -> str | None:
 
 
 def nb_encadreurs_sql() -> ColumnElement[int]:
-    """Le nombre d'encadreurs qui comptent, corrélé au club de la requête englobante (lectures en lot)."""
+    """Le nombre d'encadrants qui comptent, corrélé au club de la requête englobante (lectures en lot)."""
     return (
         encadreurs_comptes(Club.id)
         .with_only_columns(func.count(func.distinct(Rattachement.encadreur_id)))
@@ -209,7 +209,7 @@ def _suivant(ancien: EtatClub, au_seuil: bool) -> EtatClub:
 
 
 async def destinataires(db: AsyncSession, club: Club) -> list[UUID]:
-    """Les encadreurs qui comptent et le président : ceux que les changements de statut concernent."""
+    """Les encadrants qui comptent et le président : ceux que les changements de statut concernent."""
     ids = list(await db.scalars(encadreurs_comptes(club.id).distinct()))
     if club.president_id is not None and club.president_id not in ids:
         ids.append(club.president_id)
@@ -226,13 +226,13 @@ async def _prevenir(db: AsyncSession, club: Club, nouveau: EtatClub) -> None:
             type_, titre, message = (
                 "club_active",
                 f"{club.nom} est actif",
-                "Ton club a atteint 3 encadreurs et 21 élèves.",
+                "Ton club a atteint 3 encadrants et 21 élèves.",
             )
         case EtatClub.en_regularisation:
             assert club.regularisation_jusquau is not None
             type_, titre = "club_en_regularisation", f"{club.nom} est en régularisation"
             message = (
-                f"Le club est passé sous le seuil de 3 encadreurs et 21 élèves. Il a jusqu'au "
+                f"Le club est passé sous le seuil de 3 encadrants et 21 élèves. Il a jusqu'au "
                 f"{_date(club.regularisation_jusquau)} pour le retrouver, sinon il sera suspendu."
             )
         case EtatClub.suspendu:

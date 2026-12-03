@@ -28,7 +28,7 @@ const CAUSES: Record<string, string> = {
   affiliation_confirmee: "élève confirmé",
   affiliation_retiree: "élève retiré",
   changement_etablissement: "changement d'établissement",
-  encadreur_verifie: "encadreur vérifié",
+  encadreur_verifie: "encadrant vérifié",
   compte_suspendu: "compte suspendu",
   compte_reactive: "compte réactivé",
   desistement_confirme: "désistement confirmé",
@@ -81,7 +81,7 @@ export function SuiviClubs({
   return (
     <div className="space-y-4">
       <p className="rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-ink ring-1 ring-border">
-        Seuils fixés par le cahier des charges : {seuils.encadreurs} encadreurs et {seuils.eleves}{" "}
+        Seuils fixés par le cahier des charges : {seuils.encadreurs} encadrants et {seuils.eleves}{" "}
         élèves confirmés pour être actif, {seuils.delai_jours} jours pour régulariser.
       </p>
 
@@ -303,7 +303,7 @@ function FicheClub({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="font-extrabold text-ink">
-                  Encadreurs pris en compte ({fiche.encadreurs.length})
+                  Encadrants pris en compte ({fiche.encadreurs.length})
                 </p>
                 <ul className="mt-1 space-y-0.5 font-medium text-ink/80">
                   {fiche.encadreurs.map((e) => (
@@ -415,7 +415,7 @@ function FicheClub({
             ouvert={membres !== null}
             onOuvert={(o) => !o && setMembres(null)}
             titre="Désigner le président"
-            description="Ce club n'a aucun encadreur actif : tu décides à leur place. L'effet est immédiat."
+            description="Ce club n'a aucun encadrant actif : tu décides à leur place. L'effet est immédiat."
             bouton="Désigner"
             onEnvoie={async () => {
               if (!choix) throw new ErreurApi(422, "Choisis un élève confirmé.");

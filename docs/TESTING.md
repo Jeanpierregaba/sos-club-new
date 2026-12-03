@@ -47,11 +47,11 @@ Le sous-agent `test-writer` écrit d'abord le test, on vérifie qu'il échoue, p
 - **Points** : chaque ligne du barème, idempotence sous requêtes simultanées, plafond quotidien, annulation.
 - **Quiz** : réponses jamais exposées, dépassement du temps, 11 et 12 bonnes réponses sur 15, double envoi,
   points attribués une seule fois.
-- **Enregistrement d'un club** : exactement 3 encadreurs, emails et téléphones distincts, encadreur déjà pris.
+- **Enregistrement d'un club** : exactement 3 encadrants, emails et téléphones distincts, encadrant déjà pris.
 - **Modération** : rien de public avant approbation ; un article modifié après publication repasse en modération.
 - **Données d'élèves** : aucune réponse publique de l'API ne contient de coordonnées ni de nom complet.
 - **Classements** : DRE et national, semestre et historique, égalités et ordre stable, clubs suspendus, anciens
-  élèves, encadreurs non vérifiés et comptes retirés exclus, scores décimaux, pagination, absence de semestre,
+  élèves, encadrants non vérifiés et comptes retirés exclus, scores décimaux, pagination, absence de semestre,
   aucune coordonnée ni identifiant utilisateur dans une charge publique, classement interne refusé hors du club.
 - **Corrections de points** : motif et bornes, rôles refusés, aucune part de club, semestre et année, journal,
   idempotence, total négatif, annulation avec part de club et semestre d'origine, double annulation refusée.

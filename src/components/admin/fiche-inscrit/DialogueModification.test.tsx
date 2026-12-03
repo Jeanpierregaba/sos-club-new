@@ -56,7 +56,7 @@ describe("entreeDe", () => {
     });
   });
 
-  it("n'envoie rien du profil d'encadreur pour un élève, et inversement", () => {
+  it("n'envoie rien du profil d'encadrant pour un élève, et inversement", () => {
     const pourEleve = entreeDe(eleve, { ...valeursDe(eleve), commune: "Lomé" }, MOTIF);
     const pourEncadreur = entreeDe(encadreur, { ...valeursDe(encadreur), classe: "3e" }, MOTIF);
 
@@ -74,7 +74,7 @@ describe("entreeDe", () => {
 });
 
 describe("DialogueModification", () => {
-  it("montre la classe pour un élève et la commune pour un encadreur", () => {
+  it("montre la classe pour un élève et la commune pour un encadrant", () => {
     const { unmount } = render(
       <DialogueModification inscrit={eleve} fermer={() => {}} envoyer={vi.fn()} />,
     );

@@ -1,7 +1,7 @@
 """Présidence et bureau d'un club (spec 053, ADR-0016).
 
 Un encadreur actif du club désigne le président et attribue les postes, avec effet immédiat. L'équipe ne désigne le
-président que dans un club sans encadreur actif. Toutes les écritures se font sous le verrou du club, pris avant celui
+président que dans un club sans encadrant actif. Toutes les écritures se font sous le verrou du club, pris avant celui
 de l'adhésion : deux décisions simultanées se suivent, sans interblocage.
 """
 
@@ -137,7 +137,7 @@ async def attribuer(
     await _journaliser(db, club, "club_poste_attribue", poste, auteur, avant, adhesion.eleve_id, adresse_ip)
     notifier(
         db, adhesion.eleve_id, "club_poste", f"Tu es {NOMS[poste]} de {club.nom}",
-        "Un encadreur de ton club t'a confié ce poste du bureau.", LIEN,
+        "Un encadrant de ton club t'a confié ce poste du bureau.", LIEN,
     )  # fmt: skip
     await db.flush()
 
@@ -164,7 +164,7 @@ async def _retirer(db: AsyncSession, club: Club, poste: Poste, auteur: Utilisate
     ligne.retire_par = auteur.id
     notifier(
         db, adhesion.eleve_id, "club_poste", f"Tu n'es plus {NOMS[poste]} de {club.nom}",
-        "Un encadreur de ton club a changé le bureau.", LIEN,
+        "Un encadrant de ton club a changé le bureau.", LIEN,
     )  # fmt: skip
     # L'index unique ne voit le poste libre qu'une fois le retrait écrit.
     await db.flush()

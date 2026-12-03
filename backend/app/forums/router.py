@@ -1,4 +1,4 @@
-"""Routes des forums (spec 058). Public : /forums. Privé du club : /clubs/moi/forums. Encadreurs : /mes-forums."""
+"""Routes des forums (spec 058). Public : /forums. Privé du club : /clubs/moi/forums. Encadrants : /mes-forums."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager

@@ -312,9 +312,9 @@ async def effacer_les_echus(db: AsyncSession) -> tuple[int, int]:
 
 
 async def masquer(db: AsyncSession, utilisateur: Utilisateur, valeur: bool, adresse_ip: str) -> bool:
-    """Opposition : sortir des classements publics (élève ou encadreur)."""
+    """Opposition : sortir des classements publics (élève ou encadrant)."""
     if utilisateur.role not in (Role.eleve, Role.encadreur):
-        raise Refus("Seuls les élèves et les encadreurs figurent dans les classements.", 403)
+        raise Refus("Seuls les élèves et les encadrants figurent dans les classements.", 403)
     await db.execute(update(Utilisateur).where(Utilisateur.id == utilisateur.id).values(masquer_des_classements=valeur))
     journaliser(
         db, "classements_masques" if valeur else "classements_montres", None, cible_type="utilisateur",

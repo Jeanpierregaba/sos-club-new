@@ -136,8 +136,8 @@ function entrees(admin: AdminMoi): Entree[] {
       visible: peut(admin, "bibliotheque", "consulter"),
     },
     {
-      to: "/admin/encadreurs",
-      libelle: "Encadreurs",
+      to: "/admin/encadrants",
+      libelle: "Encadrants",
       i: UserCheck,
       visible: peut(admin, "encadreurs", "consulter"),
       compteur: admin.encadreurs_a_verifier ?? 0,

@@ -29,7 +29,7 @@ POINT_EN_MM = 25.4 / 72
 MARGE = 5.0
 QR_COTE = 24.0
 BANDEAU = 11.0
-ROLES = {"membre": "Membre", "president": "Président du club", "encadreur": "Encadreur"}
+ROLES = {"membre": "Membre", "president": "Président du club", "encadreur": "Encadrant"}
 FICHIERS_POLICES = {NORMALE: POLICES / "NotoSans-Regular.ttf", GRASSE: POLICES / "NotoSans-Bold.ttf"}
 
 

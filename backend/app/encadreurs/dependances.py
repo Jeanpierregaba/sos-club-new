@@ -1,5 +1,5 @@
-"""Accès réservé aux encadreurs vérifiés (spec 018). Aucune route de R3 n'en a besoin : les clubs (R4) et les
-rattachements (R5) s'en serviront, pour qu'un encadreur en attente n'accède à aucune donnée d'élève."""
+"""Accès réservé aux encadrants vérifiés (spec 018). Aucune route de R3 n'en a besoin : les clubs (R4) et les
+rattachements (R5) s'en serviront, pour qu'un encadrant en attente n'accède à aucune donnée d'élève."""
 
 from typing import Annotated
 
@@ -17,11 +17,11 @@ async def encadreur_actif(
     db: Annotated[AsyncSession, Depends(get_session)],
 ) -> Utilisateur:
     if utilisateur.role is not Role.encadreur:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cet espace est réservé aux encadreurs.")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Cet espace est réservé aux encadrants.")
     encadreur = await db.get(Encadreur, utilisateur.id)
     if encadreur is None or encadreur.etat is not EtatVerification.actif:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Ton compte encadreur doit d'abord être vérifié par l'équipe des Clubs Santé."
+            status.HTTP_403_FORBIDDEN, "Ton compte encadrant doit d'abord être vérifié par l'équipe des Clubs Santé."
         )
     return utilisateur
 

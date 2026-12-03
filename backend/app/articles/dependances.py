@@ -1,4 +1,4 @@
-"""Qui rédige un article (spec 023) : un élève avec son profil, ou un encadreur vérifié."""
+"""Qui rédige un article (spec 023) : un élève avec son profil, ou un encadrant vérifié."""
 
 from typing import Annotated
 
@@ -23,9 +23,9 @@ async def auteur(
         if encadreur is not None and encadreur.etat is EtatVerification.actif:
             return utilisateur
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Ton compte encadreur doit d'abord être vérifié par l'équipe des Clubs Santé."
+            status.HTTP_403_FORBIDDEN, "Ton compte encadrant doit d'abord être vérifié par l'équipe des Clubs Santé."
         )
-    raise HTTPException(status.HTTP_403_FORBIDDEN, "Seuls les élèves et les encadreurs publient des articles.")
+    raise HTTPException(status.HTTP_403_FORBIDDEN, "Seuls les élèves et les encadrants publient des articles.")
 
 
 Auteur = Annotated[Utilisateur, Depends(auteur)]

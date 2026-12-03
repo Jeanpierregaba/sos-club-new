@@ -90,7 +90,7 @@ class VersionEntree(BaseModel):
 
 
 class EvenementDuClub(BaseModel):
-    """Un événement dans l'agenda du club : ce que voient les encadreurs et le président."""
+    """Un événement dans l'agenda du club : ce que voient les encadrants et le président."""
 
     id: UUID
     etat: EtatContenu

@@ -232,7 +232,7 @@ def test_un_encadreur_retire_un_message_sans_attendre_un_signalement(s: Any) -> 
 
 @pytest.mark.parametrize("decideur", ["nav_encadreur", "nav_collegue"])
 def test_le_message_d_un_encadreur_ne_se_decide_que_par_l_equipe(s: Any, decideur: str, en_base: Any) -> None:
-    message = dire(s["nav_encadreur"], CLUB, s["forum"], "Un mot d'encadreur")
+    message = dire(s["nav_encadreur"], CLUB, s["forum"], "Un mot d'encadrant")
     assert signaler(s["nav_membre"], CLUB, message).status_code == 204
     # Masqué comme un autre ; les encadreurs du club ne sont pas juges de leur collègue.
     assert lire(s["nav_membre"], CLUB, s["forum"])[0]["etat"] == "masque"
@@ -311,7 +311,7 @@ def test_le_sujet_d_un_forum_passe_par_le_filtre(s: Any) -> None:
 
 
 def test_le_message_d_un_compte_supprime_se_decide_par_l_equipe(s: Any, en_base: Any) -> None:
-    """Il a pu être celui d'un encadreur."""
+    """Il a pu être celui d'un encadrant."""
     message = dire(s["nav_membre"], CLUB, s["forum"])
     en_base(lambda db: db.execute(update(ForumMessage).values(auteur_id=None)))
     assert retirer(s["nav_encadreur"], message).status_code == 403

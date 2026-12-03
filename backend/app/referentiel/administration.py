@@ -356,7 +356,7 @@ async def modifier_iesg(db: AsyncSession, acces: Acces, iesg_id: UUID, entree: I
 
 
 async def _inscrits_par_etablissement(db: AsyncSession, ids: Sequence[UUID]) -> dict[UUID, tuple[int, int]]:
-    """Nombre d'élèves et d'encadreurs rattachés à chaque établissement."""
+    """Nombre d'élèves et d'encadrants rattachés à chaque établissement."""
     eleves = dict(
         (await db.execute(
             select(Eleve.etablissement_id, func.count()).where(Eleve.etablissement_id.in_(ids))

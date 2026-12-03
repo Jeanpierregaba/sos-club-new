@@ -240,7 +240,7 @@ def test_l_equipe_ne_confirme_pas_une_affiliation_a_la_place_de_lencadreur(
 
     assert reponse.status_code == 200, reponse.text
     [echec] = reponse.json()["echecs"]
-    assert "encadreur actif" in echec["message"]
+    assert "encadrant actif" in echec["message"]
     etat = en_base(lambda db: db.scalar(select(Adhesion.etat).where(Adhesion.eleve_id == attente)))
     assert etat is EtatAdhesion.en_attente_validation
     assert club(en_base, etab).etat is not EtatClub.actif

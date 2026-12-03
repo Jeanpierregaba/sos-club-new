@@ -1,4 +1,4 @@
-"""Vérification des encadreurs par l'espace admin (spec 018) : file, activation avec la bienvenue, refus, périmètre
+"""Vérification des encadrants par l'espace admin (spec 018) : file, activation avec la bienvenue, refus, périmètre
 DRE, droits. Écrits avant le code : l'activation crédite des points (docs/TESTING.md)."""
 
 import asyncio
@@ -46,7 +46,7 @@ def etablissement_de(en_base: Callable[..., Any], dre: str) -> UUID:
 
 @pytest.fixture
 def demande(creer_utilisateur: Callable[..., Utilisateur], en_base: Callable[..., Any]) -> Callable[..., Utilisateur]:
-    """Un encadreur inscrit, en attente de vérification, dans un établissement de la DRE donnée."""
+    """Un encadrant inscrit, en attente de vérification, dans un établissement de la DRE donnée."""
 
     def creer(identifiant: str = "prof.kodjo", dre: str = "grand-lome", *, il_y_a: int = 0) -> Utilisateur:
         utilisateur = creer_utilisateur(identifiant, Role.encadreur, email=f"{identifiant}@ecole.tg")

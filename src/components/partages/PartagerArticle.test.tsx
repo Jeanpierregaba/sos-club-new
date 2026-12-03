@@ -145,12 +145,12 @@ describe("PartagerArticle", () => {
     );
   });
 
-  it("explique à un encadreur non vérifié pourquoi il ne déclare pas", async () => {
+  it("explique à un encadrant non vérifié pourquoi il ne déclare pas", async () => {
     api.chargerMoi.mockResolvedValue({ ...eleve, role: "encadreur" });
     api.chargerEtatPartages.mockRejectedValue(
       new ErreurApi(
         403,
-        "Ton compte encadreur doit d'abord être vérifié par l'équipe des Clubs Santé.",
+        "Ton compte encadrant doit d'abord être vérifié par l'équipe des Clubs Santé.",
       ),
     );
     await afficher();

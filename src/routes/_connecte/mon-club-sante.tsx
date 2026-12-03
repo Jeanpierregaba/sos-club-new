@@ -51,7 +51,7 @@ function PageMonClubSante() {
         </Link>
         <p className="mt-6 flex items-center gap-3 text-sm font-extrabold uppercase tracking-widest text-logo-red">
           <span className="h-1 w-8 rounded-full bg-primary" />
-          Espace des encadreurs
+          Espace des encadrants
         </p>
         <h1 className="mt-3 text-4xl leading-tight md:text-5xl">
           <span className="text-logo-blue">Mon Club</span>{" "}

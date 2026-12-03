@@ -1,5 +1,5 @@
 """Gestion de la certification par l'équipe (spec 029) : règles des badges versionnées, certificats révoqués ou
-réémis avec la double authentification, et aucun accès pour les élèves, encadreurs et présidents."""
+réémis avec la double authentification, et aucun accès pour les élèves, encadrants et présidents."""
 
 from collections.abc import Callable
 from typing import Any

@@ -55,7 +55,7 @@ def s(
 
 @pytest.fixture
 def voisin(client: TestClient, s: Any, creer_eleve: Any, creer_club: Any, creer_encadreur: Any, en_base: Any) -> Any:
-    """Le club d'un autre établissement, avec son encadreur et un membre."""
+    """Le club d'un autre établissement, avec son encadrant et un membre."""
     president = creer_eleve("president2", "Yao des Savanes", dre="kara")
     club = creer_club(president, nom="Club voisin")
     encadreur = creer_encadreur("encadreur2", dre="kara", etablissement_id=club.etablissement_id)

@@ -74,7 +74,7 @@ async def postes_du_club(db: AsyncSession, club_id: UUID) -> dict[UUID, Poste]:
 
 
 async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
-    """Les membres actifs du club, le président en tête, puis par pseudonyme ; et ses encadreurs rattachés."""
+    """Les membres actifs du club, le président en tête, puis par pseudonyme ; et ses encadrants rattachés."""
     lignes = await db.execute(
         select(Adhesion, Eleve.pseudonyme)
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
@@ -115,7 +115,7 @@ async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
 
 
 async def membres_du_club(db: AsyncSession, utilisateur: Utilisateur, club_id: UUID) -> MembresDuClub:
-    """La liste n'est visible que du président, des membres et des encadreurs rattachés ; pour tout autre, le
+    """La liste n'est visible que du président, des membres et des encadrants rattachés ; pour tout autre, le
     club n'existe pas (404) : rien n'indique qu'il y aurait une liste à voir."""
     club = await club_vivant(db, club_id)
     membre = await db.scalar(

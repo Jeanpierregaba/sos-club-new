@@ -90,7 +90,7 @@ describe("PartieQuiz", () => {
     expect(screen.queryByText(/points/)).not.toBeInTheDocument();
   });
 
-  it("ne parle jamais de points pour un encadreur ou un essai", () => {
+  it("ne parle jamais de points pour un encadrant ou un essai", () => {
     render(<PartieQuiz depart={fin(15, 0)} appels={appels()} avecPoints={false} />);
 
     expect(screen.queryByText(/points/)).not.toBeInTheDocument();

@@ -650,7 +650,7 @@ export interface paths {
         head?: never;
         /**
          * Modifier Inscrit
-         * @description Spec 045 : identité et profil d'un élève ou d'un encadreur, avec un motif journalisé.
+         * @description Spec 045 : identité et profil d'un élève ou d'un encadrant, avec un motif journalisé.
          */
         patch: operations["modifier_inscrit_api_admin_inscrits__utilisateur_id__patch"];
         trace?: never;
@@ -3393,7 +3393,7 @@ export interface paths {
         };
         /**
          * Membres
-         * @description Les membres du club : visibles du président, des membres et des encadreurs rattachés seulement.
+         * @description Les membres du club : visibles du président, des membres et des encadrants rattachés seulement.
          */
         get: operations["membres_api_clubs__club_id__membres_get"];
         put?: never;
@@ -3695,7 +3695,7 @@ export interface paths {
         get?: never;
         /**
          * Designer President Admin
-         * @description En secours, dans un club sans encadreur actif (spec 053).
+         * @description En secours, dans un club sans encadrant actif (spec 053).
          */
         put: operations["designer_president_admin_api_admin_clubs__club_id__president_put"];
         post?: never;
@@ -5875,7 +5875,7 @@ export interface components {
         };
         /**
          * AffiliationAValider
-         * @description Une affiliation à confirmer, dans la file d'un collaborateur (à la place d'un encadreur du club).
+         * @description Une affiliation à confirmer, dans la file d'un collaborateur (à la place d'un encadrant du club).
          */
         AffiliationAValider: {
             /**
@@ -5910,7 +5910,7 @@ export interface components {
         };
         /**
          * AffiliationDuClub
-         * @description Un élève du club, vu par ses encadreurs : pseudonyme et classe seulement (décision 4 de la spec 033).
+         * @description Un élève du club, vu par ses encadrants : pseudonyme et classe seulement (décision 4 de la spec 033).
          */
         AffiliationDuClub: {
             /**
@@ -8359,7 +8359,7 @@ export interface components {
         };
         /**
          * EncadreurDuClub
-         * @description Un encadreur rattaché au club : un adulte, identifié par son nom et sa fonction.
+         * @description Un encadrant rattaché au club : un adulte, identifié par son nom et sa fonction.
          */
         EncadreurDuClub: {
             /**
@@ -8415,7 +8415,7 @@ export interface components {
         };
         /**
          * EspaceClub
-         * @description La vue « Mon club » : le suivi pour le président seul ; la lecture pour les membres et les encadreurs
+         * @description La vue « Mon club » : le suivi pour le président seul ; la lecture pour les membres et les encadrants
          *     rattachés.
          */
         EspaceClub: {
@@ -8613,7 +8613,7 @@ export interface components {
         };
         /**
          * EtablissementRattache
-         * @description L'établissement d'un élève ou d'un encadreur, vu par lui-même ou par l'admin : avec son statut.
+         * @description L'établissement d'un élève ou d'un encadrant, vu par lui-même ou par l'admin : avec son statut.
          */
         EtablissementRattache: {
             /**
@@ -8861,7 +8861,7 @@ export interface components {
         };
         /**
          * EvenementDuClub
-         * @description Un événement dans l'agenda du club : ce que voient les encadreurs et le président.
+         * @description Un événement dans l'agenda du club : ce que voient les encadrants et le président.
          */
         EvenementDuClub: {
             /**
@@ -9058,7 +9058,7 @@ export interface components {
         };
         /**
          * ExclusionEntree
-         * @description L'élève se désigne par un de ses messages : l'encadreur ne connaît pas son compte.
+         * @description L'élève se désigne par un de ses messages : l'encadrant ne connaît pas son compte.
          */
         ExclusionEntree: {
             /**
@@ -9486,7 +9486,7 @@ export interface components {
         };
         /**
          * ForumAnime
-         * @description Un forum du club, vu par un de ses encadreurs : l'état de modération d'un public en plus.
+         * @description Un forum du club, vu par un de ses encadrants : l'état de modération d'un public en plus.
          */
         ForumAnime: {
             /**
@@ -10170,7 +10170,7 @@ export interface components {
         };
         /**
          * LignePersonnePublic
-         * @description Un élève ou un encadreur, sans aucun identifiant ni contact.
+         * @description Un élève ou un encadrant, sans aucun identifiant ni contact.
          */
         LignePersonnePublic: {
             /** Rang */
@@ -10381,7 +10381,7 @@ export interface components {
         };
         /**
          * MembreEquipe
-         * @description Un encadreur du club, vu par les autres encadreurs : un adulte identifié par son nom.
+         * @description Un encadrant du club, vu par les autres encadrants : un adulte identifié par son nom.
          */
         MembreEquipe: {
             /**
@@ -10707,7 +10707,7 @@ export interface components {
         };
         /**
          * MotifAnimation
-         * @description Les motifs d'un encadreur, en liste fermée : un texte libre, lu du seul élève, serait un message individuel
+         * @description Les motifs d'un encadrant, en liste fermée : un texte libre, lu du seul élève, serait un message individuel
          *     d'adulte à mineur, ce que l'ADR-0017 interdit.
          * @enum {string}
          */
@@ -11021,7 +11021,7 @@ export interface components {
         };
         /**
          * Parcours
-         * @description Les trois parcours de l'élève (spec 034) ; une action d'encadreur n'en a pas.
+         * @description Les trois parcours de l'élève (spec 034) ; une action d'encadrant n'en a pas.
          * @enum {string}
          */
         Parcours: "certification" | "jeux" | "vie";
@@ -12781,7 +12781,7 @@ export interface components {
         };
         /**
          * Signature
-         * @description Jamais de nom complet : un élève par son pseudonyme (et son club s'il l'a choisi), un encadreur par son
+         * @description Jamais de nom complet : un élève par son pseudonyme (et son club s'il l'a choisi), un encadrant par son
          *     prénom, l'initiale de son nom et sa fonction, une actualité par le nom du club (`profil="club"`).
          */
         Signature: {

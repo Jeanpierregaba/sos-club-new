@@ -166,7 +166,7 @@ def test_la_publication_est_journalisee_au_nom_de_lauteur(scene: Any, en_base: C
 
 
 def test_un_collaborateur_ne_commente_pas(scene: Any, en_base: Callable[..., Any]) -> None:
-    """Un collaborateur n'a pas de profil d'élève ni d'encadreur : il ne peut donc pas commenter."""
+    """Un collaborateur n'a pas de profil d'élève ni d'encadrant : il ne peut donc pas commenter."""
     reponse = scene["admin"].post(f"/api/articles/{scene['adresse']}/commentaires", json={"texte": "Bravo"})
 
     assert reponse.status_code == 403

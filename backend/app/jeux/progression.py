@@ -42,7 +42,7 @@ class ProgressionJeux(BaseModel):
 
 
 def recompense(joueur: Utilisateur) -> bool:
-    """Seul un élève actif gagne les récompenses des Jeux ; un encadreur, un visiteur, un invité ou un ancien élève
+    """Seul un élève actif gagne les récompenses des Jeux ; un encadrant, un visiteur, un invité ou un ancien élève
     (spec 034) joue sans."""
     return joueur.role is Role.eleve and joueur.statut is StatutCompte.actif and joueur.ancien_eleve_le is None
 

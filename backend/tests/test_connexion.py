@@ -78,7 +78,7 @@ def test_compte_suspendu_refuse_avec_le_bon_mot_de_passe(
     faux = se_connecter(client, mot_de_passe="mauvais-mot-de-passe")
 
     assert suspendu.status_code == 403
-    assert "encadreur" in suspendu.json()["detail"]
+    assert "encadrant" in suspendu.json()["detail"]
     assert "set-cookie" not in suspendu.headers
     # Sans le bon mot de passe, rien ne révèle que le compte est suspendu.
     assert faux.status_code == 401

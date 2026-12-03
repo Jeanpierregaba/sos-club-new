@@ -1,7 +1,7 @@
-"""« Mon Club Santé » : l'espace partagé des encadreurs d'un club (spec 033).
+"""« Mon Club Santé » : l'espace partagé des encadrants d'un club (spec 033).
 
 Un encadreur vérifié, rattaché au club de son établissement, y suit le statut et les effectifs, confirme ou refuse
-les affiliations des élèves, retire un élève, signale le désistement d'un autre encadreur, désigne le président
+les affiliations des élèves, retire un élève, signale le désistement d'un autre encadrant, désigne le président
 et attribue les postes du bureau (spec 053).
 Il ne voit des élèves que le pseudonyme et la classe (décision 4). Pour tout autre compte, le club n'existe pas.
 """
@@ -51,7 +51,7 @@ INTROUVABLE = "Tu n'es rattaché à aucun club pour l'instant."
 
 
 async def club_de_l_encadreur(db: AsyncSession, utilisateur: Utilisateur, *, verrouiller: bool = False) -> Club:
-    """Le club vivant auquel cet encadreur vérifié est rattaché ; 403 pour un autre profil, 404 sans club."""
+    """Le club vivant auquel cet encadrant vérifié est rattaché ; 403 pour un autre profil, 404 sans club."""
     await encadreur_actif(db, utilisateur)
     requete = (
         select(Club)
@@ -106,7 +106,7 @@ async def _equipe(db: AsyncSession, club: Club, utilisateur: Utilisateur) -> lis
 
 
 async def _signalements(db: AsyncSession, club: Club, utilisateur: Utilisateur) -> list[SignalementResume]:
-    """Les signalements faits par cet encadreur dans ce club, les plus récents d'abord."""
+    """Les signalements faits par cet encadrant dans ce club, les plus récents d'abord."""
     lignes = await db.execute(
         select(SignalementDesistement, Utilisateur)
         .join(Utilisateur, Utilisateur.id == SignalementDesistement.encadreur_id)
@@ -267,7 +267,7 @@ async def signaler_desistement(
         raise Refus("Tu ne peux pas signaler ton propre désistement.")
     vise = await db.scalar(encadreurs_actifs(club.id).where(Rattachement.encadreur_id == encadreur_id))
     if vise is None:
-        raise Refus("Cet encadreur ne fait pas partie de ton club.", 404)
+        raise Refus("Cet encadrant ne fait pas partie de ton club.", 404)
     signalement = SignalementDesistement(
         club_id=club.id, encadreur_id=encadreur_id, signale_par=utilisateur.id, motif=motif
     )
@@ -278,7 +278,7 @@ async def signaler_desistement(
         await db.rollback()
         if getattr(erreur.orig, "sqlstate", None) != VIOLATION_UNICITE:
             raise
-        raise Refus("Un signalement attend déjà l'équipe pour cet encadreur.", 409) from None
+        raise Refus("Un signalement attend déjà l'équipe pour cet encadrant.", 409) from None
     journaliser(
         db,
         "desistement_signale",
@@ -330,8 +330,8 @@ FENETRE_REINITIALISATIONS = timedelta(hours=24)
 async def reinitialiser_membre(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, motif: str, adresse_ip: str
 ) -> str:
-    """Un membre confirmé du club de l'encadreur reçoit un mot de passe provisoire, rendu une seule fois. Au plus 10
-    par encadreur sur 24 heures : un verrou par encadreur fait passer ses requêtes l'une après l'autre."""
+    """Un membre confirmé du club de l'encadrant reçoit un mot de passe provisoire, rendu une seule fois. Au plus 10
+    par encadrant sur 24 heures : un verrou par encadrant fait passer ses requêtes l'une après l'autre."""
     club = await club_de_l_encadreur(db, utilisateur)
     if not activation.est_en_service(club):
         raise Refus("Ton club n'est pas en service : la réinitialisation passe par l'équipe des Clubs Santé.", 403)

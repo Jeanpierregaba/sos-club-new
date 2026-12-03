@@ -78,7 +78,7 @@ async def connexion(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Identifiant ou mot de passe incorrect") from None
     except CompteSuspendu:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Contacte un encadreur ou l'équipe nationale."
+            status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Contacte un encadrant ou l'équipe nationale."
         ) from None
     except AccesTermine:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ton accès à l'espace admin a pris fin.") from None

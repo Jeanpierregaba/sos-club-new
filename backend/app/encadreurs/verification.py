@@ -1,4 +1,4 @@
-"""Vérification des encadreurs par l'espace admin (spec 018) : la file, l'activation et le refus.
+"""Vérification des encadrants par l'espace admin (spec 018) : la file, l'activation et le refus.
 
 Un collaborateur national voit toutes les demandes. Un collaborateur de DRE ne voit et ne décide que celles des
 établissements de sa DRE : pour les autres, il reçoit la même réponse que pour une demande inexistante. Le
@@ -86,7 +86,7 @@ def _demande(
 
 
 async def file_attente(db: AsyncSession, acces: Acces, etat: EtatVerification) -> FileEncadreurs:
-    """Seulement les demandes en attente ou refusées : la file n'est pas un annuaire des encadreurs actifs, que
+    """Seulement les demandes en attente ou refusées : la file n'est pas un annuaire des encadrants actifs, que
     seul le niveau national consulte, par les inscrits (ADR-0008)."""
     assert etat is not EtatVerification.actif
     requete = _requete(acces).where(Encadreur.etat == etat)
@@ -142,10 +142,10 @@ async def _prevenir(utilisateur: Utilisateur, message: Courriel) -> None:
     try:
         await courriel.envoyer(utilisateur.email, message.sujet, message.texte, html=message.html)
     except courriel.EnvoiImpossible:
-        logger.warning("Avis de vérification non envoyé à l'encadreur %s", utilisateur.id)
+        logger.warning("Avis de vérification non envoyé à l'encadrant %s", utilisateur.id)
     except Exception:
         # La décision est validée : un e-mail qui ne part pas ne doit pas se traduire par une erreur 500.
-        logger.exception("Avis de vérification en échec pour l'encadreur %s", utilisateur.id)
+        logger.exception("Avis de vérification en échec pour l'encadrant %s", utilisateur.id)
 
 
 async def activer(

@@ -5,7 +5,7 @@ Un candidat est un élève (spec 057) qui a joué au moins une partie de certifi
 collaborateurs). Tout est calculé à partir des tables du parcours (`tentative_quiz`, `place_reussie`,
 `badge_obtenu`, `certificat`) : aucune table de compteurs à tenir à jour.
 
-Un collaborateur de DRE ne voit que les candidats de sa DRE (celle de l'établissement de l'élève ou de l'encadreur),
+Un collaborateur de DRE ne voit que les candidats de sa DRE (celle de l'établissement de l'élève ou de l'encadrant),
 et les élèves par leur pseudonyme seulement (RULES) ; l'export nominatif est national (SECURITY).
 """
 
@@ -55,7 +55,7 @@ ENTETES = [
 def voit_les_noms(acces: Acces) -> bool:
     """Le nom réel d'un élève (souvent mineur) : seulement pour un collaborateur national dont la double
     authentification est active, comme les autres lectures nominatives sensibles (RULES, catalogue des droits).
-    Les autres voient son pseudonyme ; un encadreur reste nommé."""
+    Les autres voient son pseudonyme ; un encadrant reste nommé."""
     return acces.national and acces.double_auth_active
 
 
@@ -66,7 +66,7 @@ def nom_affiche(acces: Acces, role: Role | str, prenom: str, nom: str, pseudonym
 
 
 def comptes_de_la_dre(code: str) -> Any:
-    """Les élèves et les encadreurs dont l'établissement est dans la DRE."""
+    """Les élèves et les encadrants dont l'établissement est dans la DRE."""
 
     def du_lieu(colonne_id: Any, colonne_lieu: Any) -> Select:
         return (

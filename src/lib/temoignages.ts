@@ -18,7 +18,7 @@ export const temoignages: Temoignage[] = [
       "Grâce aux différentes activités de sensibilisation, j'ai acquis des connaissances sur la santé sexuelle et reproductive, les relations interpersonnelles saines, la lutte contre les violences et la prévention des grossesses précoces.",
       "Le Club Santé m'a également permis de développer mon sens des responsabilités, ma confiance en moi et mon esprit d'équipe.",
       "Aujourd'hui, je suis capable de partager les bonnes informations avec mes camarades, mes frères, mes sœurs et même au sein de ma communauté.",
-      "Je tiens à remercier tout particulièrement le Docteur KODOM Serge Michel, initiateur des Clubs Santé SOS Dr TV, ainsi que tous les encadreurs, pour leur engagement, leur accompagnement et leurs précieux conseils.",
+      "Je tiens à remercier tout particulièrement le Docteur KODOM Serge Michel, initiateur des Clubs Santé SOS Dr TV, ainsi que tous les encadrants, pour leur engagement, leur accompagnement et leurs précieux conseils.",
       "Je souhaite vivement que ces activités se poursuivent et touchent davantage d'élèves, car elles contribuent à notre épanouissement et à la construction d'une génération de jeunes responsables, bien informés et en bonne santé.",
     ],
     nom: "Ayiman N.",

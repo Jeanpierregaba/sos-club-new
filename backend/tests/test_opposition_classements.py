@@ -1,4 +1,4 @@
-"""Opposition (spec 063) : un élève ou un encadreur sort des classements publics, mais garde ses rangs personnels et
+"""Opposition (spec 063) : un élève ou un encadrant sort des classements publics, mais garde ses rangs personnels et
 compte toujours pour son club. Écrits avant le code."""
 
 from typing import Any

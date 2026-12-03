@@ -1,4 +1,4 @@
-"""Comptes de test pour la PRÉPRODUCTION : un administrateur, un encadreur, deux élèves et un club.
+"""Comptes de test pour la PRÉPRODUCTION : un administrateur, un encadrant, deux élèves et un club.
 
     cd /opt/sosclub/preprod && docker compose exec -T api python -m app.seed_preprod
 
@@ -52,7 +52,7 @@ NOM_CLUB = "Club Santé Préprod"
 # identifiant, prénom, nom, rôle de compte, profil affiché
 COMPTES: list[tuple[str, str, str, Role, str]] = [
     ("preprod.admin", "Sena", "Test", Role.admin, "Super-administrateur"),
-    ("preprod.encadreur", "Kafui", "Test", Role.encadreur, "Encadreur (actif)"),
+    ("preprod.encadreur", "Kafui", "Test", Role.encadreur, "Encadrant (actif)"),
     ("preprod.eleve", "Koffi", "Test", Role.eleve, "Élève"),
     ("preprod.president", "Ama", "Test", Role.eleve, "Élève, président du club de test"),
 ]
@@ -95,7 +95,7 @@ async def _etablissement(db: AsyncSession) -> UUID:
 
 
 async def _preparer_club(db: AsyncSession, president: Utilisateur, etablissement_id: UUID) -> Club:
-    """Le club de test (spec 033) : né à la première affiliation, actif grâce à des figurants « [Test] » (2 encadreurs
+    """Le club de test (spec 033) : né à la première affiliation, actif grâce à des figurants « [Test] » (2 encadrants
     et 20 élèves confirmés, sans accès) qui complètent preprod.encadreur et preprod.president jusqu'au seuil de 3 + 21.
     preprod.eleve reste « à confirmer », pour essayer « Mon Club Santé ». Relancé, le seed le remet en état, même si
     la présidence a changé pendant les tests."""

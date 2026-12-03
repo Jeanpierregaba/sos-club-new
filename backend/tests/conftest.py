@@ -426,7 +426,7 @@ def creer_club(en_base: Callable[..., Any]) -> Callable[..., Any]:
 def creer_encadreur(
     annuaire: None, en_base: Callable[..., Any], creer_utilisateur: Callable[..., Utilisateur]
 ) -> Callable[..., Utilisateur]:
-    """Un encadreur (spec 018), actif par défaut, dans un établissement de la DRE demandée."""
+    """Un encadrant (spec 018), actif par défaut, dans un établissement de la DRE demandée."""
     from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 
     def creer(

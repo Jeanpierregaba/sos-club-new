@@ -66,7 +66,7 @@ def test_un_collaborateur_de_dre_ne_gere_que_sa_dre(
     assert regional.post(ADMIN, json=corps()).status_code == 403
     assert regional.post(ADMIN, json=corps("regional", "maritime")).status_code == 403
     axe = "sante-environnement"
-    cree = regional.post(ADMIN, json=corps("regional", "grand-lome", titre="Séminaire des encadreurs", axe_code=axe))
+    cree = regional.post(ADMIN, json=corps("regional", "grand-lome", titre="Séminaire des encadrants", axe_code=axe))
     assert cree.status_code == 201, cree.text
     chef = equipe(client, creer_collaborateur, "chef", GESTION)
     autre = chef.post(ADMIN, json=corps("regional", "maritime", axe_code=axe)).json()

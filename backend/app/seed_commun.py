@@ -163,7 +163,7 @@ async def preparer_encadreur(
     etablissement_id: UUID,
     etat: EtatVerification,
 ) -> None:
-    """Profil encadreur ; points de bienvenue seulement s'il est actif. Relancé : ni second profil, ni second crédit,
+    """Profil encadrant ; points de bienvenue seulement s'il est actif. Relancé : ni second profil, ni second crédit,
     mais l'établissement est remis en état (son rattachement suit, spec 033)."""
     existant = await db.get(Encadreur, utilisateur.id)
     if existant is not None and existant.etablissement_id != etablissement_id:
@@ -217,7 +217,7 @@ async def preparer_figurants(
     mots de passe, aléatoires, ne sont écrits nulle part : on ne se connecte pas avec. Relancé : rien en double."""
     for numero in range(1, encadreurs + 1):
         compte = await preparer_compte(
-            db, f"{prefixe}.encadreur{numero}", "[Test]", f"Encadreur {numero}", Role.encadreur,
+            db, f"{prefixe}.encadreur{numero}", "[Test]", f"Encadrant {numero}", Role.encadreur,
             mot_de_passe_aleatoire(), f"{prefixe}.encadreur{numero}@exemple.tg",
         )  # fmt: skip
         await preparer_encadreur(db, compte, Fonction.accompagnateur, etablissement_id, EtatVerification.actif)

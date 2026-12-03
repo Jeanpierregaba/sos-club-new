@@ -161,7 +161,7 @@ def test_un_president_ne_change_pas_detablissement_avant_un_successeur(
     reponse = changer_detablissement(client, "/api/eleves/moi", etablissement_de(en_base, "savanes"))
 
     assert reponse.status_code == 409
-    assert "encadreur d'en désigner un autre" in reponse.json()["detail"]
+    assert "encadrant d'en désigner un autre" in reponse.json()["detail"]
     president = en_base(lambda db: db.get(Eleve, club.president_id))
     assert president.etablissement_id == club.etablissement_id
 
@@ -172,7 +172,7 @@ def test_un_encadreur_qui_change_detablissement_suit_son_etablissement(
     creer_encadreur: Callable[..., Utilisateur],
     en_base: Callable[..., Any],
 ) -> None:
-    """Spec 033 : un seul club par encadreur ; son rattachement suit l'établissement de son profil."""
+    """Spec 033 : un seul club par encadrant ; son rattachement suit l'établissement de son profil."""
     prof = creer_encadreur("prof", etablissement_id=club.etablissement_id)
     local = rattacher(en_base, prof, club)
     savanes = etablissement_de(en_base, "savanes")

@@ -367,7 +367,7 @@ async def mon_classement(
         resultat = await classements.classement_personnel(db, moi)
     except classements.HorsClassement:
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Les classements personnels sont réservés aux élèves et aux encadreurs."
+            status.HTTP_403_FORBIDDEN, "Les classements personnels sont réservés aux élèves et aux encadrants."
         ) from None
     return _classement_personnel(resultat, await clotures.distinctions_de(db, moi.id))
 
@@ -382,7 +382,7 @@ async def ma_carte_de_classement(
 ) -> Response:
     if moi.role not in (Role.eleve, Role.encadreur):
         raise HTTPException(
-            status.HTTP_403_FORBIDDEN, "Le partage du classement est réservé aux élèves et aux encadreurs."
+            status.HTTP_403_FORBIDDEN, "Le partage du classement est réservé aux élèves et aux encadrants."
         )
     # Avant le calcul : chaque demande compte, refusée ou non, car toutes relisent le classement entier.
     try:
@@ -439,7 +439,7 @@ async def classement_de_mon_club(
     par_page: ParPage = 50,
 ) -> ClassementClubInterne:
     if categorie is classements.Categorie.clubs:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadreurs.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadrants.")
     if moi.role not in (Role.eleve, Role.encadreur):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Tu n'as pas accès à cette page.")
     try:
@@ -478,7 +478,7 @@ async def classements_admin(
 ) -> ClassementPersonnesAdmin | ClassementClubsAdmin | ClassementClubAdminInterne:
     if club_id is not None:
         if categorie is classements.Categorie.clubs:
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadreurs.")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadrants.")
         club = await db.get(Club, club_id)
         if club is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Ce club est introuvable.")
@@ -531,7 +531,7 @@ async def lister_registre(
     par_page: ParPage = 50,
 ) -> PageRegistre:
     if beneficiaire is not None and beneficiaire not in registre.ROLES_CORRIGIBLES:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadreurs.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis les élèves ou les encadrants.")
     if du is not None and au is not None and au < du:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La date de fin précède la date de début.")
     filtres = registre.FiltresRegistre(

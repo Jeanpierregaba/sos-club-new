@@ -1,8 +1,8 @@
 """Clubs : espace de l'élève et du président sous /clubs, lecture publique, suivi sous /admin/clubs.
 
 Depuis la spec 033, un club naît et s'active seul (ADR-0011) : plus de demande de création ni de rattachement manuel ;
-l'affiliation d'un élève est confirmée par un encadreur du club, qui désigne aussi le président et le bureau ; l'équipe
-n'agit que dans un club sans encadreur actif (spec 053)."""
+l'affiliation d'un élève est confirmée par un encadrant du club, qui désigne aussi le président et le bureau ; l'équipe
+n'agit que dans un club sans encadrant actif (spec 053)."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -218,7 +218,7 @@ async def espace_du_club(club_id: UUID, utilisateur: Connecte, db: Base) -> Espa
 
 @router.get("/{club_id}/membres")
 async def membres(club_id: UUID, utilisateur: Connecte, db: Base) -> MembresDuClub:
-    """Les membres du club : visibles du président, des membres et des encadreurs rattachés seulement."""
+    """Les membres du club : visibles du président, des membres et des encadrants rattachés seulement."""
     with _traduire_refus():
         return await adhesions.membres_du_club(db, utilisateur, club_id)
 
@@ -354,7 +354,7 @@ async def membres_admin_du_club(club_id: UUID, acces: Lecteur, db: Base) -> Memb
 async def designer_president_admin(
     club_id: UUID, entree: PresidentEntree, request: Request, acces: Decideur, db: Base
 ) -> FicheSuivi:
-    """En secours, dans un club sans encadreur actif (spec 053)."""
+    """En secours, dans un club sans encadrant actif (spec 053)."""
     with _traduire_refus():
         await bureau.designer_par_lequipe(db, acces, club_id, entree.affiliation_id, adresse_ip(request))
         return await suivi.fiche(db, acces, club_id)

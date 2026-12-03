@@ -1,7 +1,7 @@
 # ROADMAP
 
 Ordre de construction de la plateforme, établi le 2026-11-04 à partir des quatre cahiers des charges
-de `docs/cdc/` (admin, élève, président de club, encadreur) et du [PRD](PRD.md). Les priorités P0, P1 et
+de `docs/cdc/` (admin, élève, président de club, encadrant) et du [PRD](PRD.md). Les priorités P0, P1 et
 P2 sont celles du [CDC admin, § 15](cdc/admin.md).
 
 L'avancement se suit dans [`TASKS.md`](../TASKS.md). Une spec reçoit son numéro à sa création
@@ -9,7 +9,7 @@ L'avancement se suit dans [`TASKS.md`](../TASKS.md). Une spec reçoit son numér
 
 ## Principe
 
-**Chaque spec livre un parcours complet** : l'écran de l'élève, de l'encadreur ou du président, et le
+**Chaque spec livre un parcours complet** : l'écran de l'élève, de l'encadrant ou du président, et le
 module de l'espace admin qui le valide ou le pilote. On ne construit pas d'écran admin pour des données
 qui n'existent pas encore, et aucun espace n'est livré sans son circuit de validation.
 
@@ -22,7 +22,7 @@ droits au catalogue des permissions.
 | Phase                         | Specs                                                                                                                    | Priorité CDC | Jalon                |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------ | -------------------- |
 | 0. Stabiliser                 | Commit du lot 1 admin, préproduction en ligne, arbitrages bloquants                                                      | —            | —                    |
-| 1. Comptes et clubs           | R1 Référentiel · R2 Compte élève et registre des points · R3 Compte encadreur · R4 Clubs et présidence · R5 Affiliations | P0           | **A. Démo pilote**   |
+| 1. Comptes et clubs           | R1 Référentiel · R2 Compte élève et registre des points · R3 Compte encadrant · R4 Clubs et présidence · R5 Affiliations | P0           | **A. Démo pilote**   |
 | 2. Modération et publications | R6 Centre de modération et articles · R7 Commentaires · R8 Espace du président                                           | P0           | **A. Démo pilote**   |
 | 3. Quiz et certification      | R9 Quiz · R10 Ressources et fascicules · R11 Certification Génie Imhotep                                                 | P0           | B. Ouverture         |
 | 4. Rapports d'activités       | R12 Rapports, rapports mensuels et bilans                                                                                | P0           | B. Ouverture         |
@@ -53,21 +53,21 @@ droits au catalogue des permissions.
 | ---- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------ | -------------------- |
 | R1   | Référentiel territorial et axes                         | Listes de DRE, d'établissements et d'axes dans les formulaires                                                                      | Module « Clubs et DRE », partie référentiel : DRE configurables, établissements, 7 axes                             | S      | Q1, Q2, Q28          |
 | R2   | Compte élève et registre des points                     | Inscription (pseudonyme, classe, établissement, consentement), +100 de bienvenue, profil, tableau de bord minimal ; élève sans club | Validation des statuts, semestres et barème configurables ; le domaine `points` écrit le registre avec le semestre  | M      | Q4, Q8, Q17, Q20–Q22 |
-| R3   | Compte encadreur                                        | Inscription (fonction, établissement, club demandé, charte), espace en attente puis actif, +100 après activation                    | File des encadreurs à vérifier, activation                                                                          | M      | Q16, Q22             |
+| R3   | Compte encadrant                                        | Inscription (fonction, établissement, club demandé, charte), espace en attente puis actif, +100 après activation                    | File des encadrants à vérifier, activation                                                                          | M      | Q16, Q22             |
 | R4   | Clubs et présidence                                     | Un élève demande la création de l'espace de son club ; le président désigné gère ; fiche publique validée ; carte des clubs réelle  | Validation de la création (doublons, établissement, président), code unique, passation de présidence journalisée    | L      | Q5, Q6, Q16, Q19     |
-| R5   | Affiliations des élèves et rattachements des encadreurs | L'élève demande à rejoindre un club ; le président propose ; l'encadreur demande son rattachement (plusieurs clubs possibles)       | Validation des adhésions, retraits et rattachements, en lot pour les cas simples, par un responsable DRE si délégué | M      | Q16, Q18             |
+| R5   | Affiliations des élèves et rattachements des encadrants | L'élève demande à rejoindre un club ; le président propose ; l'encadrant demande son rattachement (plusieurs clubs possibles)       | Validation des adhésions, retraits et rattachements, en lot pour les cas simples, par un responsable DRE si délégué | M      | Q16, Q18             |
 
-La [spec 053](specs/053-statut-eleves-et-encadreurs/spec.md) (ADR-0016) change R4 et R5 : l'encadreur décide des
-adhésions, du président et du bureau ; l'équipe n'intervient que sans encadreur actif.
+La [spec 053](specs/053-statut-eleves-et-encadreurs/spec.md) (ADR-0016) change R4 et R5 : l'encadrant décide des
+adhésions, du président et du bureau ; l'équipe n'intervient que sans encadrant actif.
 
 À la fin de la phase, l'ADR-0003 est amendé : le club n'a pas de compte, son espace est géré par le
-président, un élève, et chaque encadreur a son propre espace.
+président, un élève, et chaque encadrant a son propre espace.
 
 ## Phase 2 — Modération et publications (P0)
 
 | Code | Spec                             | Côté utilisateurs                                                                                                                   | Côté admin                                                                                                                                              | Taille | Questions |
 | ---- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- |
-| R6   | Centre de modération et articles | Élève, encadreur et président rédigent, enregistrent un brouillon, soumettent, corrigent ; centre de notifications sur le site      | File de modération (filtres, aperçu des médias, approuver, refuser, à corriger, dépublier), versions, pièces jointes privées, +50 / +20 à l'approbation | L      | Q8        |
+| R6   | Centre de modération et articles | Élève, encadrant et président rédigent, enregistrent un brouillon, soumettent, corrigent ; centre de notifications sur le site      | File de modération (filtres, aperçu des médias, approuver, refuser, à corriger, dépublier), versions, pièces jointes privées, +50 / +20 à l'approbation | L      | Q8        |
 | R7   | Commentaires                     | Commentaire sur un article publié, en attente jusqu'à validation, +5                                                                | Modération des commentaires, plafonds anti-spam                                                                                                         | S      | Q22       |
 | R8   | Espace du président              | Tableau de bord du club, modifications de la fiche, actualités au nom du club, suivi des demandes ; vue en lecture pour les membres | Validation des modifications de fiche et des actualités du club                                                                                         | M      | Q20       |
 
@@ -79,7 +79,7 @@ pièces jointes (suite de l'ADR-0005).
 
 | Code | Spec                        | Côté utilisateurs                                                                                                                                              | Côté admin                                                                                                       | Taille | Questions     |
 | ---- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------ | ------------- |
-| R9   | Quiz                        | Quiz chronométrés arbitrés par le serveur (ADR-0004) ; points à la première réussite seulement (montant selon le niveau du quiz, la moitié au club : spec 034) | Banque de quiz : créer, tester, publier, paramètres versionnés ; aucun droit pour les encadreurs, même par l'API | L      | Q11, Q12, Q24 |
+| R9   | Quiz                        | Quiz chronométrés arbitrés par le serveur (ADR-0004) ; points à la première réussite seulement (montant selon le niveau du quiz, la moitié au club : spec 034) | Banque de quiz : créer, tester, publier, paramètres versionnés ; aucun droit pour les encadrants, même par l'API | L      | Q11, Q12, Q24 |
 | R10  | Ressources et fascicules    | Bibliothèque : fascicules, magazines, guides PDF                                                                                                               | Gestion des ressources                                                                                           | S      | Q11           |
 | R11  | Certification Génie Imhotep | Parcours des 12 quiz obligatoires, 5 badges, certificat vérifiable, +1 000 (élève seulement, spec 057) et +100 au club                                         | Seuils et règles des badges, réémission et révocation des certificats                                            | M      | Q24, Q25      |
 
@@ -87,14 +87,14 @@ pièces jointes (suite de l'ADR-0005).
 
 | Code | Spec                                                                                      | Côté utilisateurs                                                                                                                                | Côté admin                                                                                                                          | Taille | Questions |
 | ---- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- |
-| R12  | Rapports, rapports mensuels et bilans ([spec 038](specs/038-rapports-d-activite/spec.md)) | L'encadreur et le président déposent un rapport (champs du CDC, pièces justificatives), le suivent, le corrigent ; modèles mensuel et semestriel | Examen, archive privée, publication d'un résumé sur décision distincte, détection des doublons (club, date, référence ou événement) | L      | Q22, Q29  |
+| R12  | Rapports, rapports mensuels et bilans ([spec 038](specs/038-rapports-d-activite/spec.md)) | L'encadrant et le président déposent un rapport (champs du CDC, pièces justificatives), le suivent, le corrigent ; modèles mensuel et semestriel | Examen, archive privée, publication d'un résumé sur décision distincte, détection des doublons (club, date, référence ou événement) | L      | Q22, Q29  |
 
 ## Phase 5 — Classements (P0)
 
 | Code | Spec                            | Côté utilisateurs                                                                                                                                                                                                          | Côté admin                                                                                              | Taille | Questions |
 | ---- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------ | --------- |
-| R13  | Classements et tableaux de bord | Classements publics des élèves et des encadreurs (DRE, national) et des clubs (DRE, national), semestre et historique ; classement interne du club privé ; tableaux de bord complets ; Hall of Fame sur les vraies données | Module « Points » : registre consultable, correction manuelle motivée et journalisée, classements admin | L      | Q21       |
-| R14  | Clôture de semestre et Top 3    | Palmarès archivé, Grand Champion, Vice-Champion, Jeune Talent                                                                                                                                                              | Gel, contrôle antifraude, ex æquo, validation, publication ; distinctions des encadreurs si retenues    | M      | Q21, Q25  |
+| R13  | Classements et tableaux de bord | Classements publics des élèves et des encadrants (DRE, national) et des clubs (DRE, national), semestre et historique ; classement interne du club privé ; tableaux de bord complets ; Hall of Fame sur les vraies données | Module « Points » : registre consultable, correction manuelle motivée et journalisée, classements admin | L      | Q21       |
+| R14  | Clôture de semestre et Top 3    | Palmarès archivé, Grand Champion, Vice-Champion, Jeune Talent                                                                                                                                                              | Gel, contrôle antifraude, ex æquo, validation, publication ; distinctions des encadrants si retenues    | M      | Q21, Q25  |
 
 La part du club est déjà livrée par la spec 034 : chaque gain d'un élève crédite son club de la moitié, en
 demi-points (ADR-0012). R13 ne crédite plus de lignes `club.*` ; il branche les classements sur le registre et sur
@@ -102,16 +102,16 @@ cette part, et ajoute le registre consultable et les corrections motivées (spec
 
 R14 est décrit par la spec 037 : le gel photographie le classement national des élèves du semestre, l'admin écarte
 un candidat avec un motif, l'égalité se tranche au premier arrivé, et le palmarès publié rejoint `/hall-of-fame`.
-Les distinctions des encadreurs restent hors périmètre (Q25).
+Les distinctions des encadrants restent hors périmètre (Q25).
 
 ## Phase 6 — Vie du réseau (P1)
 
 | Code | Spec                                              | Contenu                                                                                                                                               | Taille | Questions |
 | ---- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | --------- |
-| R15  | Cartes numériques                                 | Carte membre de l'élève et carte encadreur : numéro unique, PDF ou image, page de vérification publique réduite au statut, suspension                 | M      | Q8, Q30   |
-| R16  | Agenda et invitations                             | Le président et l'encadreur proposent un événement, l'admin le valide ; agenda public filtrable ; invitations des membres et réponses (+30 encadreur) | M      | Q22       |
+| R15  | Cartes numériques                                 | Carte membre de l'élève et carte encadrant : numéro unique, PDF ou image, page de vérification publique réduite au statut, suspension                 | M      | Q8, Q30   |
+| R16  | Agenda et invitations                             | Le président et l'encadrant proposent un événement, l'admin le valide ; agenda public filtrable ; invitations des membres et réponses (+30 encadrant) | M      | Q22       |
 | R17  | Partages ([spec 044](specs/044-partages/spec.md)) | « Partager mon classement » (visuel sans donnée sensible) ; republication et partage d'articles avec preuve vérifiée (+10, +50 par réseau)            | M      | Q23       |
-| R18  | Forums ([spec 058](specs/058-forums/spec.md))     | Forums créés et animés par les encadreurs d'un club : publics et prémodérés, ou privés et réservés au club ; +30                                      | L      | Q26       |
+| R18  | Forums ([spec 058](specs/058-forums/spec.md))     | Forums créés et animés par les encadrants d'un club : publics et prémodérés, ou privés et réservés au club ; +30                                      | L      | Q26       |
 | R19  | Comptes visiteurs                                 | Avancé et livré par la spec 030 : inscription confirmée par un code e-mail, quiz sans points. Reste : commentaires modérés                            | S      | Q27       |
 
 R15 peut remonter juste après R5 si le porteur du projet veut la carte membre dès la démo : elle ne
@@ -146,7 +146,7 @@ arbitrage.
 
 | Ancien (cadrage du 2026-11-02)                 | Devient                                                          |
 | ---------------------------------------------- | ---------------------------------------------------------------- |
-| 003 Club avec 3 encadreurs, validation admin   | R1, R4, R5 : le club est créé par un élève président             |
+| 003 Club avec 3 encadrants, validation admin   | R1, R4, R5 : le club est créé par un élève président             |
 | 004 Inscription d'un élève, +50 au club        | R2 : +100 à l'élève, aucun point au club à l'inscription         |
 | 005 Passeport Santé et score du club           | R2 (tableau de bord minimal), R13 (classements)                  |
 | 006 Activités +100 au club                     | R6 (articles) et R12 (rapports) : deux circuits distincts        |
@@ -157,6 +157,6 @@ arbitrage.
 | 011 Quiz                                       | R9, R11                                                          |
 | 012 Hall of Fame Top 3 par région              | R13, R14 : Top 3 national des élèves par semestre                |
 | 013 Carte des clubs réelle                     | R4                                                               |
-| 014 Commentaires des encadreurs, notifications | R7 (tous les profils commentent) et R6 (centre de notifications) |
+| 014 Commentaires des encadrants, notifications | R7 (tous les profils commentent) et R6 (centre de notifications) |
 | 015 suite, modules admin                       | Répartis : chaque spec livre son module admin                    |
 | 016 Pages Club Santé                           | R21                                                              |

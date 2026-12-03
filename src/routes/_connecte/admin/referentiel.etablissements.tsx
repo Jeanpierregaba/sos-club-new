@@ -295,7 +295,7 @@ function Etablissements() {
                 Élèves
               </th>
               <th scope="col" className="px-4 py-3 text-right">
-                Encadreurs
+                Encadrants
               </th>
               <th scope="col" className="px-4 py-3">
                 <span className="sr-only">Actions</span>

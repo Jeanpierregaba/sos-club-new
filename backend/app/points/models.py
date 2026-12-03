@@ -38,7 +38,7 @@ class Beneficiaire(StrEnum):
 
 
 class Parcours(StrEnum):
-    """Les trois parcours de l'élève (spec 034) ; une action d'encadreur n'en a pas."""
+    """Les trois parcours de l'élève (spec 034) ; une action d'encadrant n'en a pas."""
 
     certification = "certification"
     jeux = "jeux"

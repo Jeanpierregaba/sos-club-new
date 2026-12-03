@@ -5,17 +5,17 @@ export const MODELES: Record<ModeleRapport, { libelle: string; aide: string; poi
   activite: {
     libelle: "Rapport d'activité",
     aide: "Une activité réalisée par le club : causerie, sensibilisation, dépistage…",
-    points: "+100 pour l'encadreur auteur et +50 pour le club à l'approbation.",
+    points: "+100 pour l'encadrant auteur et +50 pour le club à l'approbation.",
   },
   mensuel: {
     libelle: "Rapport mensuel",
     aide: "La synthèse d'un mois d'activités, à partir du dernier jour du mois.",
-    points: "+75 pour l'encadreur, une fois par mois.",
+    points: "+75 pour l'encadrant, une fois par mois.",
   },
   bilan: {
     libelle: "Bilan semestriel",
     aide: "Le bilan d'un semestre, à partir de son dernier jour.",
-    points: "+200 pour l'encadreur et +100 pour le club, une fois par semestre.",
+    points: "+200 pour l'encadrant et +100 pour le club, une fois par semestre.",
   },
 };
 

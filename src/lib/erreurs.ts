@@ -10,7 +10,7 @@ const CONNUS: Record<string, () => string> = {
   "Connexion impossible pour le moment. Réessaie dans quelques instants.": m.erreur_indisponible,
   "Identifiant ou mot de passe incorrect": m.erreur_identifiants,
   "Trop d'essais. Réessaie dans 15 minutes.": m.erreur_trop_essais,
-  "Ce compte est suspendu. Contacte un encadreur ou l'équipe nationale.": m.erreur_suspendu,
+  "Ce compte est suspendu. Contacte un encadrant ou l'équipe nationale.": m.erreur_suspendu,
   "Ce délai est dépassé. Reconnecte-toi.": m.erreur_delai_depasse,
   "Code incorrect.": m.erreur_code_incorrect,
   "Ce lien a expiré ou a déjà servi. Demande un nouveau lien.": m.erreur_lien_expire,
@@ -51,9 +51,9 @@ const CONNUS: Record<string, () => string> = {
     m.erreur_fiche_incomplete,
   "La certification Génie Imhotep est réservée aux élèves des Clubs Santé.":
     m.erreur_certification_eleves,
-  "La certification est réservée aux membres des clubs : demande à un encadreur de ton club de valider ton adhésion.":
+  "La certification est réservée aux membres des clubs : demande à un encadrant de ton club de valider ton adhésion.":
     m.erreur_non_membre,
-  "Tu as joué tes 3 quiz. Pour continuer, demande à un encadreur de ton club de valider ton adhésion.":
+  "Tu as joué tes 3 quiz. Pour continuer, demande à un encadrant de ton club de valider ton adhésion.":
     m.erreur_limite_quiz,
   "Ce lien d'invitation n'est plus valide. Demande une nouvelle invitation.":
     m.erreur_invitation_invalide,

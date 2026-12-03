@@ -422,7 +422,7 @@ class HorsDuClub(Exception):
 
 
 async def points_du_club(db: AsyncSession, utilisateur: Utilisateur) -> PointsDuClub:
-    """Le total annuel du club de l'utilisateur, par parcours : un encadreur rattaché ou un élève affilié le voit."""
+    """Le total annuel du club de l'utilisateur, par parcours : un encadrant rattaché ou un élève affilié le voit."""
     club_id = await db.scalar(
         select(Adhesion.club_id).where(Adhesion.eleve_id == utilisateur.id, Adhesion.etat == EtatAdhesion.active)
     ) or await db.scalar(

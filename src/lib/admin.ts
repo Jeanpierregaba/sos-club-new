@@ -74,7 +74,7 @@ export const STATUTS_COMPTE = {
 
 export const PROFILS = {
   eleve: "Élève",
-  encadreur: "Encadreur",
+  encadreur: "Encadrant",
   admin: "Collaborateur",
   visiteur: "Visiteur",
   invite: "Joueur sans compte",
@@ -192,11 +192,11 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   doublon_ecarte: "Doublon écarté",
   doublon_retabli: "Doublon rétabli",
   export_suivi_certification: "Export du suivi des certifications",
-  inscription_encadreur: "Inscription d'un encadreur",
-  profil_encadreur_modifie: "Profil d'encadreur modifié",
-  encadreur_active: "Encadreur activé",
-  encadreur_refuse: "Encadreur refusé",
-  encadreur_redemande: "Demande d'encadreur renvoyée",
+  inscription_encadreur: "Inscription d'un encadrant",
+  profil_encadreur_modifie: "Profil d'encadrant modifié",
+  encadreur_active: "Encadrant activé",
+  encadreur_refuse: "Encadrant refusé",
+  encadreur_redemande: "Demande d'encadrant renvoyée",
   demande_club: "Demande de club",
   club_active: "Club activé",
   club_refuse: "Club refusé",
@@ -248,7 +248,7 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   adhesion_refusee: "Affiliation refusée",
   adhesion_retiree: "Affiliation retirée",
   adhesion_redemandee: "Affiliation redemandée",
-  rattachement_retire: "Rattachement d'encadreur retiré",
+  rattachement_retire: "Rattachement d'encadrant retiré",
   desistement_signale: "Désistement signalé",
   desistement_confirme: "Désistement confirmé",
   desistement_rejete: "Désistement rejeté",
@@ -299,7 +299,7 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   rattachement_refuse: "Rattachement refusé",
   club_president_propose: "Président proposé",
   club_passation_confirmee: "Passation de présidence confirmée",
-  club_passation_sans_encadreur: "Passation de présidence sans encadreur",
+  club_passation_sans_encadreur: "Passation de présidence sans encadrant",
 };
 
 // La valeur d'un détail du journal, lisible : une liste d'objets (les lauréats d'un Top 3) s'écrit champ par champ, et

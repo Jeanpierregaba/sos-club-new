@@ -90,19 +90,19 @@ Champs structurants :
   cas de refus, CHECK), `demande_le`, `decide_le`, `decide_par`, `actif_le`, `version` (verrou
   optimiste). Un seul club actif par établissement (index partiel unique). Voir aussi `club_axe`.
 - `club_axe` (spec 019) : jusqu'à 3 axes privilégiés par club, jointure `club_id` + code de l'axe.
-- `club_passation` : l'historique des présidences. Depuis la spec 053, un encadreur actif du club désigne le
+- `club_passation` : l'historique des présidences. Depuis la spec 053, un encadrant actif du club désigne le
   président avec effet immédiat (l'équipe si le club n'en a aucun) et la ligne naît `validee` ; les lignes et
   états d'attente d'avant restent pour l'historique. Le rôle des comptes ne change jamais.
 - `poste_bureau` (spec 053, ADR-0016) : les postes du bureau, privés. `club_id`, `adhesion_id`, `poste`,
   `attribue_*`, `retire_*` ; un titulaire par poste et un poste par élève en cours (index uniques partiels).
 - `adhesion` (spec 020) : l'affiliation d'un élève. `eleve_id`, `club_id`, `etat`
-  (en_attente_validation, active, refusee, retiree), `decide_*` (un encadreur du club, ou l'équipe quand le
-  club n'a aucun encadreur actif, spec 053), `motif_refus` (obligatoire au refus), `retire_*`, `motif_retrait`,
+  (en_attente_validation, active, refusee, retiree), `decide_*` (un encadrant du club, ou l'équipe quand le
+  club n'a aucun encadrant actif, spec 053), `motif_refus` (obligatoire au refus), `retire_*`, `motif_retrait`,
   `version`. Une seule adhésion en cours par élève, tous clubs confondus (index unique partiel) ; une nouvelle
   demande crée une nouvelle ligne, l'historique reste.
-- `rattachement` (spec 020) : le lien d'un encadreur à un club, mêmes états au masculin (`actif`, `refuse`,
-  `retire`). `supplementaire` : l'encadreur avait déjà un club actif ; recalculé sous verrou à la décision,
-  seule l'équipe nationale le valide (Q16). Une seule demande en cours par encadreur et par club.
+- `rattachement` (spec 020) : le lien d'un encadrant à un club, mêmes états au masculin (`actif`, `refuse`,
+  `retire`). `supplementaire` : l'encadrant avait déjà un club actif ; recalculé sous verrou à la décision,
+  seule l'équipe nationale le valide (Q16). Une seule demande en cours par encadrant et par club.
 - `defi_question` (spec 021) : la banque du défi du jour de l'accueil. `ordre` unique (rang dans la
   rotation), `categorie`, `question`, `options` (JSONB, 2 à 4 libellés), `bonne_reponse` (index, contrôlé par la
   base), `explication`, `actif`. Le défi du jour est la question active de rang (numéro du jour de Lomé modulo
@@ -139,10 +139,10 @@ Champs structurants :
   ponctuation), `classe`, `etablissement_id`, `charte_version`,
   `fiche_avant_le` (spec 053 : après cette date, une fiche incomplète restreint le compte). Le prénom et le nom restent dans
   `utilisateur` et ne sortent pas de l'espace admin.
-- `encadreur` (spec 018) : le profil d'un compte encadreur, lié un à un à `utilisateur`. `etablissement_id`,
+- `encadreur` (spec 018) : le profil d'un compte encadrant, lié un à un à `utilisateur`. `etablissement_id`,
   `fonction` (et `fonction_precision` pour « autre »), `etat` de la vérification (en_attente, actif, refuse),
   `demande_le`, `decide_le`, `decide_par`, `motif_refus`, `charte_version`. L'état est distinct de
-  `utilisateur.statut` (la suspension, qui prime). Seul un encadreur actif passera la dépendance
+  `utilisateur.statut` (la suspension, qui prime). Seul un encadrant actif passera la dépendance
   `encadreur_actif`, que les clubs et les rattachements (R4, R5) utiliseront.
 - `forum`, `forum_message`, `forum_signalement`, `forum_exclusion` (spec 058, ADR-0017) : un forum public et ses messages
   sont des `contenu` (types `forum` et `message_forum`) ; un forum privé et ses messages vivent dans ces tables seules,
@@ -217,7 +217,7 @@ flowchart LR
 Sessions en base et cookie sécurisé (ADR-0003). Les droits sont contrôlés dans l'API, sur chaque route,
 pour la ressource demandée.
 
-| Action                                                                    | Visiteur                                  | Élève                     | Encadreur                 | Admin                                                       |
+| Action                                                                    | Visiteur                                  | Élève                     | Encadrant                 | Admin                                                       |
 | ------------------------------------------------------------------------- | ----------------------------------------- | ------------------------- | ------------------------- | ----------------------------------------------------------- |
 | Lire les contenus publiés                                                 | Oui                                       | Oui                       | Oui                       | Oui                                                         |
 | Passer un quiz avec points                                                | Non                                       | Élève actif               | Non (joue sans points)    | Non                                                         |
@@ -233,7 +233,7 @@ pour la ressource demandée.
 | Valider une affiliation ou un rattachement (spec 020)                     | Non                                       | Non                       | Non                       | Sa DRE (national pour un club supplémentaire)               |
 | Confirmer le nouveau président d'un club (Q19, spec 020)                  | Non                                       | Non                       | Clubs où il est rattaché  | Non                                                         |
 | Jouer à « Quel axe est fait pour toi ? » (spec 021)                       | Non                                       | Élève actif               | Non                       | Non                                                         |
-| Jouer à un quiz (spec 027 ; points pour l'élève seulement)                | Visiteur confirmé (spec 030), sans points | Élève actif               | Encadreur vérifié         | Mode test seulement                                         |
+| Jouer à un quiz (spec 027 ; points pour l'élève seulement)                | Visiteur confirmé (spec 030), sans points | Élève actif               | Encadrant vérifié         | Mode test seulement                                         |
 | Préparer, soumettre un quiz (spec 027)                                    | Non                                       | Non                       | Non                       | Droits `quiz` créer, modifier, soumettre                    |
 | Publier, refuser, dépublier un quiz (spec 027)                            | Non                                       | Non                       | Non                       | Droits `quiz` approuver, dépublier ; jamais son propre quiz |
 | Suivre le parcours Génie Imhotep, badges et certificat (spec 029)         | Non                                       | Élève membre (points)     | Non (spec 057)            | Non                                                         |
@@ -314,8 +314,8 @@ restent à surveiller.
 - **Gonflement des scores** : faux élèves (+50) et commentaires vides (+10) restent possibles dans les
   limites prévues. Tout est tracé dans le journal et annulable. Les classements publics gardent donc le
   risque d'une contestation par un club.
-- **Règle des 3 encadreurs** : elle vaut à l'enregistrement. Après une mutation, le club passe sous 3
-  encadreurs : il reste actif, l'admin le voit, et un remplaçant est invité. Un dernier encadreur qui part
+- **Règle des 3 encadrants** : elle vaut à l'enregistrement. Après une mutation, le club passe sous 3
+  encadrants : il reste actif, l'admin le voit, et un remplaçant est invité. Un dernier encadrant qui part
   laisse un club sans gestionnaire : l'admin le suspend.
 - **Modération** : tout passe par une petite équipe. Avec 844 clubs, le volume peut dépasser sa capacité :
   à suivre avec le critère des 48 heures.

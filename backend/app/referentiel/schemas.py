@@ -77,7 +77,7 @@ class EtablissementTrouve(EtablissementPublic):
 
 
 class EtablissementRattache(BaseModel):
-    """L'établissement d'un élève ou d'un encadreur, vu par lui-même ou par l'admin : avec son statut."""
+    """L'établissement d'un élève ou d'un encadrant, vu par lui-même ou par l'admin : avec son statut."""
 
     id: UUID
     nom: str

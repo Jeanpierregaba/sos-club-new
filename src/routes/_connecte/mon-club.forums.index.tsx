@@ -43,7 +43,7 @@ function ForumsDuClub() {
   return (
     <PageArticle titre="Forums" accent="de mon club" retour="club">
       <p className="-mt-2 mb-6 font-medium text-muted-foreground">
-        Les discussions réservées aux membres confirmés et aux encadreurs de ton club. Les forums
+        Les discussions réservées aux membres confirmés et aux encadrants de ton club. Les forums
         ouverts à tous sont sur{" "}
         <Link to="/forums" className="font-bold text-logo-blue underline">
           la page Forums

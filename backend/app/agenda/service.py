@@ -30,7 +30,7 @@ from app.notifications.service import notifier
 from app.referentiel.models import Axe
 
 TYPE = "evenement"
-INTERDIT = "L'agenda du club est tenu par ses encadreurs vérifiés et son président."
+INTERDIT = "L'agenda du club est tenu par ses encadrants vérifiés et son président."
 
 
 def lien_club(evenement_id: UUID) -> str:
@@ -65,7 +65,7 @@ def _en_service(club: Club) -> None:
 
 
 async def gestionnaires(db: AsyncSession, club_id: UUID) -> list[UUID]:
-    """Les encadreurs actifs du club et son président : ils reçoivent soumissions, décisions et annulations."""
+    """Les encadrants actifs du club et son président : ils reçoivent soumissions, décisions et annulations."""
     ids = list((await db.scalars(encadreurs_actifs(club_id))).all())
     president = await db.scalar(select(Club.president_id).where(Club.id == club_id))
     if president is not None:

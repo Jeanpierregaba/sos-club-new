@@ -260,7 +260,7 @@ def _etat(e: Etablissement) -> dict[str, Any]:
 
 
 async def fusionner(db: AsyncSession, acces: Acces, garde_id: UUID, entree: Fusion, ip: str) -> EtablissementAdmin:
-    """Réunit l'absorbé dans le gardé (spec 042), tout ou rien : ses élèves et encadreurs rejoignent le gardé, son
+    """Réunit l'absorbé dans le gardé (spec 042), tout ou rien : ses élèves et encadrants rejoignent le gardé, son
     club le suit, il devient inactif et renvoie vers le gardé. Le journal garde les identifiants déplacés."""
     garde, absorbe, dre = await _deux(db, acces, garde_id, entree.absorbe_id)
     _verifier_version(garde, entree.version_garde)

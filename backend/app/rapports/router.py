@@ -1,6 +1,6 @@
-"""Rapports (spec 038) : dépôt et lecture par les encadreurs et le président du club, sous /rapports.
+"""Rapports (spec 038) : dépôt et lecture par les encadrants et le président du club, sous /rapports.
 
-Aucune route publique : un rapport n'existe que pour son auteur, les encadreurs de son club et, pour un rapport
+Aucune route publique : un rapport n'existe que pour son auteur, les encadrants de son club et, pour un rapport
 d'activité, le président (404 pour tout autre)."""
 
 from collections.abc import Iterator

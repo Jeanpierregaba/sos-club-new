@@ -68,7 +68,7 @@ function Archive() {
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Clubs" bleu="Rapports" vert="d'activité">
-        Les rapports soumis par les encadreurs et les présidents, privés. Les noms d'élèves ne
+        Les rapports soumis par les encadrants et les présidents, privés. Les noms d'élèves ne
         figurent nulle part ; l'export est journalisé.
       </EnTeteAdmin>
 
@@ -199,7 +199,7 @@ function Archive() {
                 <EtatRapport etat={r.etat} />
                 {(r.points_auteur !== null || r.points_club !== null) && (
                   <span className="font-bold text-ink">
-                    {r.points_auteur !== null && `+${r.points_auteur} encadreur`}
+                    {r.points_auteur !== null && `+${r.points_auteur} encadrant`}
                     {r.points_auteur !== null && r.points_club !== null && " · "}
                     {r.points_club !== null && `+${r.points_club} club`}
                   </span>

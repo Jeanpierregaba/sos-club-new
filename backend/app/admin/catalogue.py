@@ -61,7 +61,7 @@ MODULES: dict[str, tuple[str, bool, tuple[Action, ...]]] = {
     "bibliotheque": ("Bibliothèque", True, (C, CR, M, S, A, D)),
     "points": ("Points et classements", True, (C, M)),
     # Vérification des encadreurs (spec 018) : un collaborateur de DRE ne voit que les demandes de sa DRE.
-    "encadreurs": ("Encadreurs à vérifier", True, (C, A)),
+    "encadreurs": ("Encadrants à vérifier", True, (C, A)),
     # Partages d'articles vérifiés (spec 044) : décider exige aussi la modération, dans son périmètre.
     # La file elle-même se lit avec « modération : consulter » : ce module ne porte que la décision.
     "partages": ("Partages vérifiés", True, (A,)),

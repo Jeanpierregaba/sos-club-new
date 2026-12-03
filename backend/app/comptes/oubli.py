@@ -1,7 +1,7 @@
 """« Mot de passe oublié » par e-mail (spec 039).
 
 Un lien n'est envoyé qu'à une adresse fiable : un visiteur dont l'adresse est confirmée par code (spec 030), ou un
-encadreur activé par l'équipe. Jamais à un élève (adresse facultative, non vérifiée), à un collaborateur de l'admin
+encadrant activé par l'équipe. Jamais à un élève (adresse facultative, non vérifiée), à un collaborateur de l'admin
 ou à un compte suspendu. La réponse est la même dans tous les cas. Le jeton n'est gardé qu'en empreinte ; le lien
 sert une fois, pendant 30 minutes, et un lien plus récent annule le précédent.
 

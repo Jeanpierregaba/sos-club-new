@@ -31,7 +31,7 @@ export function BlocClub({
         </h2>
         <p className="mt-2 max-w-2xl font-medium text-ink/80">
           Le Club Santé de ton établissement n'est pas encore ouvert sur la plateforme. Il s'ouvre
-          tout seul dès que des élèves et des encadreurs de ton établissement s'inscrivent.
+          tout seul dès que des élèves et des encadrants de ton établissement s'inscrivent.
         </p>
       </section>
     );
@@ -64,13 +64,13 @@ export function BlocClub({
 
       {club.statut === "en_constitution" && (
         <p className="mt-4 rounded-2xl bg-mist-soft px-4 py-3 text-sm font-medium text-ink/80">
-          Ton club s'active tout seul dès que {SEUIL_ENCADREURS} encadreurs et {SEUIL_ELEVES} élèves
+          Ton club s'active tout seul dès que {SEUIL_ENCADREURS} encadrants et {SEUIL_ELEVES} élèves
           de ton établissement sont confirmés. Invite tes camarades à s'inscrire !
         </p>
       )}
       {club.statut === "en_regularisation" && club.regularisation_jusquau && (
         <p className="mt-4 rounded-2xl bg-sun/25 px-4 py-3 text-sm font-semibold text-ink">
-          Ton club est passé sous le seuil de {SEUIL_ENCADREURS} encadreurs et {SEUIL_ELEVES}{" "}
+          Ton club est passé sous le seuil de {SEUIL_ENCADREURS} encadrants et {SEUIL_ELEVES}{" "}
           élèves. Il a jusqu'au {dateCourte(club.regularisation_jusquau)} pour le retrouver, sinon
           il sera suspendu.
         </p>
@@ -78,7 +78,7 @@ export function BlocClub({
       {club.statut === "suspendu" && (
         <p className="mt-4 rounded-2xl bg-logo-red/10 px-4 py-3 text-sm font-semibold text-ink">
           Ton club est suspendu : il ne publie plus et ne gagne plus de points. Tes points à toi
-          restent. Il redevient actif dès qu'il retrouve {SEUIL_ENCADREURS} encadreurs et{" "}
+          restent. Il redevient actif dès qu'il retrouve {SEUIL_ENCADREURS} encadrants et{" "}
           {SEUIL_ELEVES} élèves confirmés.
         </p>
       )}
@@ -107,7 +107,7 @@ export function BlocClub({
                 <Crown aria-hidden className="size-5 text-primary" /> Tu présides ce club
               </p>
               <p className="mt-1 text-sm font-medium text-muted-foreground">
-                Les encadreurs de ton club désignent le président et attribuent les postes du
+                Les encadrants de ton club désignent le président et attribuent les postes du
                 bureau. Pour passer la main, parles-en à l'un d'eux.
               </p>
             </div>
@@ -150,7 +150,7 @@ function EtatAffiliation({
       <div className="mt-4 flex items-start gap-3 rounded-2xl bg-sun/20 p-4">
         <Hourglass aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
         <p className="font-semibold text-ink">
-          Ton affiliation attend la confirmation d'un encadreur de ton établissement. D'ici là, tu
+          Ton affiliation attend la confirmation d'un encadrant de ton établissement. D'ici là, tu
           peux jouer à 3 quiz, sans gagner de points ni passer la certification.
         </p>
       </div>
@@ -169,7 +169,7 @@ function EtatAffiliation({
         </p>
         {motif && <p className="mt-1 font-medium text-ink/80">Motif : {motif}</p>}
         <p className="mt-1 text-sm font-medium text-muted-foreground">
-          Parles-en à un encadreur de ton établissement, puis redemande ton affiliation : elle
+          Parles-en à un encadrant de ton établissement, puis redemande ton affiliation : elle
           repartira en attente de confirmation.
         </p>
         <Button
@@ -183,7 +183,7 @@ function EtatAffiliation({
           ouvert={redemande}
           onOuvert={setRedemande}
           titre="Redemander ton affiliation ?"
-          description="Un encadreur de ton établissement, ou l'équipe, confirmera ta demande."
+          description="Un encadrant de ton établissement, ou l'équipe, confirmera ta demande."
           bouton="Redemander"
           onEnvoie={async () => {
             await redemanderAffiliation();

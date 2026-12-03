@@ -114,7 +114,7 @@ beforeEach(() => vi.clearAllMocks());
 describe("ResumeClubSante", () => {
   it("montre les effectifs par rapport aux seuils et les élèves à confirmer", async () => {
     await afficher(<ResumeClubSante club={club()} />);
-    expect(screen.getByRole("progressbar", { name: "Encadreurs" })).toHaveAttribute(
+    expect(screen.getByRole("progressbar", { name: "Encadrants" })).toHaveAttribute(
       "aria-valuenow",
       "2",
     );
@@ -136,7 +136,7 @@ describe("EspaceClubSante", () => {
     expect(rafraichir).toHaveBeenCalled();
   });
 
-  it("signale le départ d'un autre encadreur avec un motif, jamais le sien", async () => {
+  it("signale le départ d'un autre encadrant avec un motif, jamais le sien", async () => {
     api.signalerDesistement.mockResolvedValue({});
     await afficher(
       <EspaceClubSante club={club()} affiliations={affiliations} onRafraichir={rafraichir} />,

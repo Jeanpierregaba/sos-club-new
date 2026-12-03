@@ -1,4 +1,4 @@
-"""« Mon Club Santé » de l'encadreur (spec 033) : fiche, affiliations à confirmer, retrait, désistement. La présidence et le bureau : `test_clubs_bureau.py`."""
+"""« Mon Club Santé » de l'encadrant (spec 033) : fiche, affiliations à confirmer, retrait, désistement. La présidence et le bureau : `test_clubs_bureau.py`."""
 
 from collections.abc import Callable
 from typing import Any
@@ -26,7 +26,7 @@ def etab(en_base: Callable[..., Any]) -> UUID:
 
 @pytest.fixture
 def equipe(en_base: Callable[..., Any], creer_encadreur: Callable[..., Any], etab: UUID) -> list[Any]:
-    """Trois encadreurs vérifiés du même établissement, rattachés au club."""
+    """Trois encadrants vérifiés du même établissement, rattachés au club."""
     encadreurs = [creer_encadreur(f"encadreur{i}", etablissement_id=etab) for i in range(1, 4)]
     for encadreur in encadreurs:
         rattacher(en_base, encadreur.id, etab)

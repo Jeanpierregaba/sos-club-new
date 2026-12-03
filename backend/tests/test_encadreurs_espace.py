@@ -1,5 +1,5 @@
-"""Espace de l'encadreur (spec 018) : ses trois états, son profil, sa demande renvoyée, et l'accès réservé aux
-encadreurs vérifiés."""
+"""Espace de l'encadrant (spec 018) : ses trois états, son profil, sa demande renvoyée, et l'accès réservé aux
+encadrants vérifiés."""
 
 from collections.abc import Callable, Iterator
 from typing import Annotated, Any
@@ -37,7 +37,7 @@ def inscriptions_ouvertes(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture
 def encadreur(client: TestClient, en_base: Callable[..., Any]) -> dict[str, Any]:
-    """Un encadreur inscrit et connecté, en attente."""
+    """Un encadrant inscrit et connecté, en attente."""
     corps = {
         "prenom": "Kossi", "nom": "Agbeko", "email": "kossi@ecole.tg", "telephone": "90123456",
         "identifiant": "kossi.agbeko", "mot_de_passe": MOT_DE_PASSE, "fonction": "enseignant", "commune": "Golfe 1", "charte": True,
@@ -51,7 +51,7 @@ def encadreur(client: TestClient, en_base: Callable[..., Any]) -> dict[str, Any]
 def decider(
     client: TestClient, creer_collaborateur: Callable[..., Any], encadreur: dict[str, Any], decision: str
 ) -> None:
-    """Le collaborateur décide, puis l'encadreur se reconnecte."""
+    """Le collaborateur décide, puis l'encadrant se reconnecte."""
     creer_collaborateur("verif", droits=VERIFICATION, double_auth=True)
     client.cookies.clear()
     connecter_admin(client, "verif")

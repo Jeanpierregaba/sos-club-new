@@ -54,7 +54,7 @@ import { libelleRegion } from "@/lib/visiteurs";
 
 const LIBELLES_ROLE = {
   eleve: "Élève",
-  encadreur: "Encadreur",
+  encadreur: "Encadrant",
   admin: "Admin",
   visiteur: "Visiteur",
   invite: "Joueur sans compte",
@@ -203,7 +203,7 @@ function EspaceDuVisiteur({ espace }: { espace: EspaceVisiteur }) {
           </h2>
           <p className="mt-2 font-medium text-muted-foreground">
             Joue aux quiz santé, à ton rythme. Les points, les classements et la certification Génie
-            Imhotep sont réservés aux élèves et aux encadreurs des Clubs Santé.
+            Imhotep sont réservés aux élèves et aux encadrants des Clubs Santé.
           </p>
           <Button asChild className="btn-fx mt-5 rounded-full font-bold">
             <Link to="/quiz">

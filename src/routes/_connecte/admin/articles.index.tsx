@@ -136,7 +136,7 @@ function ListeArticles() {
               </Button>
             </form>
             <p className="text-xs text-muted-foreground">
-              Tout article publié peut être à la une : celui d'un élève, d'un encadreur, d'un club
+              Tout article publié peut être à la une : celui d'un élève, d'un encadrant, d'un club
               ou de l'équipe.
             </p>
             {liste.une && (

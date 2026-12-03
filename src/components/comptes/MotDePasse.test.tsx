@@ -104,7 +104,7 @@ describe("ReinitialiserMembre, motif (spec 039)", () => {
 });
 
 describe("MotDePasseOublie (spec 039)", () => {
-  it("renvoie l'élève vers son encadreur et confirme l'envoi sans rien révéler", async () => {
+  it("renvoie l'élève vers son encadrant et confirme l'envoi sans rien révéler", async () => {
     api.demanderLienMotDePasse.mockResolvedValue({
       message: "Si cette adresse correspond à un compte, un lien vient d'y être envoyé.",
     });

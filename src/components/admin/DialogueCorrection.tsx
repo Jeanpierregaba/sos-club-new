@@ -68,7 +68,7 @@ export function DialogueCorrection({
       description="La correction ajoute une ligne motivée au registre, sans part de club. Pour retirer la part d'un club, annule la ligne d'origine."
       bouton="Enregistrer la correction"
       onEnvoie={async () => {
-        if (!choisi) throw new ErreurApi(422, "Choisis un élève ou un encadreur.");
+        if (!choisi) throw new ErreurApi(422, "Choisis un élève ou un encadrant.");
         await adminCorrigerPoints({
           utilisateur_id: choisi.id,
           montant: Number(montant),

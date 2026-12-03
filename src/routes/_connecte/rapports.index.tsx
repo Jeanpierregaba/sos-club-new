@@ -93,7 +93,7 @@ function Rapports() {
           <>
             <p className="mt-4 max-w-2xl text-muted-foreground">
               {mes.club
-                ? `Chaque rapport de ${mes.club.nom} est reçu par les encadreurs du club, puis examiné par l'équipe. Les points arrivent à l'approbation ; rien n'est publié sur le site.`
+                ? `Chaque rapport de ${mes.club.nom} est reçu par les encadrants du club, puis examiné par l'équipe. Les points arrivent à l'approbation ; rien n'est publié sur le site.`
                 : "Ton club n'est plus en service, ou tu ne le suis plus : tu retrouves ici tes rapports, sans pouvoir en déposer de nouveaux."}
             </p>
             <section className="mt-6" aria-labelledby="rapports-par-axe">

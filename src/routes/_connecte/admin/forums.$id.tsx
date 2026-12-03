@@ -181,7 +181,7 @@ function ForumAdmin() {
               <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="min-w-0 break-words">
                   <strong>{x.pseudonyme}</strong> ·{" "}
-                  {x.par_equipe ? "par l'équipe" : "par un encadreur"}
+                  {x.par_equipe ? "par l'équipe" : "par un encadrant"}
                   <span className="block text-sm text-muted-foreground">{x.motif}</span>
                 </span>
                 {decideur && (
@@ -333,11 +333,11 @@ function ForumAdmin() {
         }
         description={
           geste?.quoi === "clore"
-            ? "Le forum se lit encore, sans nouveau message. Toi ou un collègue pourrez le rouvrir, pas un encadreur."
+            ? "Le forum se lit encore, sans nouveau message. Toi ou un collègue pourrez le rouvrir, pas un encadrant."
             : geste?.quoi === "retirer"
               ? "Le club ne verra plus ce forum. L'équipe pourra encore le lire et le rouvrir."
               : geste?.quoi === "exclure"
-                ? "L'élève lira encore ce forum, sans pouvoir y écrire. Un encadreur ne peut pas revenir sur ta décision."
+                ? "L'élève lira encore ce forum, sans pouvoir y écrire. Un encadrant ne peut pas revenir sur ta décision."
                 : "Plus personne ne le lira dans le club. Son auteur reçoit ton motif."
         }
         bouton="Confirmer"

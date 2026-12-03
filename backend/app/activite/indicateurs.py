@@ -254,7 +254,7 @@ NOMS_ETAPES = {
     "cree": "Compte créé",
     "confirme": "E-mail confirmé",
 }
-NOMS_PROFILS = {"eleve": "Élèves", "encadreur": "Encadreurs", "visiteur": "Visiteurs"}
+NOMS_PROFILS = {"eleve": "Élèves", "encadreur": "Encadrants", "visiteur": "Visiteurs"}
 
 
 async def _comptes_crees(db: AsyncSession, q: Periode) -> int:

@@ -106,7 +106,7 @@ function PageQuiz() {
                 <p className="rounded-3xl bg-sun/25 p-5 font-semibold text-ink ring-1 ring-sun">
                   {liste.quiz_restants > 0
                     ? `Ton adhésion n'est pas encore validée : il te reste ${liste.quiz_restants} quiz à découvrir, sans points.`
-                    : "Tu as joué tes 3 quiz. Demande à un encadreur de ton club de valider ton adhésion pour continuer."}
+                    : "Tu as joué tes 3 quiz. Demande à un encadrant de ton club de valider ton adhésion pour continuer."}
                 </p>
               )}
 

@@ -1,4 +1,4 @@
-"""Articles des élèves et des encadreurs (spec 023) : rédaction par l'auteur, sur le moteur de modération."""
+"""Articles des élèves et des encadrants (spec 023) : rédaction par l'auteur, sur le moteur de modération."""
 
 from typing import Any
 from uuid import UUID

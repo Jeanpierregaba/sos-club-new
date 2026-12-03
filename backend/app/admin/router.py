@@ -476,7 +476,7 @@ async def modifier_inscrit(
     request: Request,
     response: Response,
 ) -> InscritDetail:
-    """Spec 045 : identité et profil d'un élève ou d'un encadreur, avec un motif journalisé."""
+    """Spec 045 : identité et profil d'un élève ou d'un encadrant, avec un motif journalisé."""
     response.headers["Cache-Control"] = "no-store"
     try:
         await modification_inscrit.modifier(db, acces, utilisateur_id, entree, adresse_ip(request))
