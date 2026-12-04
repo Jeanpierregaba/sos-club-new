@@ -809,6 +809,17 @@ export const adminDesignerPresident = (id: string, affiliationId: string) =>
     { affiliation_id: affiliationId },
     "PUT",
   );
+// Retrait d'un élève confirmé par l'équipe, avec un motif (spec 064).
+export const adminRetirerMembre = (
+  id: string,
+  affiliationId: string,
+  version: number,
+  motif: string,
+) =>
+  envoyerJson<FicheSuivi>(`${CLUBS_ADMIN}/${id}/membres/${affiliationId}/retirer`, {
+    motif,
+    version,
+  });
 export const adminFileAffiliations = () =>
   requeteApi<FileAffiliations>(`${CLUBS_ADMIN}/affiliations`);
 export const adminDeciderAffiliations = (

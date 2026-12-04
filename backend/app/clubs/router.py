@@ -47,6 +47,7 @@ from app.clubs.schemas import (
     RefusDemandeEntree,
     RejetSignalementEntree,
     ResultatLot,
+    RetraitEquipeEntree,
     Seuils,
     SignalementResume,
     TerrainEntree,
@@ -348,6 +349,18 @@ async def declarer_terrain(
 async def membres_admin_du_club(club_id: UUID, acces: Lecteur, db: Base) -> MembresDuClub:
     with _traduire_refus():
         return await membres_admin.membres_du_club(db, acces, club_id)
+
+
+@router_admin.post("/{club_id}/membres/{affiliation_id}/retirer")
+async def retirer_membre_admin(
+    club_id: UUID, affiliation_id: UUID, entree: RetraitEquipeEntree, request: Request, acces: Decideur, db: Base
+) -> FicheSuivi:
+    """Retirer un élève confirmé du club, avec un motif (spec 064) ; le club est recalculé."""
+    with _traduire_refus():
+        await membres_admin.retirer(
+            db, acces, club_id, affiliation_id, entree.version, entree.motif, adresse_ip(request)
+        )
+        return await suivi.fiche(db, acces, club_id)
 
 
 @router_admin.put("/{club_id}/president")

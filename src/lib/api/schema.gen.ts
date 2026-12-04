@@ -3685,6 +3685,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/clubs/{club_id}/membres/{affiliation_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer Membre Admin
+         * @description Retirer un élève confirmé du club, avec un motif (spec 064) ; le club est recalculé.
+         */
+        post: operations["retirer_membre_admin_api_admin_clubs__club_id__membres__affiliation_id__retirer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/clubs/{club_id}/president": {
         parameters: {
             query?: never;
@@ -12338,16 +12358,6 @@ export interface components {
              */
             etat: "visible" | "masque";
         };
-        /** RetraitEquipeEntree */
-        RetraitEquipeEntree: {
-            /** Motif */
-            motif: string;
-            /**
-             * Etat
-             * @enum {string}
-             */
-            etat: "visible" | "masque";
-        };
         /** RetraitSuperAdminEntree */
         RetraitSuperAdminEntree: {
             /** Version */
@@ -13185,6 +13195,16 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * RetraitEquipeEntree
+         * @description Retrait d'un élève par l'équipe (spec 064) : le motif est lu par l'élève et gardé au journal.
+         */
+        app__clubs__schemas__RetraitEquipeEntree: {
+            /** Motif */
+            motif: string;
+            /** Version */
+            version: number;
+        };
         /** ActivationEntree */
         app__encadreurs__schemas__ActivationEntree: {
             /** Version */
@@ -13194,6 +13214,16 @@ export interface components {
         app__forums__schemas__MotifEntree: {
             /** Motif */
             motif: string;
+        };
+        /** RetraitEquipeEntree */
+        app__forums__schemas__RetraitEquipeEntree: {
+            /** Motif */
+            motif: string;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "visible" | "masque";
         };
         /** VersionEntree */
         app__forums__schemas__VersionEntree: {
@@ -19497,7 +19527,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RetraitEquipeEntree"];
+                "application/json": components["schemas"]["app__forums__schemas__RetraitEquipeEntree"];
             };
         };
         responses: {
@@ -20628,6 +20658,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembresDuClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_membre_admin_api_admin_clubs__club_id__membres__affiliation_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: string;
+                affiliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__clubs__schemas__RetraitEquipeEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FicheSuivi"];
                 };
             };
             /** @description Validation Error */

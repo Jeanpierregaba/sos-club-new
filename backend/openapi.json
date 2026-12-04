@@ -9659,7 +9659,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RetraitEquipeEntree"
+                "$ref": "#/components/schemas/app__forums__schemas__RetraitEquipeEntree"
               }
             }
           }
@@ -11284,6 +11284,70 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MembresDuClub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/clubs/{club_id}/membres/{affiliation_id}/retirer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Membre Admin",
+        "description": "Retirer un élève confirmé du club, avec un motif (spec 064) ; le club est recalculé.",
+        "operationId": "retirer_membre_admin_api_admin_clubs__club_id__membres__affiliation_id__retirer_post",
+        "parameters": [
+          {
+            "name": "club_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Club Id"
+            }
+          },
+          {
+            "name": "affiliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Affiliation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__clubs__schemas__RetraitEquipeEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FicheSuivi"
                 }
               }
             }
@@ -37316,31 +37380,6 @@
         ],
         "title": "RetraitEntree"
       },
-      "RetraitEquipeEntree": {
-        "properties": {
-          "motif": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 3,
-            "title": "Motif"
-          },
-          "etat": {
-            "type": "string",
-            "enum": [
-              "visible",
-              "masque"
-            ],
-            "title": "Etat"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "motif",
-          "etat"
-        ],
-        "title": "RetraitEquipeEntree"
-      },
       "RetraitSuperAdminEntree": {
         "properties": {
           "version": {
@@ -39553,6 +39592,28 @@
         ],
         "title": "VersionEntree"
       },
+      "app__clubs__schemas__RetraitEquipeEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Motif"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "motif",
+          "version"
+        ],
+        "title": "RetraitEquipeEntree",
+        "description": "Retrait d'un élève par l'équipe (spec 064) : le motif est lu par l'élève et gardé au journal."
+      },
       "app__encadreurs__schemas__ActivationEntree": {
         "properties": {
           "version": {
@@ -39587,6 +39648,31 @@
           "motif"
         ],
         "title": "MotifEntree"
+      },
+      "app__forums__schemas__RetraitEquipeEntree": {
+        "properties": {
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "masque"
+            ],
+            "title": "Etat"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "motif",
+          "etat"
+        ],
+        "title": "RetraitEquipeEntree"
       },
       "app__forums__schemas__VersionEntree": {
         "properties": {

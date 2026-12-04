@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CalendarClock, Crown, Flag, Loader2, Search } from "lucide-react";
+import { CalendarClock, Crown, Flag, Loader2, Search, UserMinus, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Champ, CHAMP_ADMIN, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
@@ -10,6 +10,7 @@ import {
   adminDeclarerTerrain,
   adminDesignerPresident,
   adminMembresDuClub,
+  adminRetirerMembre,
   adminFicheSuivi,
   ErreurApi,
   MESSAGE_INDISPONIBLE,
@@ -199,7 +200,7 @@ export function SuiviClubs({
   );
 }
 
-function FicheClub({
+export function FicheClub({
   club,
   decideur,
   onFermer,
@@ -214,6 +215,19 @@ function FicheClub({
   const [note, setNote] = useState("");
   const [membres, setMembres] = useState<MembreClub[] | null>(null);
   const [choix, setChoix] = useState("");
+  // Spec 064 : la liste des membres confirmés, et celui qu'on retire.
+  const [liste, setListe] = useState<MembreClub[] | null>(null);
+  const [aRetirer, setARetirer] = useState<MembreClub | null>(null);
+  const [motif, setMotif] = useState("");
+
+  const ouvrirMembres = async (clubId: string) => {
+    setErreur(null);
+    try {
+      setListe((await adminMembresDuClub(clubId)).membres);
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    }
+  };
 
   const ouvrirPresident = async (clubId: string) => {
     setErreur(null);
@@ -230,6 +244,8 @@ function FicheClub({
     setFiche(null);
     setErreur(null);
     setMembres(null);
+    setListe(null);
+    setARetirer(null);
     if (!club) return;
     adminFicheSuivi(club.id)
       .then((f) => actif && setFiche(f))
@@ -341,8 +357,53 @@ function FicheClub({
                 <p className="mt-1 font-medium text-ink/80">
                   {fiche.eleves.map((e) => e.pseudonyme).join(", ") || "Aucun"}
                 </p>
+                {decideur && fiche.eleves.length > 0 && liste === null && (
+                  <Button
+                    variant="outline"
+                    onClick={() => void ouvrirMembres(fiche.club.id)}
+                    className="mt-2 rounded-full font-bold"
+                  >
+                    <Users className="size-4" /> Membres
+                  </Button>
+                )}
               </div>
             </div>
+
+            {decideur && liste !== null && (
+              <div>
+                <p className="font-extrabold text-ink">Membres confirmés ({liste.length})</p>
+                <ul className="mt-2 divide-y divide-mist rounded-2xl border border-mist">
+                  {liste.map((m) => (
+                    <li
+                      key={m.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"
+                    >
+                      <span className="font-semibold text-ink">
+                        {m.pseudonyme}
+                        {m.president && (
+                          <span className="ml-2 text-xs font-bold text-muted-foreground">
+                            président
+                          </span>
+                        )}
+                      </span>
+                      {!m.president && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setMotif("");
+                            setARetirer(m);
+                          }}
+                          className="rounded-full font-bold text-destructive"
+                        >
+                          <UserMinus className="size-4" /> Retirer du club
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             {fiche.signalements.length > 0 && (
               <div>
@@ -408,6 +469,45 @@ function FicheClub({
                 />
               </Champ>
             )}
+          </DialogueFormulaire>
+        )}
+        {fiche && (
+          <DialogueFormulaire
+            ouvert={aRetirer !== null}
+            onOuvert={(o) => !o && setARetirer(null)}
+            titre={`Retirer ${aRetirer?.pseudonyme ?? "cet élève"} du club ?`}
+            description="L'élève quitte le club aussitôt et reçoit une notification avec ton motif. Son poste au bureau est libéré et le club est recalculé."
+            bouton="Retirer du club"
+            danger
+            onEnvoie={async () => {
+              if (!aRetirer) return;
+              if (motif.trim().length < 10)
+                throw new ErreurApi(422, "Indique un motif d'au moins 10 caractères.");
+              try {
+                setFiche(
+                  await adminRetirerMembre(
+                    fiche.club.id,
+                    aRetirer.id,
+                    aRetirer.version,
+                    motif.trim(),
+                  ),
+                );
+              } finally {
+                // Retiré ou déjà parti entre-temps : la liste se recharge dans les deux cas.
+                void ouvrirMembres(fiche.club.id);
+              }
+            }}
+          >
+            <Champ libelle="Motif (lu par l'élève)">
+              <textarea
+                value={motif}
+                onChange={(e) => setMotif(e.target.value)}
+                maxLength={500}
+                rows={3}
+                className={CHAMP_ADMIN}
+                placeholder="Ex. : élève parti dans un autre lycée, signalé par la DRE"
+              />
+            </Champ>
           </DialogueFormulaire>
         )}
         {fiche && (

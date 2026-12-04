@@ -31,6 +31,7 @@ from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, EtatVerification
+from app.notifications.service import notifier
 
 CHANGEMENT = "Changement d'établissement."
 
@@ -137,6 +138,16 @@ async def retirer_affiliation(
         perimetre=perimetre,
         details={"club_id": str(club.id), "par": par, "motif": motif, "poste_libere": poste_libere},
         adresse_ip=adresse_ip,
+    )
+    # L'élève est prévenu, avec le motif ; il peut demander une nouvelle affiliation (spec 064).
+    qui = "L'équipe nationale" if par == "equipe" else "Un encadrant de ton club"
+    notifier(
+        db,
+        adhesion.eleve_id,
+        "adhesion_retiree",
+        f"Tu ne fais plus partie de {club.nom}",
+        f"{qui} t'a retiré du club. Motif : « {motif} ». Tu peux demander à rejoindre un club depuis ton espace.",
+        "/mon-espace",
     )
     await db.flush()
     await activation.recalculer(db, club.id, "affiliation_retiree", auteur.id)

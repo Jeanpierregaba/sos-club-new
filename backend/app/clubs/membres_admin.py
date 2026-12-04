@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.dependances import Acces
 from app.clubs import activation
 from app.clubs.adhesions import DEJA_TRAITEE, liste_membres
-from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation
+from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation, retirer_affiliation
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
@@ -184,3 +184,30 @@ async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> Memb
     if club is None:
         raise Refus("Ce club est introuvable.", 404)
     return await liste_membres(db, club)
+
+
+async def retirer(
+    db: AsyncSession, acces: Acces, club_id: UUID, affiliation_id: UUID, version: int, motif: str, ip: str
+) -> None:
+    """L'équipe retire un élève confirmé d'un club de son périmètre (spec 064) ; hors périmètre, 404. Le club d'abord,
+    l'adhésion ensuite, comme les encadrants : deux retraits simultanés se suivent, le second reçoit 409."""
+    club = await db.scalar(
+        dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces)
+        .with_for_update(of=Club)
+        .execution_options(populate_existing=True)
+    )
+    if club is None:
+        raise Refus("Ce club est introuvable.", 404)
+    adhesion = await db.scalar(
+        select(Adhesion)
+        .where(Adhesion.id == affiliation_id, Adhesion.club_id == club.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if adhesion is None or adhesion.etat not in (EtatAdhesion.active, EtatAdhesion.retiree):
+        raise Refus("Cet élève n'est pas membre confirmé de ce club.", 404)
+    if adhesion.etat is EtatAdhesion.retiree or adhesion.version != version:
+        raise Refus(DEJA_TRAITEE, 409)
+    dre = await activation.dre_du_club(db, club.id)
+    await retirer_affiliation(db, adhesion, club, acces.utilisateur, "equipe", motif, ip, perimetre=dre)
+    await db.commit()
