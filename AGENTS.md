@@ -46,6 +46,8 @@ des points et des classements. Détail : `docs/PRD.md`.
 - Tests : site `npm test` ; API, suite complète `cd backend && uv run pytest -n auto --dist loadfile` (base démarrée,
   une base `sosclub_test_gwN` par processus) ; un fichier seul `uv run pytest tests/test_x.py`
 - Migrations : `cd backend && uv run alembic upgrade head`
+- Parcours de bout en bout : `npm run e2e` (base démarrée ; Playwright, base dédiée `sosclub_e2e`, ports 3030, 3031
+  et 8031)
 - Build : site `npm run build`
 - Types de l'API : `cd backend && uv run python -m app.export_openapi`, puis `npm run api:types`
 - Créer un compte : `cd backend && uv run python -m app.comptes.creer_compte --help`

@@ -88,7 +88,7 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 - [ ] Espace admin : des motifs montrent encore « (spec 049) » ou « (spec 050) » (quiz dépubliés, registre des points, certificats) ; les nettoyer à l'affichage seulement, les migrations les comparent à l'identique
 - [ ] Renommer le paquet `tanstack_start_ts`
 - [ ] Comptes : droits d'opposition et d'effacement (art. 39 et suivants, `docs/SECURITY.md`), ni « Supprimer mon compte » ni procédure de l'équipe ; une suppression devra appeler `recalculer_clubs_du_membre`
-- [ ] Suite Playwright des parcours de connexion (garde, en-tête, retour arrière), vérifiés à la main pour l'instant, avant l'ouverture
+- [x] Suite Playwright des parcours de connexion (garde, en-tête, retour arrière) : [spec 066](docs/specs/066-suite-playwright-connexion/spec.md), 2026-12-04
 
 ## Terminé
 

@@ -8,7 +8,12 @@ Les commandes exactes sont dans `AGENTS.md`.
 - Lint : ESLint et Prettier (site), Ruff (API)
 - Typecheck : `tsc` (site). L'API n'a pas de vérificateur de types pour l'instant : Pydantic valide à l'exécution
 - Tests unitaires : Vitest (site), pytest sur une vraie base PostgreSQL (API)
-- Tests end-to-end : l'agent pilote les parcours dans le navigateur (MCP Playwright ou panneau intégré). Une suite Playwright versionnée sera ajoutée pour les 3 parcours du PRD avant l'ouverture
+- Tests end-to-end : la suite Playwright versionnée (spec 066, `e2e/`) joue les parcours de connexion (garde,
+  connexion de chaque profil, erreurs, retour arrière, déconnexion, accès à l'admin) dans Chromium, en 375 px et en
+  ordinateur : `npm run e2e` (base démarrée ; crée et migre `sosclub_e2e`, comptes jetables aux mots de passe
+  générés à chaque exécution). Dans la CI, le job `e2e` suit `site` et `api` et bloque le déploiement ; la trace
+  est jointe au run en cas d'échec. Les 3 parcours métier du PRD viendront sur cette base. L'agent pilote aussi
+  le navigateur à la main (MCP Playwright ou panneau intégré) pour vérifier une page.
 
 L'API se teste contre PostgreSQL, sans simulation : contraintes uniques, transactions et index partiels
 font partie des règles à vérifier.
