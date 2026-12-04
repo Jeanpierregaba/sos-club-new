@@ -11,8 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
 from app.admin.dependances import Acces, adresse_ip, exiger_permission
-from app.articles.dependances import Auteur
 from app.commentaires import service
+from app.commentaires.dependances import Commentateur
 from app.commentaires.schemas import (
     CommentaireAuteur,
     CommentaireEntree,
@@ -60,7 +60,7 @@ async def commentaires(adresse: str, db: Base, page: Annotated[int, Query(ge=1, 
     responses={200: {"description": "Double envoi : le commentaire déjà enregistré."}},
 )
 async def commenter(
-    adresse: str, entree: CommentaireEntree, request: Request, response: Response, db: Base, auteur: Auteur
+    adresse: str, entree: CommentaireEntree, request: Request, response: Response, db: Base, auteur: Commentateur
 ) -> CommentaireAuteur:
     with _traduire("Cet article est introuvable ou n'est plus publié."):
         commentaire, cree = await service.envoyer(

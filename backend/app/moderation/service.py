@@ -103,7 +103,10 @@ async def verrouiller_auteur(db: AsyncSession, auteur: Utilisateur) -> None:
 
 
 async def dre_de(db: AsyncSession, auteur: Utilisateur) -> str | None:
-    """DRE de l'établissement de l'auteur : elle fixe le périmètre de la file."""
+    """DRE de l'établissement de l'auteur : elle fixe le périmètre de la file. Un visiteur n'en a pas : sa
+    contribution ne relève que de l'équipe nationale (spec 065)."""
+    if auteur.role not in {Role.eleve, Role.encadreur}:
+        return None
     profil: type[Eleve | Encadreur] = Eleve if auteur.role is Role.eleve else Encadreur
     return await db.scalar(
         select(Iesg.dre_code)

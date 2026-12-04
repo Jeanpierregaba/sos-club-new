@@ -39,7 +39,9 @@ const MOTIF_MIN = 10;
 export function Commentaires({ adresse }: { adresse: string }) {
   const [page, setPage] = useState(1);
   const { data: moi } = useMoi();
-  const peutCommenter = moi?.role === "eleve" || moi?.role === "encadreur";
+  // Spec 065 : un visiteur confirmé commente aussi, sans points ni club.
+  const peutCommenter =
+    moi?.role === "eleve" || moi?.role === "encadreur" || moi?.role === "visiteur";
   const publics = useQuery({
     queryKey: ["commentaires", adresse, page],
     queryFn: () => chargerCommentaires(adresse, page),
@@ -256,7 +258,7 @@ function Formulaire({ adresse, eleve }: { adresse: string; eleve: boolean }) {
   const [afficherClub, setAfficherClub] = useState(true);
   const [confirmation, setConfirmation] = useState(false);
   const envoi = useMutation({
-    mutationFn: () => commenterArticle(adresse, texte, afficherClub),
+    mutationFn: () => commenterArticle(adresse, texte, eleve && afficherClub),
     onSuccess: () => {
       setTexte("");
       setConfirmation(true);

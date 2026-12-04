@@ -173,6 +173,8 @@ async def envoyer(
     )
     if (envoyes or 0) >= ENVOIS_PAR_JOUR:
         raise Refus(f"Tu as déjà envoyé {ENVOIS_PAR_JOUR} commentaires aujourd'hui : réessaie demain.", 429)
+    # Un visiteur n'a pas de club : la case est ignorée s'il l'envoie (spec 065).
+    afficher_club = afficher_club and auteur.role is not Role.visiteur
     donnees = ChampsCommentaire(texte=texte, afficher_club=afficher_club).model_dump()
     contenu = await moteur.creer(db, auteur, TYPE, donnees, parent_id=article.id)
     await moteur.soumettre(db, contenu, auteur, adresse_ip)

@@ -36,8 +36,11 @@ export function EnTeteEspace({
   evenements = false,
   forumsClub = false,
   mesForums = false,
+  commentaires = false,
   children,
 }: {
+  // « Mes commentaires » seul (spec 065) : le visiteur, qui commente sans rédiger d'article.
+  commentaires?: boolean;
   // « Forums du club » (spec 058) : l'élève membre d'un club.
   forumsClub?: boolean;
   // « Mes forums » (spec 058) : l'encadreur vérifié d'un club.
@@ -154,7 +157,7 @@ export function EnTeteEspace({
               <Brain className="size-4" /> Quiz
             </Link>
           )}
-          {articles && (
+          {(articles || commentaires) && (
             <Link
               to="/mes-commentaires"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-logo-blue shadow-sm hover:bg-mist"

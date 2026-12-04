@@ -122,7 +122,8 @@ class MesArticles(BaseModel):
 
 class Signature(BaseModel):
     """Jamais de nom complet : un élève par son pseudonyme (et son club s'il l'a choisi), un encadrant par son
-    prénom, l'initiale de son nom et sa fonction, une actualité par le nom du club (`profil="club"`)."""
+    prénom, l'initiale de son nom et sa fonction, un visiteur par son prénom et son initiale (`profil="visiteur"`,
+    spec 065), une actualité par le nom du club (`profil="club"`)."""
 
     profil: str
     nom: str

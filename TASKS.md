@@ -66,7 +66,7 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 
 - [x] R17 — Partage du classement et partages vérifiés (Q23) : [spec 044](docs/specs/044-partages/spec.md)
 - [ ] R18 — Forums et co-animation, avec un ADR sur les échanges entre élèves (Q26)
-- [ ] R19 — Comptes visiteurs (Q27) : livrés par la [spec 030](docs/specs/030-fiches-d-inscription/spec.md) (compte léger, quiz « jeux » sans points) ; reste à trancher si un visiteur peut commenter les articles (aujourd'hui élèves et encadreurs seulement)
+- [x] R19 — Comptes visiteurs (Q27) : livrés par la [spec 030](docs/specs/030-fiches-d-inscription/spec.md) (compte léger, quiz « jeux » sans points) ; commentaires d'articles par la [spec 065](docs/specs/065-commentaires-des-visiteurs/spec.md) (2026-12-04)
 - [ ] R20 — Capsules vidéo par axe
 - [ ] R21 — Campagnes et pages institutionnelles
 - [ ] R22 — Détection d'anomalies et analyses
