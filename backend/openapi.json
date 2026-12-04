@@ -29296,26 +29296,8 @@
             "title": "Libelle"
           },
           "valeur": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "integer",
             "title": "Valeur"
-          },
-          "disponible_avec": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Disponible Avec"
           }
         },
         "type": "object",
@@ -32071,10 +32053,6 @@
             "type": "string",
             "title": "Libelle"
           },
-          "disponible": {
-            "type": "boolean",
-            "title": "Disponible"
-          },
           "actions": {
             "items": {
               "$ref": "#/components/schemas/Action"
@@ -32098,7 +32076,6 @@
         "required": [
           "id",
           "libelle",
-          "disponible",
           "actions"
         ],
         "title": "ModuleCatalogue"

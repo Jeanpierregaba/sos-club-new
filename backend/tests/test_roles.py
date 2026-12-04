@@ -440,7 +440,7 @@ def test_tout_est_reserve_au_super_administrateur(
     methode: str,
     chemin: str,
 ) -> None:
-    tous = {(m, a.value) for m, (_, _, actions) in MODULES.items() for a in actions}
+    tous = {(m, a.value) for m, (_, actions) in MODULES.items() for a in actions}
     moi = creer_collaborateur("national", droits=tous, double_auth=True)
     url = chemin.format(id=id_de(en_base, moi))
     anonyme = Navigateur(client)

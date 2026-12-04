@@ -203,23 +203,12 @@ function TableauDeBordPage() {
                 {tableau.indicateurs.map((indicateur) => (
                   <li
                     key={indicateur.id}
-                    className={`flex items-center justify-between gap-3 rounded-2xl p-4 ${
-                      indicateur.valeur === null
-                        ? "border-2 border-dashed border-border bg-transparent"
-                        : "bg-white shadow-sm ring-1 ring-border"
-                    }`}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-border"
                   >
                     <span className="text-sm font-bold">{indicateur.libelle}</span>
-                    {indicateur.valeur === null ? (
-                      <span className="text-right text-xs font-semibold text-muted-foreground">
-                        Disponible avec le module
-                        <br />« {indicateur.disponible_avec} »
-                      </span>
-                    ) : (
-                      <span className="font-display text-2xl text-primary">
-                        {nombre(indicateur.valeur)}
-                      </span>
-                    )}
+                    <span className="font-display text-2xl text-primary">
+                      {nombre(indicateur.valeur)}
+                    </span>
                   </li>
                 ))}
               </ul>

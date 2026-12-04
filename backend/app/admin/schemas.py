@@ -57,7 +57,6 @@ class AdminMoi(BaseModel):
 class ModuleCatalogue(BaseModel):
     id: str
     libelle: str
-    disponible: bool
     actions: list[Action]
     # Spec 060 : droit emprunté à un autre module, ou effet à connaître.
     note: str | None = None
@@ -483,9 +482,7 @@ class ExportCree(BaseModel):
 class Indicateur(BaseModel):
     id: str
     libelle: str
-    valeur: int | None
-    # Pour un module à venir : la valeur reste nulle, jamais inventée.
-    disponible_avec: str | None = None
+    valeur: int
 
 
 class TableauDeBord(BaseModel):

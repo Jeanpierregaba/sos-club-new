@@ -1,7 +1,7 @@
 """Catalogue des droits de l'espace administrateur (spec 015, ADR-0008).
 
-Un droit est un couple (module, action). Les modules « à venir » sont déjà là pour préparer les rôles,
-mais aucune route ne les sert encore. La gestion des collaborateurs et des rôles n'y figure pas : elle est réservée au
+Un droit est un couple (module, action). Un module n'entre au catalogue que lorsqu'une route le sert : rien n'y est
+annoncé d'avance. La gestion des collaborateurs et des rôles n'y figure pas : elle est réservée au
 super-administrateur et ne se délègue pas (`RESERVES`, affichés seulement).
 """
 
@@ -38,45 +38,43 @@ C, CR, M, S, A, D, E = (
     Action.exporter,
 )
 
-# identifiant : (libellé, disponible dans ce lot, actions possibles)
-MODULES: dict[str, tuple[str, bool, tuple[Action, ...]]] = {
-    "tableau_de_bord": ("Tableau de bord", True, (C,)),
-    "inscrits": ("Inscrits", True, (C, M, E)),
-    "statistiques": ("Statistiques", True, (C, E)),
+# identifiant : (libellé, actions possibles)
+MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
+    "tableau_de_bord": ("Tableau de bord", (C,)),
+    "inscrits": ("Inscrits", (C, M, E)),
+    "statistiques": ("Statistiques", (C, E)),
     # Fiche d'adhésion de l'élève (spec 030) : données personnelles d'un mineur, lecture seule et journalisée.
-    "fiches_eleves": ("Fiches d'adhésion des élèves", True, (C,)),
-    "journal": ("Journal d'audit", True, (C,)),
+    "fiches_eleves": ("Fiches d'adhésion des élèves", (C,)),
+    "journal": ("Journal d'audit", (C,)),
     # File de modération (spec 023) : un collaborateur de DRE ne voit que les contenus des auteurs de sa DRE.
-    "moderation": ("Modération", True, (C, A, D)),
+    "moderation": ("Modération", (C, A, D)),
     # La file des clubs et des passations arrive avec la spec 019 ; le droit `clubs` existait déjà.
-    "clubs": ("Clubs et DRE", True, (C, CR, M, A)),
+    "clubs": ("Clubs et DRE", (C, CR, M, A)),
     # Articles de l'équipe nationale (spec 061) : niveau national seulement.
-    "contenus": ("Articles de l'équipe", True, (C, CR, M, S, A, D)),
+    "contenus": ("Articles de l'équipe", (C, CR, M, S, A, D)),
     # Agenda (spec 041) : événements nationaux et régionaux, décisions sur ceux des clubs. Les campagnes viendront avec R21.
-    "agenda": ("Agenda et campagnes", True, (C, CR, M, S, A, D)),
+    "agenda": ("Agenda et campagnes", (C, CR, M, S, A, D)),
     # Archive des rapports (spec 038) : les décisions passent par la modération ; ici, lire et exporter.
-    "rapports": ("Rapports d'activités", True, (C, E)),
-    "quiz": ("Quiz et certification", True, (C, CR, M, S, A, D)),
+    "rapports": ("Rapports d'activités", (C, E)),
+    "quiz": ("Quiz et certification", (C, CR, M, S, A, D)),
     # Bibliothèque (spec 028) : publiée à deux personnes, comme les quiz.
-    "bibliotheque": ("Bibliothèque", True, (C, CR, M, S, A, D)),
-    "points": ("Points et classements", True, (C, M)),
+    "bibliotheque": ("Bibliothèque", (C, CR, M, S, A, D)),
+    "points": ("Points et classements", (C, M)),
     # Vérification des encadreurs (spec 018) : un collaborateur de DRE ne voit que les demandes de sa DRE.
-    "encadreurs": ("Encadrants à vérifier", True, (C, A)),
+    "encadreurs": ("Encadrants à vérifier", (C, A)),
     # Partages d'articles vérifiés (spec 044) : décider exige aussi la modération, dans son périmètre.
     # La file elle-même se lit avec « modération : consulter » : ce module ne porte que la décision.
-    "partages": ("Partages vérifiés", True, (A,)),
+    "partages": ("Partages vérifiés", (A,)),
     # Forums (spec 058) : lire les forums, privés compris, et modérer les privés. Les forums publics et leurs messages
     # se décident avec « modération ».
-    "forums": ("Forums", True, (C, M)),
-    "recompenses": ("Récompenses", False, (C, A)),
+    "forums": ("Forums", (C, M)),
     # Spec 060 : suspendre ou réactiver une carte, au niveau national.
-    "cartes": ("Cartes et QR codes", True, (M,)),
+    "cartes": ("Cartes et QR codes", (M,)),
     # Spec 060 : trois zones longtemps réservées au super-administrateur, désormais délégables.
-    "activite": ("Suivi d'activité", True, (C, E)),
-    "maintenance": ("Maintenance et annonce", True, (C, M)),
+    "activite": ("Suivi d'activité", (C, E)),
+    "maintenance": ("Maintenance et annonce", (C, M)),
     # Les DRE, IESG, axes et types d'activité. Les lire et gérer les établissements restent dans « clubs ».
-    "referentiel": ("Référentiel national", True, (CR, M)),
-    "notifications": ("Notifications et assistance", False, (C, M)),
+    "referentiel": ("Référentiel national", (CR, M)),
 }
 
 # Droits qui exigent la double authentification (CDC admin, 12A.1).
@@ -111,7 +109,6 @@ SENSIBLES: frozenset[tuple[str, Action]] = frozenset(
         # Les forums privés montrent des échanges de mineurs (spec 058).
         ("forums", C),
         ("forums", M),
-        ("recompenses", A),
         # L'archive des rapports (spec 038) montre le nom complet des encadreurs auteurs.
         ("rapports", C),
         ("rapports", E),
@@ -150,11 +147,11 @@ RESERVES: tuple[tuple[str, str, str], ...] = (
 
 
 def droit_existe(module: str, action: Action) -> bool:
-    return module in MODULES and action in MODULES[module][2]
+    return module in MODULES and action in MODULES[module][1]
 
 
 def tous_les_droits() -> set[tuple[str, Action]]:
-    return {(module, action) for module, (_, _, actions) in MODULES.items() for action in actions}
+    return {(module, action) for module, (_, actions) in MODULES.items() for action in actions}
 
 
 class RoleDepart(StrEnum):

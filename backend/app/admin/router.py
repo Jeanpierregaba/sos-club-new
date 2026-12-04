@@ -152,8 +152,8 @@ async def catalogue(_: Collaborateur_, db: Base) -> Catalogue:
     roles = (await db.scalars(select(RoleCollaborateur).order_by(RoleCollaborateur.nom))).all()
     return Catalogue(
         modules=[
-            ModuleCatalogue(id=i, libelle=libelle, disponible=disponible, actions=list(actions), note=NOTES.get(i))
-            for i, (libelle, disponible, actions) in MODULES.items()
+            ModuleCatalogue(id=i, libelle=libelle, actions=list(actions), note=NOTES.get(i))
+            for i, (libelle, actions) in MODULES.items()
         ],
         actions=LIBELLES_ACTIONS,
         sensibles=_droits(SENSIBLES),

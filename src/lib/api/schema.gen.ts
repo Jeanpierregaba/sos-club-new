@@ -9745,9 +9745,7 @@ export interface components {
             /** Libelle */
             libelle: string;
             /** Valeur */
-            valeur: number | null;
-            /** Disponible Avec */
-            disponible_avec?: string | null;
+            valeur: number;
         };
         /** IndicateursClub */
         IndicateursClub: {
@@ -10632,8 +10630,6 @@ export interface components {
             id: string;
             /** Libelle */
             libelle: string;
-            /** Disponible */
-            disponible: boolean;
             /** Actions */
             actions: components["schemas"]["Action"][];
             /** Note */

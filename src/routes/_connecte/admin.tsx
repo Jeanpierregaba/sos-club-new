@@ -280,24 +280,6 @@ function Menu_({
               );
             })}
         </ul>
-        <p className="mt-6 px-3 text-[11px] font-extrabold uppercase tracking-widest text-white/40">
-          À venir
-        </p>
-        <ul className="mt-2 space-y-0.5">
-          {catalogue.modules
-            .filter((m) => !m.disponible)
-            .map((m) => (
-              <li
-                key={m.id}
-                className="flex items-center justify-between gap-2 rounded-xl px-3 py-1.5 text-sm font-semibold text-white/45"
-              >
-                {m.libelle}
-                <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-extrabold uppercase">
-                  Bientôt
-                </span>
-              </li>
-            ))}
-        </ul>
       </nav>
       <div className="border-t border-white/10 p-4">
         <p className="truncate text-sm font-extrabold">
