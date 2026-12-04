@@ -1645,6 +1645,40 @@
             }
           },
           {
+            "name": "dre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dre"
+            }
+          },
+          {
+            "name": "club_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Club Id"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -1675,6 +1709,53 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageInscrits"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/inscrits/clubs": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Clubs Du Filtre",
+        "operationId": "clubs_du_filtre_api_admin_inscrits_clubs_get",
+        "parameters": [
+          {
+            "name": "dre",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 30,
+              "title": "Dre"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClubDuFiltre"
+                  },
+                  "title": "Response Clubs Du Filtre Api Admin Inscrits Clubs Get"
                 }
               }
             }
@@ -22421,6 +22502,30 @@
         "title": "ClubDoublon",
         "description": "Le club vivant d'un établissement, tel que la fusion le traitera."
       },
+      "ClubDuFiltre": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etablissement"
+        ],
+        "title": "ClubDuFiltre"
+      },
       "ClubEspace": {
         "properties": {
           "id": {
@@ -28370,6 +28475,30 @@
               }
             ],
             "title": "Inscrit Avant"
+          },
+          "dre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
           }
         },
         "type": "object",

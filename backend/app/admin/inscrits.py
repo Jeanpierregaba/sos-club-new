@@ -1,5 +1,4 @@
-"""Annuaire des inscrits (CDC admin, 4.1 et 12B.1). Les filtres par club, DRE et établissement arrivent avec les
-specs des clubs."""
+"""Annuaire des inscrits (CDC admin, 4.1 et 12B.1), filtrable par profil, statut, date, DRE et club."""
 
 from typing import Any
 from uuid import UUID
@@ -11,6 +10,7 @@ from app.admin.dependances import Acces
 from app.admin.journal import journaliser
 from app.admin.models import JournalAudit
 from app.admin.schemas import (
+    ClubDuFiltre,
     ClubInscrit,
     EvenementJournal,
     FiltresInscrits,
@@ -22,7 +22,7 @@ from app.admin.schemas import (
 )
 from app.cartes.administration import carte_admin
 from app.clubs.affiliations import recalculer_clubs_du_membre
-from app.clubs.models import CLUB_VIVANT, Club, EtatClub
+from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion, EtatClub, EtatRattachement, Rattachement
 from app.comptes.inscription import etablissement_rattache
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.service import couper_sessions
@@ -30,6 +30,7 @@ from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
 from app.moderation.models import Contenu
 from app.points import service as points
+from app.referentiel.models import Etablissement, Iesg
 
 HISTORIQUE = [
     "inscrit_suspendu",
@@ -109,7 +110,46 @@ def requete_filtree(filtres: FiltresInscrits) -> Select[tuple[Utilisateur]]:
         requete = requete.where(Utilisateur.cree_le >= filtres.inscrit_depuis)
     if filtres.inscrit_avant:
         requete = requete.where(Utilisateur.cree_le < filtres.inscrit_avant)
+    if filtres.dre:
+        # Un élève ou un encadrant appartient à la DRE de son établissement ; visiteurs et collaborateurs n'en ont pas.
+        dans_la_dre = (
+            select(Etablissement.id).join(Iesg, Iesg.id == Etablissement.iesg_id).where(Iesg.dre_code == filtres.dre)
+        )
+        requete = requete.where(
+            or_(
+                Eleve.etablissement_id.in_(dans_la_dre),
+                Utilisateur.id.in_(select(Encadreur.utilisateur_id).where(Encadreur.etablissement_id.in_(dans_la_dre))),
+            )
+        )
+    if filtres.club_id:
+        # Les membres actifs : élèves affiliés et encadrants rattachés, pas les demandes en attente.
+        requete = requete.where(
+            or_(
+                Utilisateur.id.in_(
+                    select(Adhesion.eleve_id).where(
+                        Adhesion.club_id == filtres.club_id, Adhesion.etat == EtatAdhesion.active
+                    )
+                ),
+                Utilisateur.id.in_(
+                    select(Rattachement.encadreur_id).where(
+                        Rattachement.club_id == filtres.club_id, Rattachement.etat == EtatRattachement.actif
+                    )
+                ),
+            )
+        )
     return requete
+
+
+async def clubs_de_la_dre(db: AsyncSession, dre: str) -> list[ClubDuFiltre]:
+    """Les clubs d'une DRE qui peuvent avoir des membres, pour le filtre de l'annuaire."""
+    lignes = await db.execute(
+        select(Club.id, Club.nom, Etablissement.nom)
+        .join(Etablissement, Etablissement.id == Club.etablissement_id)
+        .join(Iesg, Iesg.id == Etablissement.iesg_id)
+        .where(Iesg.dre_code == dre, Club.etat.in_(CLUB_VIVANT))
+        .order_by(Club.nom_normalise, Club.id)
+    )
+    return [ClubDuFiltre(id=i, nom=nom, etablissement=etablissement) for i, nom, etablissement in lignes]
 
 
 async def compter(db: AsyncSession, filtres: FiltresInscrits) -> int:

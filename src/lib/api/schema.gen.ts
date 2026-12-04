@@ -634,6 +634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/inscrits/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clubs Du Filtre */
+        get: operations["clubs_du_filtre_api_admin_inscrits_clubs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/inscrits/{utilisateur_id}": {
         parameters: {
             query?: never;
@@ -7388,6 +7405,18 @@ export interface components {
             /** Membres Actifs */
             membres_actifs: number;
         };
+        /** ClubDuFiltre */
+        ClubDuFiltre: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+        };
         /** ClubEspace */
         ClubEspace: {
             /**
@@ -9417,6 +9446,10 @@ export interface components {
             inscrit_depuis?: string | null;
             /** Inscrit Avant */
             inscrit_avant?: string | null;
+            /** Dre */
+            dre?: string | null;
+            /** Club Id */
+            club_id?: string | null;
         };
         /**
          * Fonction
@@ -14352,6 +14385,8 @@ export interface operations {
                 statut?: components["schemas"]["StatutCompte"] | null;
                 inscrit_depuis?: string | null;
                 inscrit_avant?: string | null;
+                dre?: string | null;
+                club_id?: string | null;
                 page?: number;
                 par_page?: number;
             };
@@ -14368,6 +14403,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageInscrits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clubs_du_filtre_api_admin_inscrits_clubs_get: {
+        parameters: {
+            query: {
+                dre: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubDuFiltre"][];
                 };
             };
             /** @description Validation Error */

@@ -6,14 +6,19 @@ import { BadgeStatut } from "@/components/admin/BadgeStatut";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { PROFILS, dateCourte, peutExporter } from "@/lib/admin";
-import { listerInscrits } from "@/lib/api/client";
+import { clubsDuFiltre, listerInscrits } from "@/lib/api/client";
 
 type Recherche = {
   recherche?: string | undefined;
   profil?: "eleve" | "encadreur" | "admin" | "visiteur" | undefined;
   statut?: "actif" | "suspendu" | "revoque" | "effacement" | "efface" | undefined;
+  dre?: string | undefined;
+  club_id?: string | undefined;
   page?: number | undefined;
 };
+
+const TEXTE_COURT = (v: unknown, max: number): v is string =>
+  typeof v === "string" && v.length > 0 && v.length <= max;
 
 const PROFILS_VALIDES = ["eleve", "encadreur", "visiteur", "admin"] as const;
 const STATUTS_VALIDES = ["actif", "suspendu", "revoque", "effacement", "efface"] as const;
@@ -27,10 +32,21 @@ export const Route = createFileRoute("/_connecte/admin/inscrits/")({
     ...(STATUTS_VALIDES.includes(s["statut"] as never)
       ? { statut: s["statut"] as Recherche["statut"] }
       : {}),
+    ...(TEXTE_COURT(s["dre"], 30) ? { dre: s["dre"] } : {}),
+    // Un club se choisit dans une DRE : sans elle, le filtre par club tombe.
+    ...(TEXTE_COURT(s["dre"], 30) && TEXTE_COURT(s["club_id"], 36)
+      ? { club_id: s["club_id"] }
+      : {}),
     ...(Number(s["page"]) > 1 ? { page: Number(s["page"]) } : {}),
   }),
   loaderDeps: ({ search }) => search,
-  loader: ({ deps }) => listerInscrits({ ...deps, par_page: 25 }),
+  loader: async ({ deps }) => {
+    const [page, clubs] = await Promise.all([
+      listerInscrits({ ...deps, par_page: 25 }),
+      deps.dre ? clubsDuFiltre(deps.dre) : Promise.resolve([]),
+    ]);
+    return { page, clubs };
+  },
   gcTime: 0,
   errorComponent: ServiceIndisponible,
   component: Inscrits,
@@ -40,8 +56,8 @@ const CHAMP =
   "h-10 rounded-full border bg-white px-4 text-sm font-semibold outline-none focus:border-logo-blue";
 
 function Inscrits() {
-  const { admin } = Route.useRouteContext();
-  const page = Route.useLoaderData();
+  const { admin, catalogue } = Route.useRouteContext();
+  const { page, clubs } = Route.useLoaderData();
   const recherche = Route.useSearch();
   const naviguer = useNavigate({ from: Route.fullPath });
   const rechercheUrl = recherche.recherche ?? "";
@@ -86,8 +102,8 @@ function Inscrits() {
           )
         }
       >
-        Élèves, encadrants et collaborateurs. Les filtres par club et par DRE arriveront avec les
-        clubs.
+        Élèves, encadrants et collaborateurs. Choisis une DRE pour voir ses élèves et ses
+        encadrants, puis un club pour n'afficher que ses membres actifs.
       </EnTeteAdmin>
 
       <div className="flex flex-wrap gap-2">
@@ -138,6 +154,38 @@ function Inscrits() {
           <option value="effacement">Suppression demandée</option>
           <option value="efface">Effacé</option>
         </select>
+        <select
+          aria-label="DRE"
+          value={recherche.dre ?? ""}
+          onChange={(e) => filtrer({ dre: e.target.value || undefined, club_id: undefined })}
+          className={CHAMP}
+        >
+          <option value="">Toutes les DRE</option>
+          {Object.entries(catalogue.dre).map(([code, nom]) => (
+            <option key={code} value={code}>
+              {nom}
+            </option>
+          ))}
+        </select>
+        {recherche.dre && (
+          <select
+            aria-label="Club"
+            value={recherche.club_id ?? ""}
+            onChange={(e) => filtrer({ club_id: e.target.value || undefined })}
+            disabled={clubs.length === 0}
+            className={`${CHAMP} max-w-full`}
+          >
+            <option value="">
+              {clubs.length ? "Tous les clubs" : "Aucun club dans cette DRE"}
+            </option>
+            {clubs.map((c) => (
+              <option key={c.id} value={c.id}>
+                {/* Le nom d'un club reprend souvent celui de son établissement : pas de doublon. */}
+                {c.nom.includes(c.etablissement) ? c.nom : `${c.nom} · ${c.etablissement}`}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       <div className="overflow-x-auto rounded-3xl bg-white shadow-sm ring-1 ring-border">

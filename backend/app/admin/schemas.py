@@ -438,6 +438,15 @@ class FiltresInscrits(BaseModel):
     statut: StatutCompte | None = None
     inscrit_depuis: datetime | None = None
     inscrit_avant: datetime | None = None
+    # La DRE de l'établissement de l'élève ou de l'encadrant ; le club dont il est membre actif.
+    dre: str | None = Field(default=None, max_length=30)
+    club_id: UUID | None = None
+
+
+class ClubDuFiltre(BaseModel):
+    id: UUID
+    nom: str
+    etablissement: str
 
 
 class ExportEntree(BaseModel):

@@ -35,6 +35,7 @@ from app.admin.schemas import (
     Apercu,
     Catalogue,
     CertificationInscrit,
+    ClubDuFiltre,
     CodeSaisi,
     CodesSecours,
     CollaborateurDetail,
@@ -450,13 +451,23 @@ async def lister_inscrits(
     statut: StatutCompte | None = None,
     inscrit_depuis: datetime | None = None,
     inscrit_avant: datetime | None = None,
+    dre: Annotated[str | None, Query(max_length=30)] = None,
+    club_id: UUID | None = None,
     page: Annotated[int, Query(ge=1)] = 1,
     par_page: Annotated[int, Query(ge=1, le=100)] = 25,
 ) -> PageInscrits:
     filtres = FiltresInscrits(
-        recherche=recherche, profil=profil, statut=statut, inscrit_depuis=inscrit_depuis, inscrit_avant=inscrit_avant
-    )
+        recherche=recherche, profil=profil, statut=statut, inscrit_depuis=inscrit_depuis, inscrit_avant=inscrit_avant,
+        dre=dre, club_id=club_id,
+    )  # fmt: skip
     return await inscrits.lister(db, filtres, page, par_page)
+
+
+@router.get("/inscrits/clubs")
+async def clubs_du_filtre(
+    _: LecteurInscrits, db: Base, dre: Annotated[str, Query(max_length=30)]
+) -> list[ClubDuFiltre]:
+    return await inscrits.clubs_de_la_dre(db, dre)
 
 
 @router.get("/inscrits/{utilisateur_id}")
