@@ -483,6 +483,7 @@ export function FicheClub({
               if (!aRetirer) return;
               if (motif.trim().length < 10)
                 throw new ErreurApi(422, "Indique un motif d'au moins 10 caractères.");
+              setErreur(null);
               try {
                 setFiche(
                   await adminRetirerMembre(
@@ -492,6 +493,12 @@ export function FicheClub({
                     motif.trim(),
                   ),
                 );
+              } catch (e) {
+                // Déjà retiré ou modifié entre-temps : la fenêtre se ferme, la fiche se recharge et le message
+                // s'affiche au-dessus. Les autres erreurs restent dans la fenêtre.
+                if (!(e instanceof ErreurApi && e.statut === 409)) throw e;
+                setErreur(e.message);
+                setFiche(await adminFicheSuivi(fiche.club.id).catch(() => fiche));
               } finally {
                 // Retiré ou déjà parti entre-temps : la liste se recharge dans les deux cas.
                 void ouvrirMembres(fiche.club.id);

@@ -82,9 +82,9 @@ async def signature(db: AsyncSession, contenu: Contenu) -> Signature:
         return Signature(profil="eleve", nom=eleve.pseudonyme if eleve else "Un élève", club=club)
     initiale = f" {auteur.nom.strip()[:1].upper()}." if auteur.nom.strip() else ""
     if auteur.role is Role.visiteur:
-        # Spec 065 : jamais le nom complet ni l'e-mail ; sans prénom, une signature neutre.
+        # Spec 065 : jamais le nom complet ni l'e-mail ; sans prénom ou sans nom, une signature neutre.
         prenom = auteur.prenom.strip()
-        return Signature(profil="visiteur", nom=f"{prenom}{initiale}" if prenom else "Un visiteur")
+        return Signature(profil="visiteur", nom=f"{prenom}{initiale}" if prenom and initiale else "Un visiteur")
     encadreur = await db.get(Encadreur, auteur.id)
     # Le libellé de la liste seulement : la précision d'une fonction « autre » est un texte libre, jamais publié.
     fonction = FONCTIONS[encadreur.fonction] if encadreur else None

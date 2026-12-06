@@ -4,5 +4,5 @@
 - [x] 2. Dépendance `Commentateur`, signature `visiteur`, périmètre du retrait ; types régénérés.
 - [x] 3. Site : formulaire et signature pour le visiteur, « Mes commentaires », tests Vitest.
 - [x] 4. Docs : PRD (R19), ADR-0018 (visiteurs), TASKS.md.
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Relecture par le sous-agent reviewer

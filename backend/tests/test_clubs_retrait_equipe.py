@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.admin.models import JournalAudit
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub
+from app.comptes.models import StatutCompte, Utilisateur
 from app.notifications.models import Notification
 from tests.activation import ajouter_eleves, rattacher
 from tests.conftest import VERIFICATION_CLUBS, Navigateur, connecter_admin, etablissement_de
@@ -210,3 +211,26 @@ def test_une_affiliation_a_confirmer_ou_d_un_autre_club_est_introuvable(
     ailleurs = ajouter_eleves(en_base, etablissement_de(en_base, "kara"), 1)
     etrangere = adhesion_de(en_base, ailleurs[0])
     assert navigateur.post(url(lu.id, etrangere), json={"motif": MOTIF, "version": 1}).status_code == 404
+
+
+def test_un_eleve_suspendu_se_retire_aussi(
+    client: Any, en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any], club_actif: Any
+) -> None:
+    lu, eleves = club_actif
+
+    async def suspendre(db: Any) -> None:
+        compte = await db.get(Utilisateur, eleves[1])
+        compte.statut = StatutCompte.suspendu
+        await db.commit()
+
+    en_base(suspendre)
+    adhesion = adhesion_de(en_base, eleves[1])
+    navigateur = admin(client, creer_collaborateur)
+
+    reponse = navigateur.post(url(lu.id, adhesion), json={"motif": MOTIF, "version": adhesion.version})
+
+    assert reponse.status_code == 200, reponse.text
+    assert adhesion_de(en_base, eleves[1]).etat is EtatAdhesion.retiree
+    note = en_base(lambda db: db.scalar(select(Notification).where(Notification.utilisateur_id == eleves[1])))
+    assert note is not None
+    assert "L'équipe des Clubs Santé" in (note.message or "") and MOTIF in (note.message or "")

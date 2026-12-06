@@ -33,7 +33,7 @@ test.describe("Connexion de chaque profil", () => {
   test("collaborateur avec double authentification", async ({ page }, info) => {
     await page.goto("/connexion");
     await remplirConnexion(page, admin(info));
-    await saisirCode(page);
+    await saisirCode(page, info);
     await expect(page).toHaveURL(/\/admin/);
     await expect(page.getByRole("heading", { name: /Bonjour/ })).toBeVisible();
   });

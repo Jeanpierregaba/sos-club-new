@@ -34,9 +34,12 @@ export async function seConnecter(page: Page, identifiant: string) {
   await expect(page).toHaveURL(/\/mon-espace/);
 }
 
-export async function saisirCode(page: Page) {
+export async function saisirCode(page: Page, info: TestInfo) {
   const secret = process.env["E2E_SECRET_TOTP"];
   if (!secret) throw new Error("E2E_SECRET_TOTP manque.");
+  // Une nouvelle tentative peut tomber dans la même fenêtre de 30 s que la précédente, dont le code est déjà
+  // consommé : on attend la fenêtre suivante.
+  if (info.retry > 0) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 500);
   const champ = page.getByLabel("Code à 6 chiffres de ton application d'authentification");
   await expect(champ).toBeVisible();
   await champ.pressSequentially(codeTotp(secret));

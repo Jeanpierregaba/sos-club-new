@@ -103,3 +103,30 @@ def test_sans_le_droit_de_consulter_les_inscrits_la_liste_des_clubs_est_refusee(
 
     assert client.get(f"{INSCRITS}/clubs", params={"dre": "kara"}).status_code == 403
     assert client.get(INSCRITS, params={"dre": "kara"}).status_code == 403
+
+
+ANALYSTE_DRE = {("tableau_de_bord", "consulter"), ("statistiques", "consulter"), ("statistiques", "exporter")}
+
+
+def test_un_collaborateur_de_dre_ne_compte_que_dans_sa_dre(
+    client: TestClient, en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any], lome: Any, kara: Any
+) -> None:
+    ajouter_eleves(en_base, lome, 2)
+    ajouter_eleves(en_base, kara, 3)
+    club_lome, club_kara = club_id_de(en_base, lome), club_id_de(en_base, kara)
+    creer_collaborateur("analyste.kara", droits=ANALYSTE_DRE, perimetre_dre="kara")
+    connecter_admin(client, "analyste.kara")
+
+    def apercu(filtres: dict[str, str]) -> Any:
+        return client.post(f"{EXPORTS}/apercu", json={"type": "agrege", "format": "csv", "filtres": filtres})
+
+    # Sa DRE et un club de sa DRE : il compte.
+    assert apercu({"dre": "kara"}).json()["nb_lignes"] == 3
+    assert apercu({"club_id": str(club_kara)}).json()["nb_lignes"] == 3
+    # Une autre DRE, ou un club d'ailleurs : refusé, à l'aperçu comme à la création, sans rien révéler.
+    for filtres in ({"dre": "grand-lome"}, {"club_id": str(club_lome)}, {"dre": "kara", "club_id": str(club_lome)}):
+        refus = apercu(filtres)
+        assert refus.status_code == 403, refus.text
+        assert "périmètre" in refus.json()["detail"]
+        cree = client.post(EXPORTS, json={"type": "agrege", "format": "csv", "finalite": "Bilan", "filtres": filtres})
+        assert cree.status_code == 403

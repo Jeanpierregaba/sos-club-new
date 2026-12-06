@@ -6,5 +6,5 @@
 - [x] 4. Parcours retour arrière, déconnexion et admin.
 - [x] 5. Job `e2e` dans la CI, artefact en cas d'échec ; vérifier qu'une garde cassée fait échouer la suite.
 - [x] 6. Docs : TESTING.md, AGENTS.md (commande), TASKS.md.
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Relecture par le sous-agent reviewer

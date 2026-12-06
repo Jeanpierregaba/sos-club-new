@@ -95,10 +95,13 @@ def test_les_garde_fous_s_appliquent_au_visiteur(scene: Any, en_base: Callable[.
     assert commenter(navigateur, adresse, "Un avis de trop.").status_code == 429
 
 
-def test_signature_de_repli_sans_prenom(client: TestClient, scene: Any, en_base: Callable[..., Any]) -> None:
+@pytest.mark.parametrize(("prenom", "nom"), [("  ", " "), ("  ", "Agbeko"), ("Edem", "   ")])
+def test_signature_de_repli_sans_prenom_ou_sans_nom(
+    client: TestClient, scene: Any, en_base: Callable[..., Any], prenom: str, nom: str
+) -> None:
     async def vider(db: Any) -> None:
         compte = await db.get(Utilisateur, scene["visiteur"].id)
-        compte.prenom, compte.nom = "  ", " "
+        compte.prenom, compte.nom = prenom, nom
         await db.commit()
 
     en_base(vider)

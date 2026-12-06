@@ -4,5 +4,5 @@
       échouent.
 - [x] 2. Service `membres_admin.retirer`, route, notification de l'élève ; types régénérés.
 - [x] 3. Site : bouton et dialogue dans la fiche du club, tests Vitest.
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Relecture par le sous-agent reviewer

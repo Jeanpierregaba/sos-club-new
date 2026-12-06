@@ -27,4 +27,5 @@ http
     });
     requete.pipe(vers);
   })
-  .listen(port);
+  // Sur la seule boucle locale : le relais n'a rien à faire sur le réseau de la machine.
+  .listen(port, "localhost");

@@ -20,6 +20,8 @@ type Recherche = {
 const TEXTE_COURT = (v: unknown, max: number): v is string =>
   typeof v === "string" && v.length > 0 && v.length <= max;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 const PROFILS_VALIDES = ["eleve", "encadreur", "visiteur", "admin"] as const;
 const STATUTS_VALIDES = ["actif", "suspendu", "revoque", "effacement", "efface"] as const;
 
@@ -34,7 +36,7 @@ export const Route = createFileRoute("/_connecte/admin/inscrits/")({
       : {}),
     ...(TEXTE_COURT(s["dre"], 30) ? { dre: s["dre"] } : {}),
     // Un club se choisit dans une DRE : sans elle, le filtre par club tombe.
-    ...(TEXTE_COURT(s["dre"], 30) && TEXTE_COURT(s["club_id"], 36)
+    ...(TEXTE_COURT(s["dre"], 30) && typeof s["club_id"] === "string" && UUID.test(s["club_id"])
       ? { club_id: s["club_id"] }
       : {}),
     ...(Number(s["page"]) > 1 ? { page: Number(s["page"]) } : {}),

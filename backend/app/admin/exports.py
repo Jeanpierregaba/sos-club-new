@@ -20,10 +20,12 @@ from app.admin.inscrits import compter, requete_filtree
 from app.admin.journal import journaliser
 from app.admin.models import Export, FormatExport, StatutExport, TypeExport
 from app.admin.schemas import ExportEntree, ExportResume, FiltresInscrits
+from app.clubs.models import Club
 from app.comptes.models import Utilisateur
 from app.comptes.service import empreinte
 from app.config import settings
 from app.db import SessionLocal
+from app.referentiel.models import Etablissement, Iesg
 
 logger = logging.getLogger(__name__)
 
@@ -126,6 +128,9 @@ async def _lignes_agregees(db: AsyncSession, filtres: FiltresInscrits) -> list[l
     return [[profil, statut, mois, nombre] for (profil, statut, mois), nombre in sorted(compteur.items())]
 
 
+HORS_PERIMETRE = "Ce filtre sort de ta DRE : tu ne peux compter que dans ton périmètre."
+
+
 def _verifier_droit(acces: Acces, entree: ExportEntree) -> None:
     from app.admin.catalogue import Action
 
@@ -140,13 +145,34 @@ def _verifier_droit(acces: Acces, entree: ExportEntree) -> None:
         raise Refus("Tu n'as pas le droit d'exporter les statistiques.", 403)
 
 
+async def _verifier_perimetre(db: AsyncSession, acces: Acces, filtres: FiltresInscrits) -> None:
+    """Un collaborateur de DRE ne compte que dans sa DRE : un autre filtre DRE ou un club d'ailleurs révélerait les
+    effectifs, voire l'appartenance d'une personne à un club, hors de son périmètre (ADR-0003)."""
+    if acces.national or not (filtres.dre or filtres.club_id):
+        return
+    perimetre = acces.collaborateur.perimetre_dre
+    if filtres.dre and filtres.dre != perimetre:
+        raise Refus(HORS_PERIMETRE, 403)
+    if filtres.club_id:
+        dre_du_club = await db.scalar(
+            select(Iesg.dre_code)
+            .join(Etablissement, Etablissement.iesg_id == Iesg.id)
+            .join(Club, Club.etablissement_id == Etablissement.id)
+            .where(Club.id == filtres.club_id)
+        )
+        if dre_du_club != perimetre:
+            raise Refus(HORS_PERIMETRE, 403)
+
+
 async def apercu(db: AsyncSession, acces: Acces, entree: ExportEntree) -> int:
     _verifier_droit(acces, entree)
+    await _verifier_perimetre(db, acces, entree.filtres)
     return await compter(db, entree.filtres)
 
 
 async def creer(db: AsyncSession, acces: Acces, entree: ExportEntree, ip: str) -> tuple[Export, str]:
     _verifier_droit(acces, entree)
+    await _verifier_perimetre(db, acces, entree.filtres)
     nb_inscrits = await compter(db, entree.filtres)
     if nb_inscrits == 0:
         raise Refus("Aucun inscrit ne correspond à ces filtres : aucun fichier n'est créé.")
