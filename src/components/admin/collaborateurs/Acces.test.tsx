@@ -39,15 +39,14 @@ beforeEach(() => vi.clearAllMocks());
 const droit = (module: string) => ({ module, action: "consulter" as const });
 const catalogue = {
   modules: [
-    { id: "journal", libelle: "Journal", disponible: true, actions: ["consulter"] },
+    { id: "journal", libelle: "Journal", actions: ["consulter"] },
     {
       id: "quiz",
       libelle: "Quiz",
-      disponible: true,
       actions: ["consulter"],
       note: "L'export des candidats demande « Inscrits : exporter ».",
     },
-    { id: "cartes", libelle: "Cartes", disponible: false, actions: ["consulter"] },
+    { id: "cartes", libelle: "Cartes", actions: ["consulter"] },
   ],
   actions: { consulter: "Consulter" },
   sensibles: [],
@@ -159,11 +158,10 @@ describe("OngletRole", () => {
     expect(screen.getByLabelText("Journal : Consulter")).toBeDisabled();
   });
 
-  it("replie les modules à venir", async () => {
+  it("montre tous les modules, sans rubrique « à venir »", () => {
     ouvrir();
-    expect(screen.queryByLabelText("Cartes : Consulter")).toBeNull();
-    await cliquer(/Afficher les modules à venir/);
     expect(screen.getByLabelText("Cartes : Consulter")).toBeInTheDocument();
+    expect(screen.queryByText(/à venir/i)).toBeNull();
   });
 });
 

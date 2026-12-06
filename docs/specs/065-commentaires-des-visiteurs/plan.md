@@ -39,7 +39,7 @@ Aucune.
 
 Pas de nom complet ni d'e-mail en public (`docs/RULES.md`) ; filtre des coordonnées et limites de la spec 062 ;
 retrait par l'équipe et par l'auteur. Le visiteur étant souvent un adulte inconnu de l'équipe, la limite de
-5 commentaires par jour et le refus des coordonnées sont les garde-fous principaux (ADR-0018) : à rappeler dans
+20 commentaires par jour et le refus des coordonnées sont les garde-fous principaux (ADR-0018) : à rappeler dans
 l'ADR.
 
 ## Tests

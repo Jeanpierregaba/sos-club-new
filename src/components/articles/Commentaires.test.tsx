@@ -110,7 +110,7 @@ beforeEach(() => {
 });
 
 describe("Commentaires", () => {
-  it("invite un visiteur à se connecter, sans champ", async () => {
+  it("invite une personne non connectée à se connecter, sans champ", async () => {
     api.chargerMoi.mockResolvedValue(null);
     api.chargerCommentaires.mockResolvedValue(aucun);
     await afficher();
@@ -323,5 +323,30 @@ describe("Commentaires", () => {
     expect(await screen.findByText(/doit d'abord être vérifié/)).toBeInTheDocument();
     expect(screen.queryByLabelText("Ton commentaire")).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("laisse un visiteur commenter, sans la case du club (spec 065)", async () => {
+    api.chargerMoi.mockResolvedValue({ ...eleve, role: "visiteur" });
+    api.chargerCommentaires.mockResolvedValue({
+      ...un,
+      commentaires: [
+        {
+          ...un.commentaires[0],
+          texte: "Merci !",
+          signature: { profil: "visiteur", nom: "Awa K.", club: null, fonction: null },
+        },
+      ],
+    });
+    api.commenterArticle.mockResolvedValue(envoye);
+    await afficher();
+
+    expect(await screen.findByText("Awa K. · Visiteur")).toBeInTheDocument();
+    fireEvent.change(await screen.findByLabelText("Ton commentaire"), {
+      target: { value: "Bravo !" },
+    });
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Envoyer/ })));
+
+    expect(api.commenterArticle).toHaveBeenCalledWith("lavage", "Bravo !", false);
   });
 });

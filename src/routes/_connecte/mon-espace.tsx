@@ -187,7 +187,9 @@ function EspaceDuVisiteur({ espace }: { espace: EspaceVisiteur }) {
   return (
     <main className="min-h-screen bg-carnet px-4 py-10 sm:px-6">
       <div className="mx-auto max-w-3xl">
-        <EnTeteEspace nom={espace.prenom}>{null}</EnTeteEspace>
+        <EnTeteEspace nom={espace.prenom} commentaires>
+          {null}
+        </EnTeteEspace>
         {bienvenue && (
           <div className="mt-6 flex items-start gap-3 rounded-3xl bg-primary/10 p-5 ring-1 ring-primary/30">
             <PartyPopper aria-hidden className="mt-0.5 size-6 shrink-0 text-primary" />

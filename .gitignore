@@ -55,3 +55,7 @@ backend/var/
 
 # Captures du serveur MCP Playwright
 .playwright-mcp/
+
+# Suite Playwright (spec 066)
+playwright-report/
+test-results/

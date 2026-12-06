@@ -9,9 +9,6 @@ docs/specs/NNN-nom/tasks.md. Les petites tâches isolées (bug, retouche) peuven
 ## En cours
 
 - [ ] [063 — Effacement et opposition](docs/specs/063-effacement-et-opposition/spec.md) : supprimer son compte (30 jours pour changer d'avis) ou effacement par l'équipe, contributions gardées signées « Ancien membre » ; sortir des classements publics ; implémentée et relue le 2026-12-02 (migration `c5d8e2f71a94`), à déployer ; restent la vérification au navigateur connecté, la ligne cron sur le VPS (deploy/README, étape 8 quater) et la page de confidentialité avec le juriste ([tâches](docs/specs/063-effacement-et-opposition/tasks.md))
-- [ ] [064 — Retrait d'un élève d'un club par l'équipe](docs/specs/064-retrait-d-un-eleve-par-l-equipe/spec.md) : depuis le suivi des clubs, avec motif et recalcul du club ; spec, plan et tâches écrits le 2026-12-02, à valider avant le code ([tâches](docs/specs/064-retrait-d-un-eleve-par-l-equipe/tasks.md))
-- [ ] [065 — Commentaires des visiteurs](docs/specs/065-commentaires-des-visiteurs/spec.md) : visiteur confirmé, sans points, signé « Prénom I. · Visiteur » ; spec, plan et tâches écrits le 2026-12-02, à valider avant le code ([tâches](docs/specs/065-commentaires-des-visiteurs/tasks.md))
-- [ ] [066 — Suite Playwright des parcours de connexion](docs/specs/066-suite-playwright-connexion/spec.md) : en local et dans la CI, bloquante pour le déploiement ; spec, plan et tâches écrits le 2026-12-02, à valider avant le code ([tâches](docs/specs/066-suite-playwright-connexion/tasks.md))
 - [ ] [062 — Commentaires publiés d'office et articles suivants sur l'accueil](docs/specs/062-commentaires-publies-d-office/spec.md) : en cours le 2026-12-02 ; reste à décider si le libellé « Commentaire approuvé » du barème (historique des points) devient « Commentaire publié », par une migration de données ([ADR-0018](docs/decisions/0018-commentaires-publies-d-office.md), [tâches](docs/specs/062-commentaires-publies-d-office/tasks.md))
 - [ ] [061 — Articles de l'équipe nationale et magazine réel](docs/specs/061-articles-de-l-equipe/spec.md) : implémentée, relue et vérifiée au navigateur le 2026-12-02 (`b594f5b`), déployée en preprod et en production le même jour (migration `b7e3f15a9d20`) ; restent la vérification au clavier, quelques articles à publier par l'équipe avant ou juste après la mise en ligne (sinon le magazine et l'accueil restent vides), puis la séparation du centre de modération (spec suivante) ([tâches](docs/specs/061-articles-de-l-equipe/tasks.md))
 - [ ] [060 — Catalogue complet des droits](docs/specs/060-catalogue-complet-des-droits/spec.md) : implémentée, relue, vérifiée au navigateur et déployée en production le 2026-12-02 (migration `a6f2d81c3e47`) ; restent l'audit de sécurité complet, un coup d'œil à la grille en production, et l'attribution des nouveaux droits (activité, maintenance, référentiel) par le super-administrateur ([tâches](docs/specs/060-catalogue-complet-des-droits/tasks.md))
@@ -66,7 +63,7 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 
 - [x] R17 — Partage du classement et partages vérifiés (Q23) : [spec 044](docs/specs/044-partages/spec.md)
 - [ ] R18 — Forums et co-animation, avec un ADR sur les échanges entre élèves (Q26)
-- [ ] R19 — Comptes visiteurs (Q27) : livrés par la [spec 030](docs/specs/030-fiches-d-inscription/spec.md) (compte léger, quiz « jeux » sans points) ; reste à trancher si un visiteur peut commenter les articles (aujourd'hui élèves et encadreurs seulement)
+- [x] R19 — Comptes visiteurs (Q27) : livrés par la [spec 030](docs/specs/030-fiches-d-inscription/spec.md) (compte léger, quiz « jeux » sans points) ; commentaires d'articles par la [spec 065](docs/specs/065-commentaires-des-visiteurs/spec.md) (2026-12-04)
 - [ ] R20 — Capsules vidéo par axe
 - [ ] R21 — Campagnes et pages institutionnelles
 - [ ] R22 — Détection d'anomalies et analyses
@@ -88,10 +85,13 @@ utilisateur et son module admin. Les questions Q renvoient à `docs/PRD.md`.
 - [ ] Espace admin : des motifs montrent encore « (spec 049) » ou « (spec 050) » (quiz dépubliés, registre des points, certificats) ; les nettoyer à l'affichage seulement, les migrations les comparent à l'identique
 - [ ] Renommer le paquet `tanstack_start_ts`
 - [ ] Comptes : droits d'opposition et d'effacement (art. 39 et suivants, `docs/SECURITY.md`), ni « Supprimer mon compte » ni procédure de l'équipe ; une suppression devra appeler `recalculer_clubs_du_membre`
-- [ ] Suite Playwright des parcours de connexion (garde, en-tête, retour arrière), vérifiés à la main pour l'instant, avant l'ouverture
+- [x] Suite Playwright des parcours de connexion (garde, en-tête, retour arrière) : [spec 066](docs/specs/066-suite-playwright-connexion/spec.md), 2026-12-04
 
 ## Terminé
 
+- [x] [066 — Suite Playwright des parcours de connexion](docs/specs/066-suite-playwright-connexion/spec.md) (close le 2026-12-06 : en local avec `npm run e2e` et dans la CI, bloquante pour le déploiement ; relue)
+- [x] [065 — Commentaires des visiteurs](docs/specs/065-commentaires-des-visiteurs/spec.md) (close le 2026-12-06 : visiteur confirmé, sans points, signé « Prénom I. · Visiteur », « Un visiteur » à défaut ; relue, à déployer)
+- [x] [064 — Retrait d'un élève d'un club par l'équipe](docs/specs/064-retrait-d-un-eleve-par-l-equipe/spec.md) (close le 2026-12-06 : depuis le suivi des clubs, motif obligatoire, élève prévenu, club recalculé ; relue, à déployer)
 - [x] [057 — Certification réservée aux élèves](docs/specs/057-certification-reservee-aux-eleves/spec.md) (close le 2026-12-02 : déployée en production, migration `b7d30f5ac914` ; aucun certificat d'encadreur à révoquer, 0 point retiré)
 - [x] [055 — Mot de passe des collaborateurs](docs/specs/055-mot-de-passe-des-collaborateurs/spec.md) (close le 2026-12-02 : implémentée, relue, vérifiée au navigateur et en production)
 - [x] [048 — Vies quotidiennes et chrono de 15 secondes](docs/specs/048-vies-et-chrono-15s/spec.md) (close le 2026-11-26 : vies du jour comptées à partir des parties, communes aux jeux et à la certification, 3 par jour depuis la spec 049 ; seule une partie ratée en coûte une, une partie en cours en réserve une, recharge à minuit, essais de l'équipe exclus ; 15 s par question pour les nouvelles parties ; vies affichées et lancement bloqué à 0 sur le site. Vérification au navigateur non faite)

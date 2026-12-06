@@ -62,3 +62,46 @@ jobs:
       - run: uv run pytest -n auto --dist loadfile
       - run: uv export --frozen --no-dev --no-hashes --quiet -o requirements-audit.txt
       - run: uvx pip-audit -r requirements-audit.txt
+
+  # Parcours de connexion dans Chromium (spec 066) : un échec bloque le déploiement, qui appelle ce workflow.
+  e2e:
+    needs: [site, api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: sosclub
+          POSTGRES_DB: sosclub
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5435:5432
+        options: >-
+          --health-cmd "pg_isready -U sosclub -d sosclub"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: bun install --frozen-lockfile
+      - run: uv sync --frozen
+        working-directory: backend
+      - run: npx playwright install --with-deps chromium
+      # Construit le site, crée et migre la base sosclub_e2e, crée les comptes jetables, joue les parcours.
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14

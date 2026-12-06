@@ -57,7 +57,6 @@ class AdminMoi(BaseModel):
 class ModuleCatalogue(BaseModel):
     id: str
     libelle: str
-    disponible: bool
     actions: list[Action]
     # Spec 060 : droit emprunté à un autre module, ou effet à connaître.
     note: str | None = None
@@ -439,6 +438,15 @@ class FiltresInscrits(BaseModel):
     statut: StatutCompte | None = None
     inscrit_depuis: datetime | None = None
     inscrit_avant: datetime | None = None
+    # La DRE de l'établissement de l'élève ou de l'encadrant ; le club dont il est membre actif.
+    dre: str | None = Field(default=None, max_length=30)
+    club_id: UUID | None = None
+
+
+class ClubDuFiltre(BaseModel):
+    id: UUID
+    nom: str
+    etablissement: str
 
 
 class ExportEntree(BaseModel):
@@ -483,9 +491,7 @@ class ExportCree(BaseModel):
 class Indicateur(BaseModel):
     id: str
     libelle: str
-    valeur: int | None
-    # Pour un module à venir : la valeur reste nulle, jamais inventée.
-    disponible_avec: str | None = None
+    valeur: int
 
 
 class TableauDeBord(BaseModel):

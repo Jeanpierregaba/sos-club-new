@@ -79,10 +79,11 @@ def test_chacun_garde_exactement_ses_droits(
         return resultat
 
     # Figés au jour de la migration : le catalogue peut grandir ensuite sans les changer. La spec 060 retire au rôle
-    # national « Cartes : consulter », qui n'ouvrait rien (54 droits repris, 53 après elle).
+    # national « Cartes : consulter », qui n'ouvrait rien (54 droits repris, 53 après elle), et la migration des modules
+    # « à venir » ses 4 droits « Récompenses » et « Notifications et assistance » (49).
     repris = en_base(roles)
     assert {code: len(droits) for code, droits in repris.items()} == {
-        "admin_national": 53,
+        "admin_national": 49,
         "moderateur": 9,
         "gestionnaire_contenus": 9,
         "gestionnaire_pedagogique": 9,

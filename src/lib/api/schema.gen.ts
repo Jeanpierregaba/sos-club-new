@@ -634,6 +634,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/inscrits/clubs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clubs Du Filtre */
+        get: operations["clubs_du_filtre_api_admin_inscrits_clubs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/inscrits/{utilisateur_id}": {
         parameters: {
             query?: never;
@@ -3679,6 +3696,26 @@ export interface paths {
         get: operations["membres_admin_du_club_api_admin_clubs__club_id__membres_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/clubs/{club_id}/membres/{affiliation_id}/retirer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retirer Membre Admin
+         * @description Retirer un élève confirmé du club, avec un motif (spec 064) ; le club est recalculé.
+         */
+        post: operations["retirer_membre_admin_api_admin_clubs__club_id__membres__affiliation_id__retirer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7368,6 +7405,18 @@ export interface components {
             /** Membres Actifs */
             membres_actifs: number;
         };
+        /** ClubDuFiltre */
+        ClubDuFiltre: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+        };
         /** ClubEspace */
         ClubEspace: {
             /**
@@ -9397,6 +9446,10 @@ export interface components {
             inscrit_depuis?: string | null;
             /** Inscrit Avant */
             inscrit_avant?: string | null;
+            /** Dre */
+            dre?: string | null;
+            /** Club Id */
+            club_id?: string | null;
         };
         /**
          * Fonction
@@ -9725,9 +9778,7 @@ export interface components {
             /** Libelle */
             libelle: string;
             /** Valeur */
-            valeur: number | null;
-            /** Disponible Avec */
-            disponible_avec?: string | null;
+            valeur: number;
         };
         /** IndicateursClub */
         IndicateursClub: {
@@ -10612,8 +10663,6 @@ export interface components {
             id: string;
             /** Libelle */
             libelle: string;
-            /** Disponible */
-            disponible: boolean;
             /** Actions */
             actions: components["schemas"]["Action"][];
             /** Note */
@@ -12338,16 +12387,6 @@ export interface components {
              */
             etat: "visible" | "masque";
         };
-        /** RetraitEquipeEntree */
-        RetraitEquipeEntree: {
-            /** Motif */
-            motif: string;
-            /**
-             * Etat
-             * @enum {string}
-             */
-            etat: "visible" | "masque";
-        };
         /** RetraitSuperAdminEntree */
         RetraitSuperAdminEntree: {
             /** Version */
@@ -12782,7 +12821,8 @@ export interface components {
         /**
          * Signature
          * @description Jamais de nom complet : un élève par son pseudonyme (et son club s'il l'a choisi), un encadrant par son
-         *     prénom, l'initiale de son nom et sa fonction, une actualité par le nom du club (`profil="club"`).
+         *     prénom, l'initiale de son nom et sa fonction, un visiteur par son prénom et son initiale (`profil="visiteur"`,
+         *     spec 065), une actualité par le nom du club (`profil="club"`).
          */
         Signature: {
             /** Profil */
@@ -13185,6 +13225,16 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * RetraitEquipeEntree
+         * @description Retrait d'un élève par l'équipe (spec 064) : le motif est lu par l'élève et gardé au journal.
+         */
+        app__clubs__schemas__RetraitEquipeEntree: {
+            /** Motif */
+            motif: string;
+            /** Version */
+            version: number;
+        };
         /** ActivationEntree */
         app__encadreurs__schemas__ActivationEntree: {
             /** Version */
@@ -13194,6 +13244,16 @@ export interface components {
         app__forums__schemas__MotifEntree: {
             /** Motif */
             motif: string;
+        };
+        /** RetraitEquipeEntree */
+        app__forums__schemas__RetraitEquipeEntree: {
+            /** Motif */
+            motif: string;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "visible" | "masque";
         };
         /** VersionEntree */
         app__forums__schemas__VersionEntree: {
@@ -14325,6 +14385,8 @@ export interface operations {
                 statut?: components["schemas"]["StatutCompte"] | null;
                 inscrit_depuis?: string | null;
                 inscrit_avant?: string | null;
+                dre?: string | null;
+                club_id?: string | null;
                 page?: number;
                 par_page?: number;
             };
@@ -14341,6 +14403,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageInscrits"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clubs_du_filtre_api_admin_inscrits_clubs_get: {
+        parameters: {
+            query: {
+                dre: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubDuFiltre"][];
                 };
             };
             /** @description Validation Error */
@@ -19497,7 +19590,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RetraitEquipeEntree"];
+                "application/json": components["schemas"]["app__forums__schemas__RetraitEquipeEntree"];
             };
         };
         responses: {
@@ -20628,6 +20721,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembresDuClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_membre_admin_api_admin_clubs__club_id__membres__affiliation_id__retirer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: string;
+                affiliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__clubs__schemas__RetraitEquipeEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FicheSuivi"];
                 };
             };
             /** @description Validation Error */

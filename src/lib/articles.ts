@@ -14,6 +14,9 @@ export const ETATS: Record<EtatContenu, { libelle: string; classe: string }> = {
 export const LIMITES = { titre: 120, chapo: 300, texte: 20_000 } as const;
 
 export function signer(signature: Signature) {
+  // Spec 065 : un visiteur signe « Prénom I. · Visiteur » ; sans prénom, « Un visiteur » suffit.
+  if (signature.profil === "visiteur")
+    return signature.nom === "Un visiteur" ? signature.nom : `${signature.nom} · Visiteur`;
   if (signature.profil === "eleve")
     return signature.club ? `${signature.nom} · ${signature.club}` : signature.nom;
   return signature.fonction ? `${signature.nom}, ${signature.fonction}` : signature.nom;

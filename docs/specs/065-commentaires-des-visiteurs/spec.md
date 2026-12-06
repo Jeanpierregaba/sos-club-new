@@ -13,7 +13,7 @@ avec les mêmes garde-fous que les autres (spec 062, ADR-0018), signé par son p
 
 1. Connecté avec mon compte visiteur confirmé, je vois le formulaire sous un article, comme un élève.
 2. J'envoie mon commentaire : il paraît aussitôt, signé « Awa K. · Visiteur ». Les coordonnées sont refusées, le
-   double envoi et la limite de 5 par jour s'appliquent, comme pour tous.
+   double envoi et la limite de 20 par jour s'appliquent, comme pour tous.
 3. Aucun point ne m'est crédité (un visiteur n'en a pas) ; le rédacteur de l'article est prévenu comme pour les
    autres commentaires.
 4. Je retrouve mes commentaires dans « Mes commentaires » et je peux les retirer.
@@ -26,7 +26,7 @@ avec les mêmes garde-fous que les autres (spec 062, ADR-0018), signé par son p
       club ni fonction.
 - [ ] Aucun mouvement de points n'est écrit pour un commentaire de visiteur ; le rédacteur de l'article reçoit sa
       notification.
-- [ ] Les garde-fous de la spec 062 s'appliquent au visiteur (coordonnées 422, double envoi 200, 6e envoi du jour
+- [ ] Les garde-fous de la spec 062 s'appliquent au visiteur (coordonnées 422, double envoi 200, 21e envoi du jour
       429).
 - [ ] La signature ne montre jamais le nom complet ni l'e-mail du visiteur.
 - [ ] « Mes commentaires » et le retrait par l'auteur fonctionnent pour un visiteur.

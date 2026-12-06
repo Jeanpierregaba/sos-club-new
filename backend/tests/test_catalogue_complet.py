@@ -65,7 +65,10 @@ def test_le_catalogue_montre_les_nouveaux_modules_les_notes_et_les_reserves(
     assert modules["activite"]["actions"] == ["consulter", "exporter"]
     assert modules["maintenance"]["actions"] == ["consulter", "modifier"]
     assert modules["referentiel"]["actions"] == ["creer", "modifier"]
-    assert (modules["cartes"]["disponible"], modules["cartes"]["actions"]) == (True, ["modifier"])
+    assert modules["cartes"]["actions"] == ["modifier"]
+    # Rien d'annoncé d'avance : la grille ne montre que des modules qui fonctionnent.
+    assert "disponible" not in modules["cartes"]
+    assert not {"recompenses", "notifications"} & modules.keys()
     assert "Modération" in modules["rapports"]["note"]
     assert [r["id"] for r in catalogue["reserves"]] == ["collaborateurs", "roles"]
     sensibles = {(d["module"], d["action"]) for d in catalogue["sensibles"]}

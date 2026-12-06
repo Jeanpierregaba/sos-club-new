@@ -28,6 +28,7 @@ export type DroitsEntree = Schemas["DroitsEntree"];
 export type ActivationInfo = Schemas["ActivationInfo"];
 export type Enrolement = Schemas["Enrolement"];
 export type PageInscrits = Schemas["PageInscrits"];
+export type ClubDuFiltre = Schemas["ClubDuFiltre"];
 export type InscritDetail = Schemas["InscritDetail"];
 export type ModificationInscrit = Schemas["ModificationInscrit"];
 export type PointsInscrit = Schemas["PointsInscrit"];
@@ -447,6 +448,8 @@ export const adminVoirFicheEleve = (id: string) =>
   requeteApi<FicheSortie>(`/api/admin/inscrits/${id}/fiche`);
 export const listerInscrits = (filtres: Record<string, string | number | undefined>) =>
   requeteApi<PageInscrits>(avecParametres("/api/admin/inscrits", filtres));
+export const clubsDuFiltre = (dre: string) =>
+  requeteApi<ClubDuFiltre[]>(avecParametres("/api/admin/inscrits/clubs", { dre }));
 export const chargerInscrit = (id: string) =>
   requeteApi<InscritDetail>(`/api/admin/inscrits/${id}`);
 export const effacerInscrit = (id: string, motif: string) =>
@@ -809,6 +812,17 @@ export const adminDesignerPresident = (id: string, affiliationId: string) =>
     { affiliation_id: affiliationId },
     "PUT",
   );
+// Retrait d'un élève confirmé par l'équipe, avec un motif (spec 064).
+export const adminRetirerMembre = (
+  id: string,
+  affiliationId: string,
+  version: number,
+  motif: string,
+) =>
+  envoyerJson<FicheSuivi>(`${CLUBS_ADMIN}/${id}/membres/${affiliationId}/retirer`, {
+    motif,
+    version,
+  });
 export const adminFileAffiliations = () =>
   requeteApi<FileAffiliations>(`${CLUBS_ADMIN}/affiliations`);
 export const adminDeciderAffiliations = (

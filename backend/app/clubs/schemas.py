@@ -95,6 +95,22 @@ class DecisionEntree(BaseModel):
     version: int = Field(ge=1)
 
 
+def _motif_equipe(valeur: str) -> str:
+    propre = _motif(valeur)
+    if len(propre) < 10:
+        raise ValueError("Indique un motif d'au moins 10 caractères")
+    return propre
+
+
+class RetraitEquipeEntree(BaseModel):
+    """Retrait d'un élève par l'équipe (spec 064) : le motif est lu par l'élève et gardé au journal."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    motif: Annotated[str, Field(max_length=500), AfterValidator(_motif_equipe)]
+    version: int = Field(ge=1)
+
+
 class RefusDemandeEntree(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

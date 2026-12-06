@@ -391,7 +391,7 @@ def test_le_catalogue_montre_contenus_disponible(client: TestClient, creer_colla
 
     modules = {m["id"]: m for m in client.get("/api/admin/catalogue").json()["modules"]}
 
-    assert modules["contenus"]["disponible"] is True
+    assert "contenus" in modules
     assert "Approuver" in modules["contenus"]["note"]
 
 

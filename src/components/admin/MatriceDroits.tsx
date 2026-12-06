@@ -1,12 +1,11 @@
 import { Lock, ShieldCheck } from "lucide-react";
-import { useId, useState } from "react";
+import { useId } from "react";
 
 import { cleDroit } from "@/lib/admin";
 import type { Catalogue, Droit } from "@/lib/api/client";
 
 // La grille des droits : modules en lignes, actions en colonnes. Les droits sensibles portent un bouclier :
-// ils exigent la double authentification. Les modules « à venir » se préparent déjà. Sous la grille, ce qui reste au
-// seul super-administrateur, et sous chaque module le droit qu'il emprunte ailleurs (spec 060).
+// ils exigent la double authentification. Sous la grille, ce qui reste au seul super-administrateur, et sous chaque module le droit qu'il emprunte ailleurs (spec 060).
 export function MatriceDroits({
   catalogue,
   valeur,
@@ -22,15 +21,7 @@ export function MatriceDroits({
   const sensibles = new Set(catalogue.sensibles.map(cleDroit));
   const idReserves = useId();
 
-  // Les modules « à venir » sont repliés, pour que la grille montre d'abord ce qui sert.
-  const [aVenir, setAVenir] = useState(false);
-  const enService = catalogue.modules.filter((m) => m.disponible);
-  const futurs = catalogue.modules.filter((m) => !m.disponible);
-  const modules = aVenir ? [...enService, ...futurs] : enService;
-  const cochesAVenir = futurs.reduce(
-    (n, m) => n + m.actions.filter((a) => valeur.has(`${m.id}:${a}`)).length,
-    0,
-  );
+  const modules = catalogue.modules;
 
   const basculer = (cle: string) => {
     const suivant = new Set(valeur);
@@ -64,11 +55,6 @@ export function MatriceDroits({
                   className="sticky left-0 z-10 max-w-[13rem] bg-white px-3 py-2 text-left align-top font-bold"
                 >
                   {m.libelle}
-                  {!m.disponible && (
-                    <span className="ml-2 rounded-full bg-mist px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-ink/60">
-                      À venir
-                    </span>
-                  )}
                   {m.note && (
                     <span className="mt-0.5 block text-xs font-medium leading-snug text-ink/60">
                       {m.note}
@@ -111,19 +97,6 @@ export function MatriceDroits({
           </tbody>
         </table>
       </div>
-      {futurs.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={aVenir}
-          onClick={() => setAVenir(!aVenir)}
-          className="w-full border-t px-3 py-2 text-left text-sm font-bold text-logo-blue hover:underline"
-        >
-          {aVenir ? "Masquer" : "Afficher"} les modules à venir ({futurs.length}
-          {cochesAVenir > 0 &&
-            `, dont ${cochesAVenir} droit${cochesAVenir > 1 ? "s" : ""} coché${cochesAVenir > 1 ? "s" : ""}`}
-          )
-        </button>
-      )}
       {catalogue.reserves.length > 0 && (
         <section aria-labelledby={idReserves} className="border-t px-3 py-3">
           <h3
