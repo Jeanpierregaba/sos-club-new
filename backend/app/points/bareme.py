@@ -53,6 +53,8 @@ CERTIFICATION_ENCADREUR = "encadreur.certification"
 # Spec 049 : la certification et les étoiles repartent de zéro à l'ouverture au public. Les clés de leurs gains
 # uniques portent la saison, pour que les anciennes, annulées par la remise à zéro, ne bloquent pas les nouvelles.
 SAISON = "s2"
+# Spec 068 : le club champion national du Championnat Génie Imhotep, une fois par édition.
+CHAMPION_GENIE = "club.champion_genie_imhotep"
 # Ligne technique de la correction manuelle (spec 036) : jamais un gain automatique, masquée du barème.
 ACTION_CORRECTION = "admin.correction"
 
@@ -119,6 +121,7 @@ GRILLE: tuple[Action, ...] = (
     # Le compte collectif du club : un référentiel distinct, hors de la règle des 50 % (spec 034).
     Action("club.rapport_activite", "club", "Rapport d'activité validé", 50, propose=True),
     Action("club.bilan_semestriel", "club", "Bilan semestriel validé", 100, propose=True),
+    Action(CHAMPION_GENIE, "club", "Champion national Génie Imhotep", 200),
     # Spec 036 : une correction manuelle, toujours motivée et écrite par l'admin, jamais un gain automatique.
     Action(ACTION_CORRECTION, "admin", "Correction manuelle du score", 0, actif=False),
 )  # fmt: skip
@@ -157,6 +160,8 @@ EN_SERVICE: frozenset[str] = frozenset(
         "eleve.republication",
         "encadreur.partage",
         "encadreur.republication",
+        # Spec 068 : le club champion national du Championnat Génie Imhotep.
+        CHAMPION_GENIE,
     }
 )
 

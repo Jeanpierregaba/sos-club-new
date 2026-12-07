@@ -327,13 +327,14 @@ def test_le_bareme_initial_contient_toute_la_grille(en_base: Callable[..., Any])
 
     # Les actions écrites par une spec livrée : la bienvenue élève (017), encadreur (018), la question du jour (022),
     # les articles (023), les commentaires (025), la certification (029), la spec 034 : quiz par niveau, étoiles et
-    # quiz de certification, puis la correction manuelle (036), les rapports (038), l'événement approuvé (041) et les partages vérifiés (044) ; les anciennes parts fixes du club restent,
+    # quiz de certification, puis la correction manuelle (036), les rapports (038), l'événement approuvé (041), les partages vérifiés (044) et le champion du championnat Génie Imhotep (068) ; les anciennes parts fixes du club restent,
     # désactivées.
     assert en_base(lire) == (
-        47,
+        48,
         [
             ACTION_CORRECTION,
             "club.bilan_semestriel",
+            "club.champion_genie_imhotep",
             "club.rapport_activite",
             ARTICLE_ELEVE,
             "eleve.badge",

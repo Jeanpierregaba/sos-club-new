@@ -32,7 +32,8 @@ from app.articles.models import ArticleALaUne
 from app.bibliotheque import livres_officiels
 from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
 from app.clubs import activation
-from app.clubs.models import Adhesion, Club, ClubAxe, EtatAdhesion, EtatClub
+from app.clubs.models import CLUB_EN_SERVICE, Adhesion, Club, ClubAxe, EtatAdhesion, EtatClub
+from app.clubs.requetes import encadreurs_actifs
 from app.comptes.models import Role, Sexe, Utilisateur
 from app.config import RACINE_PROJET, settings
 from app.db import SessionLocal, engine
@@ -43,6 +44,8 @@ from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.fichiers import images
 from app.fichiers.stockage import stockage
 from app.forums.models import EtatMessage, Forum, ForumMessage, VisibiliteForum
+from app.genie_imhotep.editions import aujourdhui
+from app.genie_imhotep.models import Bloc, Edition, EncadrantInscrit, EtatInscriptionGenie, Inscription, Participant
 from app.jeux import banque_initiale
 from app.moderation.models import (
     Contenu,
@@ -751,6 +754,53 @@ async def _preparer_visiteur(db: AsyncSession, utilisateur: Utilisateur) -> None
     await db.flush()
 
 
+async def _preparer_genie(db: AsyncSession) -> None:
+    """Spec 068 : la dernière édition du championnat ouverte aux inscriptions, et la fiche envoyée du club de la DRE
+    Maritime, à valider par l'équipe ; le club de dev.encadreur reste à inscrire. Une fois : rien n'est ajouté s'il
+    existe déjà une inscription."""
+    edition = await db.scalar(select(Edition).order_by(Edition.numero.desc()).limit(1))
+    if edition is None or await db.scalar(select(Inscription.id).limit(1)):
+        return
+    if edition.inscriptions_du is None and edition.close_le is None:
+        edition.inscriptions_du = aujourdhui() - timedelta(days=7)
+        edition.inscriptions_au = aujourdhui() + timedelta(days=45)
+    maritime = await _etablissement_dre(db, "maritime")
+    club = await activation.club_de(db, maritime) if maritime else None
+    if club is None or club.etat not in CLUB_EN_SERVICE:
+        return
+    membres = list(
+        await db.scalars(
+            select(Adhesion.eleve_id)
+            .where(Adhesion.club_id == club.id, Adhesion.etat == EtatAdhesion.active)
+            .order_by(Adhesion.demande_le)
+            .limit(8)
+        )
+    )
+    encadrants = list(await db.scalars(encadreurs_actifs(club.id).limit(2)))
+    if len(membres) < 6 or not encadrants:
+        return
+    maintenant = datetime.now(UTC)
+    inscription = Inscription(
+        id=uuid7(), edition_id=edition.id, club_id=club.id, etat=EtatInscriptionGenie.envoyee,
+        commune="[Test] Tsévié", chef_nom="[Test] Directeur", chef_prenom="Démonstration",
+        chef_telephone="+228 90 00 00 00", attestee_le=maintenant, envoyee_le=maintenant,
+        envoyee_par=encadrants[0], cree_par=encadrants[0],
+    )  # fmt: skip
+    db.add(inscription)
+    await db.flush()
+    for rang, eleve_id in enumerate(membres, start=1):
+        bloc, place = (Bloc.titulaire, rang) if rang <= 6 else (Bloc.remplacant, rang - 6)
+        db.add(
+            Participant(
+                id=uuid7(), inscription_id=inscription.id, edition_id=edition.id, eleve_id=eleve_id, bloc=bloc,
+                rang=place,
+            )
+        )  # fmt: skip
+    for rang, encadreur_id in enumerate(encadrants, start=1):
+        db.add(EncadrantInscrit(inscription_id=inscription.id, encadreur_id=encadreur_id, rang=rang))
+    await db.flush()
+
+
 async def semer(db: AsyncSession) -> list[dict[str, str]]:
     """Prépare tous les comptes `dev.*` et renvoie leurs accès. Valide la transaction."""
     if settings.production:
@@ -821,6 +871,7 @@ async def semer(db: AsyncSession) -> list[dict[str, str]]:
     await _preparer_quiz(db)
     await _preparer_bibliotheque(db)
     await _preparer_certification(db)
+    await _preparer_genie(db)
     journaliser(db, "comptes_de_developpement_prepares", details={"comptes": [c[0] for c in COMPTES]})
     await db.commit()
     return acces

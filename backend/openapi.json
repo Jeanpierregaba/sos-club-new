@@ -18383,6 +18383,489 @@
         }
       }
     },
+    "/api/mon-club/genie-imhotep": {
+      "get": {
+        "tags": [
+          "genie-imhotep"
+        ],
+        "summary": "Fiche Du Club",
+        "operationId": "fiche_du_club_api_mon_club_genie_imhotep_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VueGenieClub"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "genie-imhotep"
+        ],
+        "summary": "Enregistrer",
+        "operationId": "enregistrer_api_mon_club_genie_imhotep_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FicheGenieEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VueGenieClub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mon-club/genie-imhotep/envoyer": {
+      "post": {
+        "tags": [
+          "genie-imhotep"
+        ],
+        "summary": "Envoyer",
+        "operationId": "envoyer_api_mon_club_genie_imhotep_envoyer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvoiGenieEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VueGenieClub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister Editions",
+        "operationId": "lister_editions_api_admin_genie_imhotep_editions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionsGenieAdmin"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Creer Edition",
+        "operationId": "creer_edition_api_admin_genie_imhotep_editions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionGenieEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire Edition",
+        "operationId": "lire_edition_api_admin_genie_imhotep_editions__edition_id__get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Edition",
+        "operationId": "modifier_edition_api_admin_genie_imhotep_editions__edition_id__patch",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditionGenieModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/inscriptions": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister Inscriptions",
+        "operationId": "lister_inscriptions_api_admin_genie_imhotep_editions__edition_id__inscriptions_get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscriptionsGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/export.csv": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Exporter Inscriptions",
+        "operationId": "exporter_inscriptions_api_admin_genie_imhotep_editions__edition_id__export_csv_get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire Inscription",
+        "operationId": "lire_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__get",
+        "parameters": [
+          {
+            "name": "inscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inscription Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscriptionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}/valider": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Valider Inscription",
+        "operationId": "valider_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__valider_post",
+        "parameters": [
+          {
+            "name": "inscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inscription Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscriptionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}/renvoyer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Renvoyer Inscription",
+        "operationId": "renvoyer_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__renvoyer_post",
+        "parameters": [
+          {
+            "name": "inscription_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inscription Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenvoiGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscriptionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -22978,6 +23461,59 @@
         ],
         "title": "ClubFiche"
       },
+      "ClubGenie": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "prefecture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prefecture"
+          },
+          "localite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Localite"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etablissement",
+          "prefecture",
+          "localite",
+          "dre"
+        ],
+        "title": "ClubGenie"
+      },
       "ClubInscrit": {
         "properties": {
           "id": {
@@ -23943,6 +24479,32 @@
         ],
         "title": "CompteNotifications"
       },
+      "CompteursGenie": {
+        "properties": {
+          "brouillons": {
+            "type": "integer",
+            "title": "Brouillons",
+            "default": 0
+          },
+          "envoyees": {
+            "type": "integer",
+            "title": "Envoyees",
+            "default": 0
+          },
+          "validees": {
+            "type": "integer",
+            "title": "Validees",
+            "default": 0
+          },
+          "a_corriger": {
+            "type": "integer",
+            "title": "A Corriger",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "CompteursGenie"
+      },
       "ConfirmationEmailInfo": {
         "properties": {
           "prenom": {
@@ -24238,6 +24800,19 @@
           "version"
         ],
         "title": "DecisionEntree"
+      },
+      "DecisionGenieEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "DecisionGenieEntree"
       },
       "DecisionModerationEntree": {
         "properties": {
@@ -25249,6 +25824,329 @@
         ],
         "title": "EchecLot"
       },
+      "EditionGenieAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "type": "string",
+            "title": "Annee Scolaire"
+          },
+          "inscriptions_du": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Du"
+          },
+          "inscriptions_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Au"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          },
+          "close_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Close Le"
+          },
+          "ouverte": {
+            "type": "boolean",
+            "title": "Ouverte"
+          },
+          "champion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Champion"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "inscriptions": {
+            "$ref": "#/components/schemas/CompteursGenie"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "numero",
+          "annee_scolaire",
+          "inscriptions_du",
+          "inscriptions_au",
+          "coup_envoi",
+          "close_le",
+          "ouverte",
+          "champion",
+          "version",
+          "inscriptions"
+        ],
+        "title": "EditionGenieAdmin"
+      },
+      "EditionGenieClub": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "type": "string",
+            "title": "Annee Scolaire"
+          },
+          "inscriptions_du": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Du"
+          },
+          "inscriptions_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Au"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          },
+          "ouverte": {
+            "type": "boolean",
+            "title": "Ouverte"
+          },
+          "close": {
+            "type": "boolean",
+            "title": "Close"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "numero",
+          "annee_scolaire",
+          "inscriptions_du",
+          "inscriptions_au",
+          "coup_envoi",
+          "ouverte",
+          "close"
+        ],
+        "title": "EditionGenieClub"
+      },
+      "EditionGenieEntree": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "maximum": 99.0,
+            "minimum": 2.0,
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{4}$",
+            "title": "Annee Scolaire"
+          },
+          "inscriptions_du": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Du"
+          },
+          "inscriptions_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Au"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "annee_scolaire"
+        ],
+        "title": "EditionGenieEntree"
+      },
+      "EditionGenieModification": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "numero": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 99.0,
+                "minimum": 2.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Annee Scolaire"
+          },
+          "inscriptions_du": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Du"
+          },
+          "inscriptions_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Au"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "EditionGenieModification",
+        "description": "Seuls les champs envoyés changent."
+      },
+      "EditionsGenieAdmin": {
+        "properties": {
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/EditionGenieAdmin"
+            },
+            "type": "array",
+            "title": "Editions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "editions"
+        ],
+        "title": "EditionsGenieAdmin"
+      },
       "EffacementEntree": {
         "properties": {
           "mot_de_passe": {
@@ -25565,6 +26463,83 @@
         ],
         "title": "EmailEntree"
       },
+      "EncadrantGenie": {
+        "properties": {
+          "encadreur_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encadreur Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "prenoms": {
+            "type": "string",
+            "title": "Prenoms"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          },
+          "rattache": {
+            "type": "boolean",
+            "title": "Rattache"
+          }
+        },
+        "type": "object",
+        "required": [
+          "encadreur_id",
+          "nom",
+          "prenoms",
+          "telephone",
+          "rattache"
+        ],
+        "title": "EncadrantGenie"
+      },
+      "EncadrantGenieChoix": {
+        "properties": {
+          "encadreur_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Encadreur Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "prenoms": {
+            "type": "string",
+            "title": "Prenoms"
+          },
+          "telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telephone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "encadreur_id",
+          "nom",
+          "prenoms",
+          "telephone"
+        ],
+        "title": "EncadrantGenieChoix"
+      },
       "EncadreurDuClub": {
         "properties": {
           "id": {
@@ -25646,6 +26621,24 @@
           "qr_svg"
         ],
         "title": "Enrolement"
+      },
+      "EnvoiGenieEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "attestation": {
+            "type": "boolean",
+            "title": "Attestation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "attestation"
+        ],
+        "title": "EnvoiGenieEntree"
       },
       "ErreurPartie": {
         "properties": {
@@ -26702,6 +27695,16 @@
           "version_charte"
         ],
         "title": "EtatInscription"
+      },
+      "EtatInscriptionGenie": {
+        "type": "string",
+        "enum": [
+          "brouillon",
+          "envoyee",
+          "validee",
+          "a_corriger"
+        ],
+        "title": "EtatInscriptionGenie"
       },
       "EtatLien": {
         "properties": {
@@ -28129,6 +29132,278 @@
         ],
         "title": "FicheEntree",
         "description": "Une fiche complète : à l'inscription comme à la correction depuis l'espace."
+      },
+      "FicheGenie": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatInscriptionGenie"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "commune": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commune"
+          },
+          "chef_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Nom"
+          },
+          "chef_prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Prenom"
+          },
+          "chef_telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Telephone"
+          },
+          "chef_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Email"
+          },
+          "titulaires": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenie"
+            },
+            "type": "array",
+            "title": "Titulaires"
+          },
+          "remplacants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenie"
+            },
+            "type": "array",
+            "title": "Remplacants"
+          },
+          "encadrants": {
+            "items": {
+              "$ref": "#/components/schemas/EncadrantGenie"
+            },
+            "type": "array",
+            "title": "Encadrants"
+          },
+          "attestee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attestee Le"
+          },
+          "envoyee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Le"
+          },
+          "envoyee_par": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Par"
+          },
+          "decide_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide Le"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etat",
+          "version",
+          "commune",
+          "chef_nom",
+          "chef_prenom",
+          "chef_telephone",
+          "chef_email",
+          "titulaires",
+          "remplacants",
+          "encadrants",
+          "attestee_le",
+          "envoyee_le",
+          "envoyee_par",
+          "decide_le",
+          "motif"
+        ],
+        "title": "FicheGenie"
+      },
+      "FicheGenieEntree": {
+        "properties": {
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "commune": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commune"
+          },
+          "chef_nom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Nom"
+          },
+          "chef_prenom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Prenom"
+          },
+          "chef_telephone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Telephone"
+          },
+          "chef_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Email"
+          },
+          "titulaires": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenieEntree"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Titulaires"
+          },
+          "remplacants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenieEntree"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Remplacants"
+          },
+          "encadrants": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Encadrants"
+          }
+        },
+        "type": "object",
+        "title": "FicheGenieEntree"
       },
       "FicheModification": {
         "properties": {
@@ -29987,6 +31262,263 @@
         ],
         "title": "InscriptionEntree"
       },
+      "InscriptionGenieAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatInscriptionGenie"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "commune": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commune"
+          },
+          "chef_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Nom"
+          },
+          "chef_prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Prenom"
+          },
+          "chef_telephone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Telephone"
+          },
+          "chef_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chef Email"
+          },
+          "titulaires": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenie"
+            },
+            "type": "array",
+            "title": "Titulaires"
+          },
+          "remplacants": {
+            "items": {
+              "$ref": "#/components/schemas/ParticipantGenie"
+            },
+            "type": "array",
+            "title": "Remplacants"
+          },
+          "encadrants": {
+            "items": {
+              "$ref": "#/components/schemas/EncadrantGenie"
+            },
+            "type": "array",
+            "title": "Encadrants"
+          },
+          "attestee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attestee Le"
+          },
+          "envoyee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Le"
+          },
+          "envoyee_par": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Par"
+          },
+          "decide_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide Le"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "edition_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Edition Id"
+          },
+          "club": {
+            "$ref": "#/components/schemas/ClubGenie"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etat",
+          "version",
+          "commune",
+          "chef_nom",
+          "chef_prenom",
+          "chef_telephone",
+          "chef_email",
+          "titulaires",
+          "remplacants",
+          "encadrants",
+          "attestee_le",
+          "envoyee_le",
+          "envoyee_par",
+          "decide_le",
+          "motif",
+          "edition_id",
+          "club",
+          "signalements"
+        ],
+        "title": "InscriptionGenieAdmin"
+      },
+      "InscriptionGenieResume": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "club_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Club Id"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatInscriptionGenie"
+          },
+          "titulaires": {
+            "type": "integer",
+            "title": "Titulaires"
+          },
+          "remplacants": {
+            "type": "integer",
+            "title": "Remplacants"
+          },
+          "encadrants": {
+            "type": "integer",
+            "title": "Encadrants"
+          },
+          "envoyee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Envoyee Le"
+          },
+          "signalements": {
+            "type": "integer",
+            "title": "Signalements"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "club_id",
+          "club",
+          "etablissement",
+          "dre",
+          "etat",
+          "titulaires",
+          "remplacants",
+          "encadrants",
+          "envoyee_le",
+          "signalements"
+        ],
+        "title": "InscriptionGenieResume"
+      },
       "InscriptionVisiteur": {
         "properties": {
           "prenom": {
@@ -30075,6 +31607,22 @@
           "majeur_ou_accord"
         ],
         "title": "InscriptionVisiteur"
+      },
+      "InscriptionsGenieAdmin": {
+        "properties": {
+          "inscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/InscriptionGenieResume"
+            },
+            "type": "array",
+            "title": "Inscriptions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inscriptions"
+        ],
+        "title": "InscriptionsGenieAdmin"
       },
       "Inscrit": {
         "properties": {
@@ -31855,6 +33403,40 @@
         ],
         "title": "MembreEquipe",
         "description": "Un encadrant du club, vu par les autres encadrants : un adulte identifié par son nom."
+      },
+      "MembreGenieChoix": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "prenoms": {
+            "type": "string",
+            "title": "Prenoms"
+          },
+          "classe": {
+            "type": "string",
+            "title": "Classe"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id",
+          "nom",
+          "prenoms",
+          "classe",
+          "pseudonyme"
+        ],
+        "title": "MembreGenieChoix"
       },
       "MembresDuClub": {
         "properties": {
@@ -33863,6 +35445,98 @@
         ],
         "title": "PartageAuteur",
         "description": "Une déclaration, vue par son auteur : jamais publique."
+      },
+      "ParticipantGenie": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "prenoms": {
+            "type": "string",
+            "title": "Prenoms"
+          },
+          "classe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classe"
+          },
+          "pseudonyme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pseudonyme"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          },
+          "membre": {
+            "type": "boolean",
+            "title": "Membre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id",
+          "nom",
+          "prenoms",
+          "classe",
+          "pseudonyme",
+          "contact",
+          "membre"
+        ],
+        "title": "ParticipantGenie"
+      },
+      "ParticipantGenieEntree": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "contact": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id"
+        ],
+        "title": "ParticipantGenieEntree",
+        "description": "Le nom, les prénoms et la classe viennent du compte de l'élève : toute autre valeur envoyée est ignorée."
       },
       "PartieQuelAxe": {
         "properties": {
@@ -36779,6 +38453,26 @@
           "email"
         ],
         "title": "RenvoiEntree"
+      },
+      "RenvoiGenieEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "motif"
+        ],
+        "title": "RenvoiGenieEntree"
       },
       "RenvoiSortie": {
         "properties": {
@@ -39952,6 +41646,61 @@
           "club"
         ],
         "title": "Vue"
+      },
+      "VueGenieClub": {
+        "properties": {
+          "edition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EditionGenieClub"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modifiable": {
+            "type": "boolean",
+            "title": "Modifiable"
+          },
+          "club": {
+            "$ref": "#/components/schemas/ClubGenie"
+          },
+          "inscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FicheGenie"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "membres": {
+            "items": {
+              "$ref": "#/components/schemas/MembreGenieChoix"
+            },
+            "type": "array",
+            "title": "Membres"
+          },
+          "encadrants": {
+            "items": {
+              "$ref": "#/components/schemas/EncadrantGenieChoix"
+            },
+            "type": "array",
+            "title": "Encadrants"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edition",
+          "modifiable",
+          "club",
+          "inscription",
+          "membres",
+          "encadrants"
+        ],
+        "title": "VueGenieClub"
       },
       "app__admin__schemas__ActivationEntree": {
         "properties": {

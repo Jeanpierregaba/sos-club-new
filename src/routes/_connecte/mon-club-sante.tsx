@@ -2,9 +2,15 @@ import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-rout
 import { ArrowLeft } from "lucide-react";
 
 import { EspaceClubSante } from "@/components/clubs/MonClubSante";
+import { CarteGenieClub } from "@/components/genie-imhotep/CarteGenieClub";
 import { ClassementDuClub } from "@/components/espace/MesClassements";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
-import { chargerAffiliationsDuClub, chargerMonClubSante, ErreurApi } from "@/lib/api/client";
+import {
+  chargerAffiliationsDuClub,
+  chargerGenieClub,
+  chargerMonClubSante,
+  ErreurApi,
+} from "@/lib/api/client";
 
 // « Mon Club Santé » (spec 033) : l'espace partagé des encadreurs du club de leur établissement.
 export const Route = createFileRoute("/_connecte/mon-club-sante")({
@@ -14,15 +20,17 @@ export const Route = createFileRoute("/_connecte/mon-club-sante")({
   },
   loader: async () => {
     try {
-      const [club, affiliations] = await Promise.all([
+      const [club, affiliations, genie] = await Promise.all([
         chargerMonClubSante(),
         chargerAffiliationsDuClub(),
+        // Le championnat (spec 068) : sans lui, la page s'affiche quand même.
+        chargerGenieClub().catch(() => null),
       ]);
-      return { club, affiliations, message: null };
+      return { club, affiliations, genie, message: null };
     } catch (e) {
       // Compte pas encore vérifié, ou pas encore rattaché : la page le dit simplement.
       if (e instanceof ErreurApi && (e.statut === 403 || e.statut === 404))
-        return { club: null, affiliations: null, message: e.message };
+        return { club: null, affiliations: null, genie: null, message: e.message };
       throw e;
     }
   },
@@ -37,7 +45,7 @@ export const Route = createFileRoute("/_connecte/mon-club-sante")({
 });
 
 function PageMonClubSante() {
-  const { club, affiliations, message } = Route.useLoaderData();
+  const { club, affiliations, genie, message } = Route.useLoaderData();
   const router = useRouter();
 
   return (
@@ -64,6 +72,7 @@ function PageMonClubSante() {
               affiliations={affiliations}
               onRafraichir={() => router.invalidate()}
             />
+            <CarteGenieClub vue={genie} />
             <ClassementDuClub />
           </>
         ) : (

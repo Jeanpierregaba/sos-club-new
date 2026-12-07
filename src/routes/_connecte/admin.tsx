@@ -26,6 +26,7 @@ import {
   ScrollText,
   ShieldCheck,
   Star,
+  Trophy,
   UserCheck,
   UserCog,
   Users,
@@ -128,6 +129,12 @@ function entrees(admin: AdminMoi): Entree[] {
       libelle: "Certification",
       i: Award,
       visible: peut(admin, "quiz", "consulter"),
+    },
+    {
+      to: "/admin/genie-imhotep",
+      libelle: "Génie Imhotep",
+      i: Trophy,
+      visible: peut(admin, "genie_imhotep", "consulter"),
     },
     {
       to: "/admin/bibliotheque",

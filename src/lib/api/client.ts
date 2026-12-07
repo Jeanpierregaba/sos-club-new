@@ -8,6 +8,17 @@ import type { components } from "./schema.gen";
 
 type Schemas = components["schemas"];
 export type Moi = Schemas["Moi"];
+// Championnat Génie Imhotep (spec 068).
+export type VueGenieClub = Schemas["VueGenieClub"];
+export type FicheGenie = Schemas["FicheGenie"];
+export type FicheGenieEntree = Schemas["FicheGenieEntree"];
+export type ParticipantGenie = Schemas["ParticipantGenie"];
+export type EtatInscriptionGenie = Schemas["EtatInscriptionGenie"];
+export type EditionGenieAdmin = Schemas["EditionGenieAdmin"];
+export type EditionGenieEntree = Schemas["EditionGenieEntree"];
+export type EditionGenieModification = Schemas["EditionGenieModification"];
+export type InscriptionGenieResume = Schemas["InscriptionGenieResume"];
+export type InscriptionGenieAdmin = Schemas["InscriptionGenieAdmin"];
 export type EtapeCode = Schemas["EtapeCode"];
 export type EtapeConfirmation = Schemas["EtapeConfirmation"];
 export type AdminMoi = Schemas["AdminMoi"];
@@ -1633,3 +1644,51 @@ export const adminExclureDuForum = (id: string, messageId: string, motif: string
   envoyerJson<void>(`/api/admin/forums/${id}/exclusions`, { message_id: messageId, motif });
 export const adminReadmettreDansForum = (id: string, exclusionId: string) =>
   requeteApi<void>(`/api/admin/forums/${id}/exclusions/${exclusionId}`, { method: "DELETE" });
+
+// Championnat Génie Imhotep (spec 068) : la fiche du club, puis l'équipe.
+const GENIE_CLUB = "/api/mon-club/genie-imhotep";
+export const chargerGenieClub = () => requeteApi<VueGenieClub>(GENIE_CLUB);
+export const enregistrerGenieClub = (fiche: FicheGenieEntree) =>
+  envoyerJson<VueGenieClub>(GENIE_CLUB, fiche, "PUT");
+export const envoyerGenieClub = (version: number, attestation: boolean) =>
+  envoyerJson<VueGenieClub>(`${GENIE_CLUB}/envoyer`, { version, attestation });
+
+const GENIE_ADMIN = "/api/admin/genie-imhotep";
+export const chargerEditionsGenie = () =>
+  requeteApi<Schemas["EditionsGenieAdmin"]>(`${GENIE_ADMIN}/editions`);
+export const chargerEditionGenie = (id: string) =>
+  requeteApi<EditionGenieAdmin>(`${GENIE_ADMIN}/editions/${id}`);
+export const creerEditionGenie = (entree: EditionGenieEntree) =>
+  envoyerJson<EditionGenieAdmin>(`${GENIE_ADMIN}/editions`, entree);
+export const modifierEditionGenie = (id: string, entree: EditionGenieModification) =>
+  envoyerJson<EditionGenieAdmin>(`${GENIE_ADMIN}/editions/${id}`, entree, "PATCH");
+export const chargerInscriptionsGenie = (editionId: string) =>
+  requeteApi<Schemas["InscriptionsGenieAdmin"]>(
+    `${GENIE_ADMIN}/editions/${editionId}/inscriptions`,
+  );
+// Le CSV des participants : un refus de l'API (double authentification, droit) se lit comme un message.
+export async function exporterInscriptionsGenie(editionId: string): Promise<Blob> {
+  let reponse: Response;
+  try {
+    reponse = await envoyer(`${GENIE_ADMIN}/editions/${editionId}/export.csv`, { method: "GET" });
+  } catch {
+    throw new ErreurApi(0, MESSAGE_INDISPONIBLE);
+  }
+  if (!reponse.ok) {
+    const corps = (await reponse.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new ErreurApi(
+      reponse.status,
+      typeof corps?.detail === "string" ? corps.detail : MESSAGE_INDISPONIBLE,
+    );
+  }
+  return reponse.blob();
+}
+export const chargerInscriptionGenie = (id: string) =>
+  requeteApi<InscriptionGenieAdmin>(`${GENIE_ADMIN}/inscriptions/${id}`);
+export const validerInscriptionGenie = (id: string, version: number) =>
+  envoyerJson<InscriptionGenieAdmin>(`${GENIE_ADMIN}/inscriptions/${id}/valider`, { version });
+export const renvoyerInscriptionGenie = (id: string, version: number, motif: string) =>
+  envoyerJson<InscriptionGenieAdmin>(`${GENIE_ADMIN}/inscriptions/${id}/renvoyer`, {
+    version,
+    motif,
+  });

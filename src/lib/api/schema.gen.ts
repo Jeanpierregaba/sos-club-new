@@ -5842,6 +5842,162 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mon-club/genie-imhotep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fiche Du Club */
+        get: operations["fiche_du_club_api_mon_club_genie_imhotep_get"];
+        /** Enregistrer */
+        put: operations["enregistrer_api_mon_club_genie_imhotep_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mon-club/genie-imhotep/envoyer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envoyer */
+        post: operations["envoyer_api_mon_club_genie_imhotep_envoyer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Editions */
+        get: operations["lister_editions_api_admin_genie_imhotep_editions_get"];
+        put?: never;
+        /** Creer Edition */
+        post: operations["creer_edition_api_admin_genie_imhotep_editions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Edition */
+        get: operations["lire_edition_api_admin_genie_imhotep_editions__edition_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Modifier Edition */
+        patch: operations["modifier_edition_api_admin_genie_imhotep_editions__edition_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/inscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Inscriptions */
+        get: operations["lister_inscriptions_api_admin_genie_imhotep_editions__edition_id__inscriptions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/export.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporter Inscriptions */
+        get: operations["exporter_inscriptions_api_admin_genie_imhotep_editions__edition_id__export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Inscription */
+        get: operations["lire_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}/valider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider Inscription */
+        post: operations["valider_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__valider_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/inscriptions/{inscription_id}/renvoyer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renvoyer Inscription */
+        post: operations["renvoyer_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__renvoyer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -7551,6 +7707,24 @@ export interface components {
              */
             actualites: components["schemas"]["ResumeArticle"][];
         };
+        /** ClubGenie */
+        ClubGenie: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+            /** Prefecture */
+            prefecture: string | null;
+            /** Localite */
+            localite: string | null;
+            /** Dre */
+            dre: string;
+        };
         /**
          * ClubInscrit
          * @description Le club d'un élève, vu dans sa fiche admin (spec 019). Aucune donnée nominative de plus.
@@ -7900,6 +8074,29 @@ export interface components {
             /** Non Lues */
             non_lues: number;
         };
+        /** CompteursGenie */
+        CompteursGenie: {
+            /**
+             * Brouillons
+             * @default 0
+             */
+            brouillons: number;
+            /**
+             * Envoyees
+             * @default 0
+             */
+            envoyees: number;
+            /**
+             * Validees
+             * @default 0
+             */
+            validees: number;
+            /**
+             * A Corriger
+             * @default 0
+             */
+            a_corriger: number;
+        };
         /** ConfirmationEmailInfo */
         ConfirmationEmailInfo: {
             /** Prenom */
@@ -8015,6 +8212,11 @@ export interface components {
         };
         /** DecisionEntree */
         DecisionEntree: {
+            /** Version */
+            version: number;
+        };
+        /** DecisionGenieEntree */
+        DecisionGenieEntree: {
             /** Version */
             version: number;
         };
@@ -8370,6 +8572,91 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** EditionGenieAdmin */
+        EditionGenieAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: number;
+            /** Annee Scolaire */
+            annee_scolaire: string;
+            /** Inscriptions Du */
+            inscriptions_du: string | null;
+            /** Inscriptions Au */
+            inscriptions_au: string | null;
+            /** Coup Envoi */
+            coup_envoi: string | null;
+            /** Close Le */
+            close_le: string | null;
+            /** Ouverte */
+            ouverte: boolean;
+            /** Champion */
+            champion: string | null;
+            /** Version */
+            version: number;
+            inscriptions: components["schemas"]["CompteursGenie"];
+        };
+        /** EditionGenieClub */
+        EditionGenieClub: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Numero */
+            numero: number;
+            /** Annee Scolaire */
+            annee_scolaire: string;
+            /** Inscriptions Du */
+            inscriptions_du: string | null;
+            /** Inscriptions Au */
+            inscriptions_au: string | null;
+            /** Coup Envoi */
+            coup_envoi: string | null;
+            /** Ouverte */
+            ouverte: boolean;
+            /** Close */
+            close: boolean;
+        };
+        /** EditionGenieEntree */
+        EditionGenieEntree: {
+            /** Numero */
+            numero: number;
+            /** Annee Scolaire */
+            annee_scolaire: string;
+            /** Inscriptions Du */
+            inscriptions_du?: string | null;
+            /** Inscriptions Au */
+            inscriptions_au?: string | null;
+            /** Coup Envoi */
+            coup_envoi?: string | null;
+        };
+        /**
+         * EditionGenieModification
+         * @description Seuls les champs envoyés changent.
+         */
+        EditionGenieModification: {
+            /** Version */
+            version: number;
+            /** Numero */
+            numero?: number | null;
+            /** Annee Scolaire */
+            annee_scolaire?: string | null;
+            /** Inscriptions Du */
+            inscriptions_du?: string | null;
+            /** Inscriptions Au */
+            inscriptions_au?: string | null;
+            /** Coup Envoi */
+            coup_envoi?: string | null;
+        };
+        /** EditionsGenieAdmin */
+        EditionsGenieAdmin: {
+            /** Editions */
+            editions: components["schemas"]["EditionGenieAdmin"][];
+        };
         /** EffacementEntree */
         EffacementEntree: {
             /** Mot De Passe */
@@ -8496,6 +8783,36 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** EncadrantGenie */
+        EncadrantGenie: {
+            /**
+             * Encadreur Id
+             * Format: uuid
+             */
+            encadreur_id: string;
+            /** Nom */
+            nom: string;
+            /** Prenoms */
+            prenoms: string;
+            /** Telephone */
+            telephone: string | null;
+            /** Rattache */
+            rattache: boolean;
+        };
+        /** EncadrantGenieChoix */
+        EncadrantGenieChoix: {
+            /**
+             * Encadreur Id
+             * Format: uuid
+             */
+            encadreur_id: string;
+            /** Nom */
+            nom: string;
+            /** Prenoms */
+            prenoms: string;
+            /** Telephone */
+            telephone: string | null;
+        };
         /**
          * EncadreurDuClub
          * @description Un encadrant rattaché au club : un adulte, identifié par son nom et sa fonction.
@@ -8535,6 +8852,13 @@ export interface components {
             secret: string;
             /** Qr Svg */
             qr_svg: string;
+        };
+        /** EnvoiGenieEntree */
+        EnvoiGenieEntree: {
+            /** Version */
+            version: number;
+            /** Attestation */
+            attestation: boolean;
         };
         /**
          * ErreurPartie
@@ -8885,6 +9209,11 @@ export interface components {
             /** Version Charte */
             version_charte: string;
         };
+        /**
+         * EtatInscriptionGenie
+         * @enum {string}
+         */
+        EtatInscriptionGenie: "brouillon" | "envoyee" | "validee" | "a_corriger";
         /** EtatLien */
         EtatLien: {
             /** Valide */
@@ -9383,6 +9712,64 @@ export interface components {
              * @constant
              */
             engagement: true;
+        };
+        /** FicheGenie */
+        FicheGenie: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            etat: components["schemas"]["EtatInscriptionGenie"];
+            /** Version */
+            version: number;
+            /** Commune */
+            commune: string | null;
+            /** Chef Nom */
+            chef_nom: string | null;
+            /** Chef Prenom */
+            chef_prenom: string | null;
+            /** Chef Telephone */
+            chef_telephone: string | null;
+            /** Chef Email */
+            chef_email: string | null;
+            /** Titulaires */
+            titulaires: components["schemas"]["ParticipantGenie"][];
+            /** Remplacants */
+            remplacants: components["schemas"]["ParticipantGenie"][];
+            /** Encadrants */
+            encadrants: components["schemas"]["EncadrantGenie"][];
+            /** Attestee Le */
+            attestee_le: string | null;
+            /** Envoyee Le */
+            envoyee_le: string | null;
+            /** Envoyee Par */
+            envoyee_par: string | null;
+            /** Decide Le */
+            decide_le: string | null;
+            /** Motif */
+            motif: string | null;
+        };
+        /** FicheGenieEntree */
+        FicheGenieEntree: {
+            /** Version */
+            version?: number | null;
+            /** Commune */
+            commune?: string | null;
+            /** Chef Nom */
+            chef_nom?: string | null;
+            /** Chef Prenom */
+            chef_prenom?: string | null;
+            /** Chef Telephone */
+            chef_telephone?: string | null;
+            /** Chef Email */
+            chef_email?: string | null;
+            /** Titulaires */
+            titulaires?: components["schemas"]["ParticipantGenieEntree"][];
+            /** Remplacants */
+            remplacants?: components["schemas"]["ParticipantGenieEntree"][];
+            /** Encadrants */
+            encadrants?: string[];
         };
         /** FicheModification */
         FicheModification: {
@@ -9944,6 +10331,81 @@ export interface components {
             proposition?: components["schemas"]["Proposition"] | null;
             fiche: components["schemas"]["FicheEntree"];
         };
+        /** InscriptionGenieAdmin */
+        InscriptionGenieAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            etat: components["schemas"]["EtatInscriptionGenie"];
+            /** Version */
+            version: number;
+            /** Commune */
+            commune: string | null;
+            /** Chef Nom */
+            chef_nom: string | null;
+            /** Chef Prenom */
+            chef_prenom: string | null;
+            /** Chef Telephone */
+            chef_telephone: string | null;
+            /** Chef Email */
+            chef_email: string | null;
+            /** Titulaires */
+            titulaires: components["schemas"]["ParticipantGenie"][];
+            /** Remplacants */
+            remplacants: components["schemas"]["ParticipantGenie"][];
+            /** Encadrants */
+            encadrants: components["schemas"]["EncadrantGenie"][];
+            /** Attestee Le */
+            attestee_le: string | null;
+            /** Envoyee Le */
+            envoyee_le: string | null;
+            /** Envoyee Par */
+            envoyee_par: string | null;
+            /** Decide Le */
+            decide_le: string | null;
+            /** Motif */
+            motif: string | null;
+            /**
+             * Edition Id
+             * Format: uuid
+             */
+            edition_id: string;
+            club: components["schemas"]["ClubGenie"];
+            /** Signalements */
+            signalements: number;
+        };
+        /** InscriptionGenieResume */
+        InscriptionGenieResume: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Club Id
+             * Format: uuid
+             */
+            club_id: string;
+            /** Club */
+            club: string;
+            /** Etablissement */
+            etablissement: string;
+            /** Dre */
+            dre: string;
+            etat: components["schemas"]["EtatInscriptionGenie"];
+            /** Titulaires */
+            titulaires: number;
+            /** Remplacants */
+            remplacants: number;
+            /** Encadrants */
+            encadrants: number;
+            /** Envoyee Le */
+            envoyee_le: string | null;
+            /** Signalements */
+            signalements: number;
+        };
         /** InscriptionVisiteur */
         InscriptionVisiteur: {
             /** Prenom */
@@ -9972,6 +10434,11 @@ export interface components {
              * @constant
              */
             majeur_ou_accord: true;
+        };
+        /** InscriptionsGenieAdmin */
+        InscriptionsGenieAdmin: {
+            /** Inscriptions */
+            inscriptions: components["schemas"]["InscriptionGenieResume"][];
         };
         /** Inscrit */
         Inscrit: {
@@ -10539,6 +11006,22 @@ export interface components {
             moi: boolean;
             /** Signalement En Attente */
             signalement_en_attente: boolean;
+        };
+        /** MembreGenieChoix */
+        MembreGenieChoix: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Nom */
+            nom: string;
+            /** Prenoms */
+            prenoms: string;
+            /** Classe */
+            classe: string;
+            /** Pseudonyme */
+            pseudonyme: string;
         };
         /** MembresDuClub */
         MembresDuClub: {
@@ -11228,6 +11711,39 @@ export interface components {
              * Format: date-time
              */
             declare_le: string;
+        };
+        /** ParticipantGenie */
+        ParticipantGenie: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Nom */
+            nom: string;
+            /** Prenoms */
+            prenoms: string;
+            /** Classe */
+            classe: string | null;
+            /** Pseudonyme */
+            pseudonyme: string | null;
+            /** Contact */
+            contact: string | null;
+            /** Membre */
+            membre: boolean;
+        };
+        /**
+         * ParticipantGenieEntree
+         * @description Le nom, les prénoms et la classe viennent du compte de l'élève : toute autre valeur envoyée est ignorée.
+         */
+        ParticipantGenieEntree: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Contact */
+            contact?: string | null;
         };
         /**
          * PartieQuelAxe
@@ -12115,6 +12631,13 @@ export interface components {
         RenvoiEntree: {
             /** Email */
             email: string;
+        };
+        /** RenvoiGenieEntree */
+        RenvoiGenieEntree: {
+            /** Version */
+            version: number;
+            /** Motif */
+            motif: string;
         };
         /**
          * RenvoiSortie
@@ -13293,6 +13816,18 @@ export interface components {
          * @enum {string}
          */
         Vue: "national" | "dre" | "club";
+        /** VueGenieClub */
+        VueGenieClub: {
+            edition: components["schemas"]["EditionGenieClub"] | null;
+            /** Modifiable */
+            modifiable: boolean;
+            club: components["schemas"]["ClubGenie"];
+            inscription: components["schemas"]["FicheGenie"] | null;
+            /** Membres */
+            membres: components["schemas"]["MembreGenieChoix"][];
+            /** Encadrants */
+            encadrants: components["schemas"]["EncadrantGenieChoix"][];
+        };
         /** ActivationEntree */
         app__admin__schemas__ActivationEntree: {
             /** Jeton */
@@ -25350,6 +25885,372 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fiche_du_club_api_mon_club_genie_imhotep_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VueGenieClub"];
+                };
+            };
+        };
+    };
+    enregistrer_api_mon_club_genie_imhotep_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FicheGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VueGenieClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    envoyer_api_mon_club_genie_imhotep_envoyer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnvoiGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VueGenieClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_editions_api_admin_genie_imhotep_editions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionsGenieAdmin"];
+                };
+            };
+        };
+    };
+    creer_edition_api_admin_genie_imhotep_editions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_edition_api_admin_genie_imhotep_editions__edition_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_edition_api_admin_genie_imhotep_editions__edition_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditionGenieModification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_inscriptions_api_admin_genie_imhotep_editions__edition_id__inscriptions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InscriptionsGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exporter_inscriptions_api_admin_genie_imhotep_editions__edition_id__export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InscriptionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    valider_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__valider_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InscriptionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renvoyer_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__renvoyer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inscription_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenvoiGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InscriptionGenieAdmin"];
                 };
             };
             /** @description Validation Error */

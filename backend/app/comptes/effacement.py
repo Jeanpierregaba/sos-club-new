@@ -34,6 +34,7 @@ from app.comptes.motdepasse import hacher, verifier
 from app.comptes.service import TropDEssais, _reserver_essai, _supprimer_essai, couper_sessions, empreinte
 from app.eleves.models import Eleve, FicheEleve, FicheEleveAxe, FicheEleveParcours
 from app.encadreurs.models import Encadreur, Fonction
+from app.genie_imhotep.models import Participant
 from app.moderation.models import Contenu, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.service import retirer_definitivement
 from app.notifications.models import Notification
@@ -219,6 +220,8 @@ async def effacer(
         .where(Visiteur.utilisateur_id == compte.id)
         .values(ville="", region=None, sexe=None, statut=None)
     )
+    # Spec 068 : la fiche du championnat garde la place de l'élève, « Ancien membre », sans son contact.
+    await db.execute(update(Participant).where(Participant.eleve_id == compte.id).values(contact=None))
     # Les cartes gardent leur numéro (jamais réattribué) mais ne désignent plus personne : « compte supprimé ».
     await db.execute(update(Carte).where(Carte.utilisateur_id == compte.id).values(utilisateur_id=None))
     await db.execute(

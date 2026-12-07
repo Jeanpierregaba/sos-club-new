@@ -61,6 +61,7 @@ import { Route as ConnecteAdminDoubleAuthentificationRouteImport } from './route
 import { Route as ConnecteAdminEncadrantsRouteImport } from './routes/_connecte/admin/encadrants'
 import { Route as ConnecteAdminEncadreursRouteImport } from './routes/_connecte/admin/encadreurs'
 import { Route as ConnecteAdminExportsRouteImport } from './routes/_connecte/admin/exports'
+import { Route as ConnecteAdminGenieImhotepRouteImport } from './routes/_connecte/admin/genie-imhotep'
 import { Route as ConnecteAdminJournalRouteImport } from './routes/_connecte/admin/journal'
 import { Route as ConnecteAdminMaintenanceRouteImport } from './routes/_connecte/admin/maintenance'
 import { Route as ConnecteAdminModerationRouteImport } from './routes/_connecte/admin/moderation'
@@ -75,6 +76,7 @@ import { Route as ConnecteMesForumsIndexRouteImport } from './routes/_connecte/m
 import { Route as ConnecteMesForumsIdRouteImport } from './routes/_connecte/mes-forums.$id'
 import { Route as ConnecteMesForumsNouveauRouteImport } from './routes/_connecte/mes-forums.nouveau'
 import { Route as ConnecteMonClubIndexRouteImport } from './routes/_connecte/mon-club.index'
+import { Route as ConnecteMonClubGenieImhotepRouteImport } from './routes/_connecte/mon-club.genie-imhotep'
 import { Route as ConnecteQuizIndexRouteImport } from './routes/_connecte/quiz.index'
 import { Route as ConnecteQuizIdRouteImport } from './routes/_connecte/quiz.$id'
 import { Route as ConnecteRapportsIndexRouteImport } from './routes/_connecte/rapports.index'
@@ -96,6 +98,8 @@ import { Route as ConnecteAdminCollaborateursIndexRouteImport } from './routes/_
 import { Route as ConnecteAdminCollaborateursIdRouteImport } from './routes/_connecte/admin/collaborateurs.$id'
 import { Route as ConnecteAdminForumsIndexRouteImport } from './routes/_connecte/admin/forums.index'
 import { Route as ConnecteAdminForumsIdRouteImport } from './routes/_connecte/admin/forums.$id'
+import { Route as ConnecteAdminGenieImhotepIndexRouteImport } from './routes/_connecte/admin/genie-imhotep.index'
+import { Route as ConnecteAdminGenieImhotepEditionIdRouteImport } from './routes/_connecte/admin/genie-imhotep.$editionId'
 import { Route as ConnecteAdminInscritsIndexRouteImport } from './routes/_connecte/admin/inscrits.index'
 import { Route as ConnecteAdminInscritsIdRouteImport } from './routes/_connecte/admin/inscrits.$id'
 import { Route as ConnecteAdminPointsIndexRouteImport } from './routes/_connecte/admin/points.index'
@@ -390,6 +394,12 @@ const ConnecteAdminExportsRoute = ConnecteAdminExportsRouteImport.update({
   path: '/exports',
   getParentRoute: () => ConnecteAdminRoute,
 } as any)
+const ConnecteAdminGenieImhotepRoute =
+  ConnecteAdminGenieImhotepRouteImport.update({
+    id: '/genie-imhotep',
+    path: '/genie-imhotep',
+    getParentRoute: () => ConnecteAdminRoute,
+  } as any)
 const ConnecteAdminJournalRoute = ConnecteAdminJournalRouteImport.update({
   id: '/journal',
   path: '/journal',
@@ -465,6 +475,12 @@ const ConnecteMonClubIndexRoute = ConnecteMonClubIndexRouteImport.update({
   path: '/mon-club/',
   getParentRoute: () => ConnecteRoute,
 } as any)
+const ConnecteMonClubGenieImhotepRoute =
+  ConnecteMonClubGenieImhotepRouteImport.update({
+    id: '/mon-club/genie-imhotep',
+    path: '/mon-club/genie-imhotep',
+    getParentRoute: () => ConnecteRoute,
+  } as any)
 const ConnecteQuizIndexRoute = ConnecteQuizIndexRouteImport.update({
   id: '/quiz/',
   path: '/quiz/',
@@ -585,6 +601,18 @@ const ConnecteAdminForumsIdRoute = ConnecteAdminForumsIdRouteImport.update({
   path: '/forums/$id',
   getParentRoute: () => ConnecteAdminRoute,
 } as any)
+const ConnecteAdminGenieImhotepIndexRoute =
+  ConnecteAdminGenieImhotepIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ConnecteAdminGenieImhotepRoute,
+  } as any)
+const ConnecteAdminGenieImhotepEditionIdRoute =
+  ConnecteAdminGenieImhotepEditionIdRouteImport.update({
+    id: '/$editionId',
+    path: '/$editionId',
+    getParentRoute: () => ConnecteAdminGenieImhotepRoute,
+  } as any)
 const ConnecteAdminInscritsIndexRoute =
   ConnecteAdminInscritsIndexRouteImport.update({
     id: '/inscrits/',
@@ -810,6 +838,7 @@ export interface FileRoutesByFullPath {
   '/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
   '/admin/encadreurs': typeof ConnecteAdminEncadreursRoute
   '/admin/exports': typeof ConnecteAdminExportsRoute
+  '/admin/genie-imhotep': typeof ConnecteAdminGenieImhotepRouteWithChildren
   '/admin/journal': typeof ConnecteAdminJournalRoute
   '/admin/maintenance': typeof ConnecteAdminMaintenanceRoute
   '/admin/moderation': typeof ConnecteAdminModerationRoute
@@ -821,6 +850,7 @@ export interface FileRoutesByFullPath {
   '/mes-articles/nouveau': typeof ConnecteMesArticlesNouveauRoute
   '/mes-forums/$id': typeof ConnecteMesForumsIdRoute
   '/mes-forums/nouveau': typeof ConnecteMesForumsNouveauRoute
+  '/mon-club/genie-imhotep': typeof ConnecteMonClubGenieImhotepRoute
   '/quiz/$id': typeof ConnecteQuizIdRoute
   '/rapports/$id': typeof ConnecteRapportsIdRoute
   '/genie-imhotep/hall-of-fame/$edition': typeof GenieImhotepHallOfFameEditionRoute
@@ -841,6 +871,7 @@ export interface FileRoutesByFullPath {
   '/admin/certification/suivi': typeof ConnecteAdminCertificationSuiviRoute
   '/admin/collaborateurs/$id': typeof ConnecteAdminCollaborateursIdRoute
   '/admin/forums/$id': typeof ConnecteAdminForumsIdRoute
+  '/admin/genie-imhotep/$editionId': typeof ConnecteAdminGenieImhotepEditionIdRoute
   '/admin/inscrits/$id': typeof ConnecteAdminInscritsIdRoute
   '/admin/points/annees': typeof ConnecteAdminPointsAnneesRoute
   '/admin/points/bareme': typeof ConnecteAdminPointsBaremeRoute
@@ -865,6 +896,7 @@ export interface FileRoutesByFullPath {
   '/admin/certification/': typeof ConnecteAdminCertificationIndexRoute
   '/admin/collaborateurs/': typeof ConnecteAdminCollaborateursIndexRoute
   '/admin/forums/': typeof ConnecteAdminForumsIndexRoute
+  '/admin/genie-imhotep/': typeof ConnecteAdminGenieImhotepIndexRoute
   '/admin/inscrits/': typeof ConnecteAdminInscritsIndexRoute
   '/admin/points/': typeof ConnecteAdminPointsIndexRoute
   '/admin/quiz/': typeof ConnecteAdminQuizIndexRoute
@@ -932,6 +964,7 @@ export interface FileRoutesByTo {
   '/mes-articles/nouveau': typeof ConnecteMesArticlesNouveauRoute
   '/mes-forums/$id': typeof ConnecteMesForumsIdRoute
   '/mes-forums/nouveau': typeof ConnecteMesForumsNouveauRoute
+  '/mon-club/genie-imhotep': typeof ConnecteMonClubGenieImhotepRoute
   '/quiz/$id': typeof ConnecteQuizIdRoute
   '/rapports/$id': typeof ConnecteRapportsIdRoute
   '/genie-imhotep/hall-of-fame/$edition': typeof GenieImhotepHallOfFameEditionRoute
@@ -952,6 +985,7 @@ export interface FileRoutesByTo {
   '/admin/certification/suivi': typeof ConnecteAdminCertificationSuiviRoute
   '/admin/collaborateurs/$id': typeof ConnecteAdminCollaborateursIdRoute
   '/admin/forums/$id': typeof ConnecteAdminForumsIdRoute
+  '/admin/genie-imhotep/$editionId': typeof ConnecteAdminGenieImhotepEditionIdRoute
   '/admin/inscrits/$id': typeof ConnecteAdminInscritsIdRoute
   '/admin/points/annees': typeof ConnecteAdminPointsAnneesRoute
   '/admin/points/bareme': typeof ConnecteAdminPointsBaremeRoute
@@ -976,6 +1010,7 @@ export interface FileRoutesByTo {
   '/admin/certification': typeof ConnecteAdminCertificationIndexRoute
   '/admin/collaborateurs': typeof ConnecteAdminCollaborateursIndexRoute
   '/admin/forums': typeof ConnecteAdminForumsIndexRoute
+  '/admin/genie-imhotep': typeof ConnecteAdminGenieImhotepIndexRoute
   '/admin/inscrits': typeof ConnecteAdminInscritsIndexRoute
   '/admin/points': typeof ConnecteAdminPointsIndexRoute
   '/admin/quiz': typeof ConnecteAdminQuizIndexRoute
@@ -1041,6 +1076,7 @@ export interface FileRoutesById {
   '/_connecte/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
   '/_connecte/admin/encadreurs': typeof ConnecteAdminEncadreursRoute
   '/_connecte/admin/exports': typeof ConnecteAdminExportsRoute
+  '/_connecte/admin/genie-imhotep': typeof ConnecteAdminGenieImhotepRouteWithChildren
   '/_connecte/admin/journal': typeof ConnecteAdminJournalRoute
   '/_connecte/admin/maintenance': typeof ConnecteAdminMaintenanceRoute
   '/_connecte/admin/moderation': typeof ConnecteAdminModerationRoute
@@ -1052,6 +1088,7 @@ export interface FileRoutesById {
   '/_connecte/mes-articles/nouveau': typeof ConnecteMesArticlesNouveauRoute
   '/_connecte/mes-forums/$id': typeof ConnecteMesForumsIdRoute
   '/_connecte/mes-forums/nouveau': typeof ConnecteMesForumsNouveauRoute
+  '/_connecte/mon-club/genie-imhotep': typeof ConnecteMonClubGenieImhotepRoute
   '/_connecte/quiz/$id': typeof ConnecteQuizIdRoute
   '/_connecte/rapports/$id': typeof ConnecteRapportsIdRoute
   '/genie-imhotep/hall-of-fame/$edition': typeof GenieImhotepHallOfFameEditionRoute
@@ -1072,6 +1109,7 @@ export interface FileRoutesById {
   '/_connecte/admin/certification/suivi': typeof ConnecteAdminCertificationSuiviRoute
   '/_connecte/admin/collaborateurs/$id': typeof ConnecteAdminCollaborateursIdRoute
   '/_connecte/admin/forums/$id': typeof ConnecteAdminForumsIdRoute
+  '/_connecte/admin/genie-imhotep/$editionId': typeof ConnecteAdminGenieImhotepEditionIdRoute
   '/_connecte/admin/inscrits/$id': typeof ConnecteAdminInscritsIdRoute
   '/_connecte/admin/points/annees': typeof ConnecteAdminPointsAnneesRoute
   '/_connecte/admin/points/bareme': typeof ConnecteAdminPointsBaremeRoute
@@ -1096,6 +1134,7 @@ export interface FileRoutesById {
   '/_connecte/admin/certification/': typeof ConnecteAdminCertificationIndexRoute
   '/_connecte/admin/collaborateurs/': typeof ConnecteAdminCollaborateursIndexRoute
   '/_connecte/admin/forums/': typeof ConnecteAdminForumsIndexRoute
+  '/_connecte/admin/genie-imhotep/': typeof ConnecteAdminGenieImhotepIndexRoute
   '/_connecte/admin/inscrits/': typeof ConnecteAdminInscritsIndexRoute
   '/_connecte/admin/points/': typeof ConnecteAdminPointsIndexRoute
   '/_connecte/admin/quiz/': typeof ConnecteAdminQuizIndexRoute
@@ -1161,6 +1200,7 @@ export interface FileRouteTypes {
     | '/admin/encadrants'
     | '/admin/encadreurs'
     | '/admin/exports'
+    | '/admin/genie-imhotep'
     | '/admin/journal'
     | '/admin/maintenance'
     | '/admin/moderation'
@@ -1172,6 +1212,7 @@ export interface FileRouteTypes {
     | '/mes-articles/nouveau'
     | '/mes-forums/$id'
     | '/mes-forums/nouveau'
+    | '/mon-club/genie-imhotep'
     | '/quiz/$id'
     | '/rapports/$id'
     | '/genie-imhotep/hall-of-fame/$edition'
@@ -1192,6 +1233,7 @@ export interface FileRouteTypes {
     | '/admin/certification/suivi'
     | '/admin/collaborateurs/$id'
     | '/admin/forums/$id'
+    | '/admin/genie-imhotep/$editionId'
     | '/admin/inscrits/$id'
     | '/admin/points/annees'
     | '/admin/points/bareme'
@@ -1216,6 +1258,7 @@ export interface FileRouteTypes {
     | '/admin/certification/'
     | '/admin/collaborateurs/'
     | '/admin/forums/'
+    | '/admin/genie-imhotep/'
     | '/admin/inscrits/'
     | '/admin/points/'
     | '/admin/quiz/'
@@ -1283,6 +1326,7 @@ export interface FileRouteTypes {
     | '/mes-articles/nouveau'
     | '/mes-forums/$id'
     | '/mes-forums/nouveau'
+    | '/mon-club/genie-imhotep'
     | '/quiz/$id'
     | '/rapports/$id'
     | '/genie-imhotep/hall-of-fame/$edition'
@@ -1303,6 +1347,7 @@ export interface FileRouteTypes {
     | '/admin/certification/suivi'
     | '/admin/collaborateurs/$id'
     | '/admin/forums/$id'
+    | '/admin/genie-imhotep/$editionId'
     | '/admin/inscrits/$id'
     | '/admin/points/annees'
     | '/admin/points/bareme'
@@ -1327,6 +1372,7 @@ export interface FileRouteTypes {
     | '/admin/certification'
     | '/admin/collaborateurs'
     | '/admin/forums'
+    | '/admin/genie-imhotep'
     | '/admin/inscrits'
     | '/admin/points'
     | '/admin/quiz'
@@ -1391,6 +1437,7 @@ export interface FileRouteTypes {
     | '/_connecte/admin/encadrants'
     | '/_connecte/admin/encadreurs'
     | '/_connecte/admin/exports'
+    | '/_connecte/admin/genie-imhotep'
     | '/_connecte/admin/journal'
     | '/_connecte/admin/maintenance'
     | '/_connecte/admin/moderation'
@@ -1402,6 +1449,7 @@ export interface FileRouteTypes {
     | '/_connecte/mes-articles/nouveau'
     | '/_connecte/mes-forums/$id'
     | '/_connecte/mes-forums/nouveau'
+    | '/_connecte/mon-club/genie-imhotep'
     | '/_connecte/quiz/$id'
     | '/_connecte/rapports/$id'
     | '/genie-imhotep/hall-of-fame/$edition'
@@ -1422,6 +1470,7 @@ export interface FileRouteTypes {
     | '/_connecte/admin/certification/suivi'
     | '/_connecte/admin/collaborateurs/$id'
     | '/_connecte/admin/forums/$id'
+    | '/_connecte/admin/genie-imhotep/$editionId'
     | '/_connecte/admin/inscrits/$id'
     | '/_connecte/admin/points/annees'
     | '/_connecte/admin/points/bareme'
@@ -1446,6 +1495,7 @@ export interface FileRouteTypes {
     | '/_connecte/admin/certification/'
     | '/_connecte/admin/collaborateurs/'
     | '/_connecte/admin/forums/'
+    | '/_connecte/admin/genie-imhotep/'
     | '/_connecte/admin/inscrits/'
     | '/_connecte/admin/points/'
     | '/_connecte/admin/quiz/'
@@ -1864,6 +1914,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnecteAdminExportsRouteImport
       parentRoute: typeof ConnecteAdminRoute
     }
+    '/_connecte/admin/genie-imhotep': {
+      id: '/_connecte/admin/genie-imhotep'
+      path: '/genie-imhotep'
+      fullPath: '/admin/genie-imhotep'
+      preLoaderRoute: typeof ConnecteAdminGenieImhotepRouteImport
+      parentRoute: typeof ConnecteAdminRoute
+    }
     '/_connecte/admin/journal': {
       id: '/_connecte/admin/journal'
       path: '/journal'
@@ -1960,6 +2017,13 @@ declare module '@tanstack/react-router' {
       path: '/mon-club'
       fullPath: '/mon-club/'
       preLoaderRoute: typeof ConnecteMonClubIndexRouteImport
+      parentRoute: typeof ConnecteRoute
+    }
+    '/_connecte/mon-club/genie-imhotep': {
+      id: '/_connecte/mon-club/genie-imhotep'
+      path: '/mon-club/genie-imhotep'
+      fullPath: '/mon-club/genie-imhotep'
+      preLoaderRoute: typeof ConnecteMonClubGenieImhotepRouteImport
       parentRoute: typeof ConnecteRoute
     }
     '/_connecte/quiz/': {
@@ -2108,6 +2172,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/forums/$id'
       preLoaderRoute: typeof ConnecteAdminForumsIdRouteImport
       parentRoute: typeof ConnecteAdminRoute
+    }
+    '/_connecte/admin/genie-imhotep/': {
+      id: '/_connecte/admin/genie-imhotep/'
+      path: '/'
+      fullPath: '/admin/genie-imhotep/'
+      preLoaderRoute: typeof ConnecteAdminGenieImhotepIndexRouteImport
+      parentRoute: typeof ConnecteAdminGenieImhotepRoute
+    }
+    '/_connecte/admin/genie-imhotep/$editionId': {
+      id: '/_connecte/admin/genie-imhotep/$editionId'
+      path: '/$editionId'
+      fullPath: '/admin/genie-imhotep/$editionId'
+      preLoaderRoute: typeof ConnecteAdminGenieImhotepEditionIdRouteImport
+      parentRoute: typeof ConnecteAdminGenieImhotepRoute
     }
     '/_connecte/admin/inscrits/': {
       id: '/_connecte/admin/inscrits/'
@@ -2377,6 +2455,23 @@ const ConnecteAdminCertificationRouteWithChildren =
     ConnecteAdminCertificationRouteChildren,
   )
 
+interface ConnecteAdminGenieImhotepRouteChildren {
+  ConnecteAdminGenieImhotepEditionIdRoute: typeof ConnecteAdminGenieImhotepEditionIdRoute
+  ConnecteAdminGenieImhotepIndexRoute: typeof ConnecteAdminGenieImhotepIndexRoute
+}
+
+const ConnecteAdminGenieImhotepRouteChildren: ConnecteAdminGenieImhotepRouteChildren =
+  {
+    ConnecteAdminGenieImhotepEditionIdRoute:
+      ConnecteAdminGenieImhotepEditionIdRoute,
+    ConnecteAdminGenieImhotepIndexRoute: ConnecteAdminGenieImhotepIndexRoute,
+  }
+
+const ConnecteAdminGenieImhotepRouteWithChildren =
+  ConnecteAdminGenieImhotepRoute._addFileChildren(
+    ConnecteAdminGenieImhotepRouteChildren,
+  )
+
 interface ConnecteAdminPointsRouteChildren {
   ConnecteAdminPointsAnneesRoute: typeof ConnecteAdminPointsAnneesRoute
   ConnecteAdminPointsBaremeRoute: typeof ConnecteAdminPointsBaremeRoute
@@ -2454,6 +2549,7 @@ interface ConnecteAdminRouteChildren {
   ConnecteAdminEncadrantsRoute: typeof ConnecteAdminEncadrantsRoute
   ConnecteAdminEncadreursRoute: typeof ConnecteAdminEncadreursRoute
   ConnecteAdminExportsRoute: typeof ConnecteAdminExportsRoute
+  ConnecteAdminGenieImhotepRoute: typeof ConnecteAdminGenieImhotepRouteWithChildren
   ConnecteAdminJournalRoute: typeof ConnecteAdminJournalRoute
   ConnecteAdminMaintenanceRoute: typeof ConnecteAdminMaintenanceRoute
   ConnecteAdminModerationRoute: typeof ConnecteAdminModerationRoute
@@ -2484,6 +2580,7 @@ const ConnecteAdminRouteChildren: ConnecteAdminRouteChildren = {
   ConnecteAdminEncadrantsRoute: ConnecteAdminEncadrantsRoute,
   ConnecteAdminEncadreursRoute: ConnecteAdminEncadreursRoute,
   ConnecteAdminExportsRoute: ConnecteAdminExportsRoute,
+  ConnecteAdminGenieImhotepRoute: ConnecteAdminGenieImhotepRouteWithChildren,
   ConnecteAdminJournalRoute: ConnecteAdminJournalRoute,
   ConnecteAdminMaintenanceRoute: ConnecteAdminMaintenanceRoute,
   ConnecteAdminModerationRoute: ConnecteAdminModerationRoute,
@@ -2522,6 +2619,7 @@ interface ConnecteRouteChildren {
   ConnecteMesArticlesNouveauRoute: typeof ConnecteMesArticlesNouveauRoute
   ConnecteMesForumsIdRoute: typeof ConnecteMesForumsIdRoute
   ConnecteMesForumsNouveauRoute: typeof ConnecteMesForumsNouveauRoute
+  ConnecteMonClubGenieImhotepRoute: typeof ConnecteMonClubGenieImhotepRoute
   ConnecteQuizIdRoute: typeof ConnecteQuizIdRoute
   ConnecteRapportsIdRoute: typeof ConnecteRapportsIdRoute
   ConnecteMesArticlesIndexRoute: typeof ConnecteMesArticlesIndexRoute
@@ -2555,6 +2653,7 @@ const ConnecteRouteChildren: ConnecteRouteChildren = {
   ConnecteMesArticlesNouveauRoute: ConnecteMesArticlesNouveauRoute,
   ConnecteMesForumsIdRoute: ConnecteMesForumsIdRoute,
   ConnecteMesForumsNouveauRoute: ConnecteMesForumsNouveauRoute,
+  ConnecteMonClubGenieImhotepRoute: ConnecteMonClubGenieImhotepRoute,
   ConnecteQuizIdRoute: ConnecteQuizIdRoute,
   ConnecteRapportsIdRoute: ConnecteRapportsIdRoute,
   ConnecteMesArticlesIndexRoute: ConnecteMesArticlesIndexRoute,
