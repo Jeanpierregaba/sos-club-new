@@ -14340,6 +14340,245 @@
         }
       }
     },
+    "/api/admin/moderation/{contenu_id}/photos": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Ajouter Photo",
+        "operationId": "ajouter_photo_api_admin_moderation__contenu_id__photos_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{contenu_id}/photos/{photo_id}/remplacer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Remplacer Photo",
+        "operationId": "remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{contenu_id}/photos/{photo_id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Photo",
+        "operationId": "modifier_photo_api_admin_moderation__contenu_id__photos__photo_id__patch",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Photo",
+        "operationId": "retirer_photo_api_admin_moderation__contenu_id__photos__photo_id__delete",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Photo Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/quiz/vies": {
       "get": {
         "tags": [
@@ -18992,6 +19231,11 @@
                 "type": "null"
               }
             ]
+          },
+          "photos_modifiables": {
+            "type": "boolean",
+            "title": "Photos Modifiables",
+            "default": false
           }
         },
         "type": "object",
@@ -20244,6 +20488,47 @@
         ],
         "title": "Body_ajouter_photo_api_admin_articles__contenu_id__photos_post"
       },
+      "Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post": {
+        "properties": {
+          "fichier": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fichier"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "attestation": {
+            "type": "boolean",
+            "title": "Attestation",
+            "default": false
+          },
+          "legende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legende"
+          },
+          "couverture": {
+            "type": "boolean",
+            "title": "Couverture",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "fichier",
+          "version"
+        ],
+        "title": "Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post"
+      },
       "Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post": {
         "properties": {
           "fichier": {
@@ -20389,6 +20674,42 @@
           "fichier"
         ],
         "title": "Body_deposer_fichier_api_admin_bibliotheque__ressource_id__fichier_put"
+      },
+      "Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post": {
+        "properties": {
+          "fichier": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fichier"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "attestation": {
+            "type": "boolean",
+            "title": "Attestation",
+            "default": false
+          },
+          "legende": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legende"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fichier",
+          "version"
+        ],
+        "title": "Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post"
       },
       "CandidatAdmin": {
         "properties": {
@@ -33743,6 +34064,10 @@
           "effacee": {
             "type": "boolean",
             "title": "Effacee"
+          },
+          "par_equipe": {
+            "type": "boolean",
+            "title": "Par Equipe"
           }
         },
         "type": "object",
@@ -33755,7 +34080,8 @@
           "hauteur",
           "attestation",
           "attestee_le",
-          "effacee"
+          "effacee",
+          "par_equipe"
         ],
         "title": "PhotoModeration"
       },

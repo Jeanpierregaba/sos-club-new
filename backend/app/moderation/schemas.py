@@ -99,6 +99,8 @@ class PhotoModeration(BaseModel):
     attestation: str
     attestee_le: datetime
     effacee: bool
+    # Ajoutée (et attestée) par un collaborateur, pas par l'auteur (spec 067) : celui qui approuve le sait.
+    par_equipe: bool
 
 
 class ApercuModeration(ElementFile):
@@ -111,6 +113,9 @@ class ApercuModeration(ElementFile):
     fiche_actuelle: FicheActuelle | None = None
     # Spec 038 : ce qui est propre à un rapport (référence, période, documents, doublons, points prévus).
     rapport: RapportModeration | None = None
+    # Spec 067 : le collaborateur peut ajouter, remplacer ou retirer les photos (article ou actualité, en attente ou
+    # en ligne sans version de travail de l'auteur).
+    photos_modifiables: bool = False
 
 
 # Rapports (spec 038) -------------------------------------------------------------------------------------------

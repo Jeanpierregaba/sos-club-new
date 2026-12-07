@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Replace, Star, Trash2 } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,9 @@ import {
   retirerPhoto,
   urlPhotoAuteur,
   type ArticleAuteur,
+  type EnvoiPhoto,
   type Nature,
+  type TaillePhoto,
 } from "@/lib/api/client";
 
 export const MAX_PHOTOS = 5;
@@ -23,6 +25,45 @@ export const TEXTE_ATTESTATION =
   "J'ai l'accord des personnes reconnaissables sur cette photo et, pour un élève mineur, celui de son parent ou tuteur.";
 // Seuls ces formats : un iPhone convertit alors sa photo en JPEG avant l'envoi.
 const FORMATS = "image/jpeg,image/png,image/webp";
+
+export type PhotoGalerie = {
+  id: string;
+  legende?: string | null;
+  couverture: boolean;
+  ordre: number;
+  largeur: number;
+  hauteur: number;
+  effacee: boolean;
+};
+
+// Ce que la galerie lit d'un sujet (un article de l'auteur, un aperçu de modération) : son identifiant, sa version
+// et ses photos.
+export type VueSujet<P extends PhotoGalerie = PhotoGalerie> = {
+  id: string;
+  version: number;
+  photos: P[];
+};
+
+type ModificationPhoto = {
+  version: number;
+  legende?: string | null;
+  couverture?: boolean;
+  ordre?: number;
+};
+
+// Les appels de la galerie. `remplacer` est facultatif : sans lui, le bouton « Remplacer » n'apparaît pas.
+export type OperationsPhotos<T> = {
+  envoyer: (id: string, entree: EnvoiPhoto, progression: (f: number) => void) => Promise<T>;
+  remplacer?: (
+    id: string,
+    photoId: string,
+    entree: EnvoiPhoto,
+    progression: (f: number) => void,
+  ) => Promise<T>;
+  modifier: (id: string, photoId: string, entree: ModificationPhoto) => Promise<T>;
+  retirer: (id: string, photoId: string, version: number) => Promise<T>;
+  url: (id: string, photoId: string, taille: TaillePhoto) => string;
+};
 
 // Les photos d'un article dans l'éditeur (spec 024) : une couverture et une galerie, 5 au plus. Chaque envoi exige
 // l'attestation de l'auteur (Q8). Chaque opération renvoie l'article à jour, avec sa nouvelle version.
@@ -37,20 +78,6 @@ export function Photos({
   onArticle: (article: ArticleAuteur) => void;
   nature?: Nature;
 }) {
-  const [fichier, setFichier] = useState<File | null>(null);
-  const [legende, setLegende] = useState("");
-  const [couverture, setCouverture] = useState(false);
-  const [attestation, setAttestation] = useState(false);
-  const [progression, setProgression] = useState<number | null>(null);
-  const [erreur, setErreur] = useState<string | null>(null);
-  const [enCours, setEnCours] = useState(false);
-  const [champ, setChamp] = useState(0);
-  // Les actions passent l'une après l'autre, chacune avec la version la plus récente : enregistrer une légende
-  // puis cliquer aussitôt sur « Retirer » ne donne jamais de conflit de version.
-  const file = useRef<Promise<unknown>>(Promise.resolve());
-  const courant = useRef(article);
-  courant.current = article;
-
   if (!article)
     return (
       <section className="rounded-3xl bg-card p-5 shadow-card sm:p-7">
@@ -60,20 +87,68 @@ export function Photos({
         </p>
       </section>
     );
+  return (
+    <GaleriePhotos
+      sujet={article}
+      vue={(a) => a}
+      modifiable={modifiable}
+      onSujet={onArticle}
+      operations={{
+        envoyer: (id, entree, progression) => envoyerPhoto(id, entree, progression, nature),
+        modifier: (id, photoId, entree) => modifierPhoto(id, photoId, entree, nature),
+        retirer: (id, photoId, version) => retirerPhoto(id, photoId, version, nature),
+        url: (id, photoId, taille) => urlPhotoAuteur(id, photoId, taille, nature),
+      }}
+    />
+  );
+}
 
-  const photos = article.photos;
+// La galerie modifiable, commune à l'auteur et à l'équipe (spec 067).
+export function GaleriePhotos<T, P extends PhotoGalerie = PhotoGalerie>({
+  sujet,
+  vue,
+  modifiable,
+  onSujet,
+  operations,
+  details,
+  className = "space-y-4 rounded-3xl bg-card p-5 shadow-card sm:p-7",
+}: {
+  sujet: T;
+  vue: (sujet: T) => VueSujet<P>;
+  modifiable: boolean;
+  onSujet: (sujet: T) => void;
+  operations: OperationsPhotos<T>;
+  // Ce que l'appelant ajoute sous chaque photo (l'attestation, pour l'équipe).
+  details?: (photo: P) => ReactNode;
+  className?: string;
+}) {
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [legende, setLegende] = useState("");
+  const [couverture, setCouverture] = useState(false);
+  const [attestation, setAttestation] = useState(false);
+  const [aRemplacer, setARemplacer] = useState<string | null>(null);
+  const [progression, setProgression] = useState<number | null>(null);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [enCours, setEnCours] = useState(false);
+  const [champ, setChamp] = useState(0);
+  // Les actions passent l'une après l'autre, chacune avec la version la plus récente : enregistrer une légende
+  // puis cliquer aussitôt sur « Retirer » ne donne jamais de conflit de version.
+  const file = useRef<Promise<unknown>>(Promise.resolve());
+  const courant = useRef(sujet);
+  courant.current = sujet;
+
+  const { id, photos } = vue(sujet);
   if (!modifiable && photos.length === 0) return null;
+  const remplacee = aRemplacer ? photos.find((p) => p.id === aRemplacer) : undefined;
 
-  function agir(action: (a: ArticleAuteur) => Promise<ArticleAuteur>) {
+  function agir(action: (v: VueSujet<P>) => Promise<T>) {
     const suite = file.current.then(async () => {
-      const actuel = courant.current;
-      if (!actuel) return;
       setErreur(null);
       setEnCours(true);
       try {
-        const resultat = await action(actuel);
+        const resultat = await action(vue(courant.current));
         courant.current = resultat;
-        onArticle(resultat);
+        onSujet(resultat);
       } catch (e) {
         setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
       } finally {
@@ -85,22 +160,27 @@ export function Photos({
     return suite;
   }
 
+  const viderFormulaire = () => {
+    setFichier(null);
+    setLegende("");
+    setCouverture(false);
+    setAttestation(false);
+    setARemplacer(null);
+    setChamp((c) => c + 1);
+  };
+
   const envoyer = () =>
-    agir(async (a) => {
+    agir(async (v) => {
       if (!fichier) throw new ErreurApi(422, "Choisis une photo.");
       if (fichier.size > OCTETS_MAX)
         throw new ErreurApi(422, "Cette photo dépasse 8 Mo : réduis-la avant de l'envoyer.");
-      const resultat = await envoyerPhoto(
-        a.id,
-        { fichier, version: a.version, legende, couverture },
-        setProgression,
-        nature,
-      );
-      setFichier(null);
-      setLegende("");
-      setCouverture(false);
-      setAttestation(false);
-      setChamp((c) => c + 1);
+      const entree = { fichier, version: v.version, legende, couverture };
+      // La photo visée, si elle est encore là : retirée entre-temps, l'envoi devient un ajout comme le formulaire.
+      const resultat =
+        remplacee && operations.remplacer
+          ? await operations.remplacer(v.id, remplacee.id, entree, setProgression)
+          : await operations.envoyer(v.id, entree, setProgression);
+      viderFormulaire();
       return resultat;
     });
 
@@ -109,24 +189,20 @@ export function Photos({
     const voisine = photos[index + sens];
     const photo = photos[index];
     if (!voisine || !photo) return;
-    void agir(async (a) => {
-      const premier = await modifierPhoto(
-        a.id,
-        photo.id,
-        { version: a.version, ordre: voisine.ordre },
-        nature,
-      );
-      return modifierPhoto(
-        a.id,
-        voisine.id,
-        { version: premier.version, ordre: photo.ordre },
-        nature,
-      );
+    void agir(async (v) => {
+      const premier = await operations.modifier(v.id, photo.id, {
+        version: v.version,
+        ordre: voisine.ordre,
+      });
+      return operations.modifier(v.id, voisine.id, {
+        version: vue(premier).version,
+        ordre: photo.ordre,
+      });
     });
   };
 
   return (
-    <section className="space-y-4 rounded-3xl bg-card p-5 shadow-card sm:p-7">
+    <section className={className}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-display text-xl text-ink">Photos</h2>
         <span className="text-xs text-muted-foreground">
@@ -145,7 +221,7 @@ export function Photos({
                   </p>
                 ) : (
                   <img
-                    src={urlPhotoAuteur(article.id, p.id, "vignette", nature)}
+                    src={operations.url(id, p.id, "vignette")}
                     alt={p.legende ?? "Photo de l'article"}
                     width={p.largeur}
                     height={p.hauteur}
@@ -162,6 +238,7 @@ export function Photos({
               {modifiable ? (
                 <>
                   <Input
+                    key={`${p.id}-${p.legende ?? ""}`}
                     defaultValue={p.legende ?? ""}
                     maxLength={200}
                     aria-label="Légende"
@@ -170,13 +247,11 @@ export function Photos({
                     onBlur={(e) => {
                       const valeur = e.target.value.trim();
                       if (valeur !== (p.legende ?? ""))
-                        void agir((a) =>
-                          modifierPhoto(
-                            a.id,
-                            p.id,
-                            { version: a.version, legende: valeur || null },
-                            nature,
-                          ),
+                        void agir((v) =>
+                          operations.modifier(v.id, p.id, {
+                            version: v.version,
+                            legende: valeur || null,
+                          }),
                         );
                     }}
                     className="h-9 text-sm"
@@ -189,13 +264,11 @@ export function Photos({
                         size="sm"
                         disabled={enCours}
                         onClick={() =>
-                          agir((a) =>
-                            modifierPhoto(
-                              a.id,
-                              p.id,
-                              { version: a.version, couverture: true },
-                              nature,
-                            ),
+                          agir((v) =>
+                            operations.modifier(v.id, p.id, {
+                              version: v.version,
+                              couverture: true,
+                            }),
                           )
                         }
                         className="h-8 rounded-full px-3 text-xs font-bold"
@@ -231,14 +304,31 @@ export function Photos({
                         </Button>
                       </>
                     )}
+                    {operations.remplacer && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={enCours}
+                        aria-pressed={aRemplacer === p.id}
+                        onClick={() => {
+                          setARemplacer(aRemplacer === p.id ? null : p.id);
+                          setCouverture(false);
+                        }}
+                        className="h-8 rounded-full px-3 text-xs font-bold"
+                      >
+                        <Replace className="size-3" /> Remplacer
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       disabled={enCours}
                       onClick={() => {
-                        if (window.confirm("Retirer cette photo de l'article ?"))
-                          void agir((a) => retirerPhoto(a.id, p.id, a.version, nature));
+                        if (!window.confirm("Retirer cette photo de l'article ?")) return;
+                        if (aRemplacer === p.id) setARemplacer(null);
+                        void agir((v) => operations.retirer(v.id, p.id, v.version));
                       }}
                       className="h-8 rounded-full px-3 text-xs font-bold text-logo-red"
                     >
@@ -249,19 +339,23 @@ export function Photos({
               ) : (
                 p.legende && <p className="text-xs text-muted-foreground">{p.legende}</p>
               )}
+              {details?.(p)}
             </li>
           ))}
         </ul>
       )}
 
-      {modifiable && photos.length < MAX_PHOTOS && (
+      {modifiable && (photos.length < MAX_PHOTOS || remplacee) && (
         <div className="space-y-3 rounded-2xl border border-dashed p-4">
-          <Label htmlFor="photo" className="flex items-center gap-2">
-            <ImagePlus className="size-4" /> Ajouter une photo
+          <Label htmlFor={`photo-${id}`} className="flex items-center gap-2">
+            {remplacee ? <Replace className="size-4" /> : <ImagePlus className="size-4" />}
+            {remplacee
+              ? `Remplacer la photo${remplacee.legende ? ` « ${remplacee.legende} »` : ""}`
+              : "Ajouter une photo"}
           </Label>
           <Input
             key={champ}
-            id="photo"
+            id={`photo-${id}`}
             type="file"
             accept={FORMATS}
             disabled={enCours}
@@ -271,13 +365,17 @@ export function Photos({
             value={legende}
             maxLength={200}
             onChange={(e) => setLegende(e.target.value)}
-            placeholder="Légende (facultative)"
+            placeholder={
+              remplacee ? "Nouvelle légende (sinon, la légende actuelle)" : "Légende (facultative)"
+            }
             aria-label="Légende de la nouvelle photo"
           />
-          <label className="flex items-center gap-3 text-sm">
-            <Checkbox checked={couverture} onCheckedChange={(v) => setCouverture(v === true)} />
-            En faire la photo de couverture
-          </label>
+          {!remplacee && (
+            <label className="flex items-center gap-3 text-sm">
+              <Checkbox checked={couverture} onCheckedChange={(v) => setCouverture(v === true)} />
+              En faire la photo de couverture
+            </label>
+          )}
           <label className="flex items-start gap-3 rounded-xl bg-sun/15 p-3 text-sm font-semibold">
             <Checkbox
               checked={attestation}
@@ -299,19 +397,34 @@ export function Photos({
               />
             </div>
           )}
-          <Button
-            type="button"
-            className="rounded-full font-bold"
-            disabled={!fichier || !attestation || enCours}
-            onClick={envoyer}
-          >
-            {enCours ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <ImagePlus className="size-4" />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              className="rounded-full font-bold"
+              disabled={!fichier || !attestation || enCours}
+              onClick={envoyer}
+            >
+              {enCours ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : remplacee ? (
+                <Replace className="size-4" />
+              ) : (
+                <ImagePlus className="size-4" />
+              )}
+              {remplacee ? "Remplacer la photo" : "Envoyer la photo"}
+            </Button>
+            {remplacee && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="rounded-full font-bold"
+                disabled={enCours}
+                onClick={viderFormulaire}
+              >
+                Annuler
+              </Button>
             )}
-            Envoyer la photo
-          </Button>
+          </div>
           <p className="text-xs text-muted-foreground">
             JPEG, PNG ou WebP, 8 Mo au plus. La photo est réduite et ses informations cachées
             (position, appareil) sont retirées.

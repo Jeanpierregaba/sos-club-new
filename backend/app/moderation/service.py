@@ -149,6 +149,14 @@ async def creer(
     return contenu
 
 
+async def ouvrir_revision(db: AsyncSession, contenu: Contenu) -> VersionContenu:
+    """Une révision d'un contenu en ligne, copiée de la version en ligne (texte et photos), sans changer son état :
+    l'équipe la publie aussitôt (spec 067). À appeler sur un contenu verrouillé, version contrôlée."""
+    publiee = await version(db, contenu.version_publiee_id)
+    assert publiee is not None
+    return await _nouvelle_version(db, contenu, dict(publiee.donnees))
+
+
 async def ouvrir_travail(db: AsyncSession, contenu: Contenu) -> VersionContenu:
     """La version de travail, ouverte au besoin à partir de la version visible (texte et photos). À appeler sur un
     contenu verrouillé, version contrôlée."""

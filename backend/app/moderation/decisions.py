@@ -249,13 +249,16 @@ async def apercu(db: AsyncSession, acces: Acces, contenu_id: UUID) -> ApercuMode
         )
         fiche_actuelle = FicheActuelle(description=club.description if club else None, axes=list(axes))
     complement = type_de(contenu.type).complement_apercu
+    # Seul l'auteur d'un article ou d'une actualité y ajoute des photos : une autre main est celle de l'équipe.
+    auteur_seul = contenu.auteur_id if contenu.type in TYPES_PHOTOS_EQUIPE else None
     return ApercuModeration(
         fiche_actuelle=fiche_actuelle,
         rapport=await complement(db, contenu, soumise.id) if complement is not None else None,
+        photos_modifiables=photos_modifiables(acces, contenu),
         **_element(*ligne, decision_possible=peut_decider(acces, contenu.type)).model_dump(),
         soumise=soumise.donnees if autre else None,
-        photos_soumises=[_photo(p, ph) for p, ph in await photos_de(db, soumise.id)] if autre else [],
-        photos_publiees=[_photo(p, ph) for p, ph in await photos_de(db, contenu.version_publiee_id)],
+        photos_soumises=[_photo(p, ph, auteur_seul) for p, ph in await photos_de(db, soumise.id)] if autre else [],
+        photos_publiees=[_photo(p, ph, auteur_seul) for p, ph in await photos_de(db, contenu.version_publiee_id)],
         publiee=publiee.donnees if publiee else None,
         decisions=[
             DecisionPassee(
@@ -269,18 +272,39 @@ async def apercu(db: AsyncSession, acces: Acces, contenu_id: UUID) -> ApercuMode
     )
 
 
-def _photo(placement: VersionPhoto, photo: Photo) -> PhotoModeration:
+# Les contenus dont l'équipe gère aussi les photos (spec 067) : articles personnels et actualités de club.
+TYPES_PHOTOS_EQUIPE = ("article", "actualite")
+
+
+def etat_photos_modifiable(contenu: Contenu) -> bool:
+    """En attente (la version soumise change), ou en ligne sans version de travail (une révision est publiée)."""
+    return contenu.etat is EtatContenu.en_attente or (
+        contenu.etat is EtatContenu.publie and contenu.version_travail_id is None
+    )
+
+
+def photos_modifiables(acces: Acces, contenu: Contenu) -> bool:
+    return (
+        contenu.type in TYPES_PHOTOS_EQUIPE
+        and etat_photos_modifiable(contenu)
+        and acces.a("moderation", Action.approuver)
+        and peut_decider(acces, contenu.type)
+        and contenu.auteur_id != acces.utilisateur.id
+    )
+
+
+def _photo(placement: VersionPhoto, photo: Photo, auteur_seul: UUID | None) -> PhotoModeration:
     return PhotoModeration(
         id=photo.id, legende=placement.legende, couverture=placement.couverture, ordre=placement.ordre,
         largeur=photo.largeur, hauteur=photo.hauteur, attestation=photo.attestation, attestee_le=photo.attestee_le,
-        effacee=photo.efface_le is not None,
+        effacee=photo.efface_le is not None, par_equipe=auteur_seul is not None and photo.auteur_id != auteur_seul,
     )  # fmt: skip
 
 
 # Décisions -----------------------------------------------------------------------------------------------------
 
 
-async def _a_decider(
+async def a_decider(
     db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, action: Action = Action.approuver
 ) -> Contenu:
     contenu = await db.get(Contenu, contenu_id, with_for_update=True, populate_existing=True)
@@ -386,7 +410,7 @@ async def _consigner(
 async def approuver(
     db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, ip: str, *, doublon_de: UUID | None = None
 ) -> None:
-    contenu = await _a_decider(db, acces, contenu_id, version)
+    contenu = await a_decider(db, acces, contenu_id, version)
     _en_attente(contenu)
     if doublon_de is not None:
         lier = type_de(contenu.type).lier_doublon
@@ -469,7 +493,7 @@ async def mettre_en_ligne(
 async def demander_correction(
     db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, motif: str, ip: str
 ) -> None:
-    contenu = await _a_decider(db, acces, contenu_id, version)
+    contenu = await a_decider(db, acces, contenu_id, version)
     _en_attente(contenu)
     _motif_suffisant(contenu, motif)
     if not type_de(contenu.type).correction:
@@ -493,7 +517,7 @@ async def demander_correction(
 
 
 async def refuser(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, motif: str, ip: str) -> None:
-    contenu = await _a_decider(db, acces, contenu_id, version)
+    contenu = await a_decider(db, acces, contenu_id, version)
     _en_attente(contenu)
     _motif_suffisant(contenu, motif)
     travail = await _travail(db, contenu)
@@ -512,7 +536,7 @@ async def refuser(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int
 
 
 async def depublier(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, motif: str, ip: str) -> None:
-    contenu = await _a_decider(db, acces, contenu_id, version, Action.depublier)
+    contenu = await a_decider(db, acces, contenu_id, version, Action.depublier)
     if not type_de(contenu.type).depublication:
         raise Refus("Ce contenu ne se retire pas du site : il a déjà été appliqué.", 409)
     await retirer_du_site(db, acces, contenu, motif, ip)

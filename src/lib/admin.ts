@@ -242,6 +242,8 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   ...ACTIONS_MODERATION,
   photo_ajoutee: "Photo ajoutée",
   photo_retiree: "Photo retirée",
+  photo_remplacee: "Photo remplacée",
+  photo_modifiee: "Photo modifiée (légende, couverture ou ordre)",
   club_fiche_modifiee: "Fiche du club mise à jour",
   // Affiliations, rattachements et désistements (specs 020 et 033).
   adhesion_validee: "Affiliation confirmée",
@@ -302,16 +304,21 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   club_passation_sans_encadreur: "Passation de présidence sans encadrant",
 };
 
+// Le nom d'un détail du journal, quand le nom technique ne se lit pas tel quel.
+const CLES_JOURNAL: Record<string, string> = { par_equipe: "par l'équipe" };
+
 // La valeur d'un détail du journal, lisible : une liste d'objets (les lauréats d'un Top 3) s'écrit champ par champ, et
 // un objet dans un autre (l'établissement gardé d'une fusion) entre parenthèses.
 export function detailJournal(valeur: unknown, imbrique = false): string {
   if (valeur === null || valeur === undefined || valeur === "") return "—";
+  if (typeof valeur === "boolean") return valeur ? "oui" : "non";
   if (typeof valeur !== "object") return String(valeur);
   const liste = Array.isArray(valeur);
   const parties = liste
     ? valeur.map((v) => detailJournal(v))
     : Object.entries(valeur).map(
-        ([cle, v]) => `${cle.replaceAll("_", " ")} : ${detailJournal(v, true)}`,
+        ([cle, v]) =>
+          `${CLES_JOURNAL[cle] ?? cle.replaceAll("_", " ")} : ${detailJournal(v, true)}`,
       );
   if (parties.length === 0) return "—";
   const objets = liste && valeur.some((v) => typeof v === "object" && v !== null);

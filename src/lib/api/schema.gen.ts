@@ -4640,6 +4640,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/moderation/{contenu_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ajouter Photo */
+        post: operations["ajouter_photo_api_admin_moderation__contenu_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/moderation/{contenu_id}/photos/{photo_id}/remplacer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remplacer Photo */
+        post: operations["remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/moderation/{contenu_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Photo */
+        delete: operations["retirer_photo_api_admin_moderation__contenu_id__photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        /** Modifier Photo */
+        patch: operations["modifier_photo_api_admin_moderation__contenu_id__photos__photo_id__patch"];
+        trace?: never;
+    };
     "/api/quiz/vies": {
         parameters: {
             query?: never;
@@ -6141,6 +6193,11 @@ export interface components {
             decisions: components["schemas"]["DecisionPassee"][];
             fiche_actuelle?: components["schemas"]["FicheActuelle"] | null;
             rapport?: components["schemas"]["RapportModeration"] | null;
+            /**
+             * Photos Modifiables
+             * @default false
+             */
+            photos_modifiables: boolean;
         };
         /** ApercuRole */
         ApercuRole: {
@@ -6581,6 +6638,25 @@ export interface components {
              */
             couverture: boolean;
         };
+        /** Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post */
+        Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post: {
+            /** Fichier */
+            fichier: string;
+            /** Version */
+            version: number;
+            /**
+             * Attestation
+             * @default false
+             */
+            attestation: boolean;
+            /** Legende */
+            legende?: string | null;
+            /**
+             * Couverture
+             * @default false
+             */
+            couverture: boolean;
+        };
         /** Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post */
         Body_ajouter_photo_api_clubs_moi_actualites__contenu_id__photos_post: {
             /** Fichier */
@@ -6642,6 +6718,20 @@ export interface components {
         Body_deposer_fichier_api_admin_bibliotheque__ressource_id__fichier_put: {
             /** Fichier */
             fichier: string;
+        };
+        /** Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post */
+        Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post: {
+            /** Fichier */
+            fichier: string;
+            /** Version */
+            version: number;
+            /**
+             * Attestation
+             * @default false
+             */
+            attestation: boolean;
+            /** Legende */
+            legende?: string | null;
         };
         /** CandidatAdmin */
         CandidatAdmin: {
@@ -11228,6 +11318,8 @@ export interface components {
             attestee_le: string;
             /** Effacee */
             effacee: boolean;
+            /** Par Equipe */
+            par_equipe: boolean;
         };
         /** PhotoModification */
         PhotoModification: {
@@ -22667,6 +22759,147 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ajouter_photo_api_admin_moderation__contenu_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_ajouter_photo_api_admin_moderation__contenu_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_photo_api_admin_moderation__contenu_id__photos__photo_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                contenu_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_photo_api_admin_moderation__contenu_id__photos__photo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoModification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
             };
             /** @description Validation Error */
             422: {

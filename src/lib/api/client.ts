@@ -1019,21 +1019,15 @@ export const urlPhotoPublique = (adresse: string, photoId: string, taille: Taill
 export const urlPhotoModeration = (contenuId: string, photoId: string, taille: TaillePhoto) =>
   `${MODERATION}/${contenuId}/photos/${photoId}/${taille}`;
 
-export function envoyerPhoto(
-  articleId: string,
-  entree: { fichier: File; version: number; legende: string; couverture: boolean },
+// L'envoi d'un formulaire de photo, avec sa progression ; la réponse de l'API est rendue telle quelle.
+function envoyerFormulairePhoto<T>(
+  url: string,
+  donnees: FormData,
   progression: (fraction: number) => void,
-  nature: Nature = "article",
-): Promise<ArticleAuteur> {
-  const donnees = new FormData();
-  donnees.append("fichier", entree.fichier);
-  donnees.append("version", String(entree.version));
-  donnees.append("attestation", "true");
-  if (entree.legende.trim()) donnees.append("legende", entree.legende.trim());
-  donnees.append("couverture", entree.couverture ? "true" : "false");
+): Promise<T> {
   return new Promise((resoudre, rejeter) => {
     const requete = new XMLHttpRequest();
-    requete.open("POST", `${REDACTION[nature]}/${articleId}/photos`);
+    requete.open("POST", url);
     requete.timeout = 120_000;
     requete.upload.onprogress = (e) => e.lengthComputable && progression(e.loaded / e.total);
     requete.onload = () => {
@@ -1043,7 +1037,7 @@ export function envoyerPhoto(
       } catch {
         corps = null;
       }
-      if (requete.status >= 200 && requete.status < 300) return resoudre(corps as ArticleAuteur);
+      if (requete.status >= 200 && requete.status < 300) return resoudre(corps as T);
       // Au-delà de 20 Mo, le proxy répond lui-même, sans message de l'API.
       if (requete.status === 413)
         return rejeter(
@@ -1056,6 +1050,30 @@ export function envoyerPhoto(
     requete.send(donnees);
   });
 }
+
+export type EnvoiPhoto = { fichier: File; version: number; legende: string; couverture: boolean };
+
+function formulairePhoto(entree: EnvoiPhoto, avecCouverture = true): FormData {
+  const donnees = new FormData();
+  donnees.append("fichier", entree.fichier);
+  donnees.append("version", String(entree.version));
+  donnees.append("attestation", "true");
+  if (entree.legende.trim()) donnees.append("legende", entree.legende.trim());
+  if (avecCouverture) donnees.append("couverture", entree.couverture ? "true" : "false");
+  return donnees;
+}
+
+export const envoyerPhoto = (
+  articleId: string,
+  entree: EnvoiPhoto,
+  progression: (fraction: number) => void,
+  nature: Nature = "article",
+) =>
+  envoyerFormulairePhoto<ArticleAuteur>(
+    `${REDACTION[nature]}/${articleId}/photos`,
+    formulairePhoto(entree),
+    progression,
+  );
 export const modifierPhoto = (
   articleId: string,
   photoId: string,
@@ -1075,6 +1093,40 @@ export const retirerPhoto = (
 ) =>
   envoyerJson<ArticleAuteur>(
     `${REDACTION[nature]}/${articleId}/photos/${photoId}?version=${version}`,
+    undefined,
+    "DELETE",
+  );
+
+// Photos d'un article gérées par l'équipe depuis la modération (spec 067) : chaque opération renvoie l'aperçu.
+export const equipeAjouterPhoto = (
+  contenuId: string,
+  entree: EnvoiPhoto,
+  progression: (fraction: number) => void,
+) =>
+  envoyerFormulairePhoto<ApercuModeration>(
+    `${MODERATION}/${contenuId}/photos`,
+    formulairePhoto(entree),
+    progression,
+  );
+export const equipeRemplacerPhoto = (
+  contenuId: string,
+  photoId: string,
+  entree: EnvoiPhoto,
+  progression: (fraction: number) => void,
+) =>
+  envoyerFormulairePhoto<ApercuModeration>(
+    `${MODERATION}/${contenuId}/photos/${photoId}/remplacer`,
+    formulairePhoto(entree, false),
+    progression,
+  );
+export const equipeModifierPhoto = (
+  contenuId: string,
+  photoId: string,
+  entree: { version: number; legende?: string | null; couverture?: boolean; ordre?: number },
+) => envoyerJson<ApercuModeration>(`${MODERATION}/${contenuId}/photos/${photoId}`, entree, "PATCH");
+export const equipeRetirerPhoto = (contenuId: string, photoId: string, version: number) =>
+  envoyerJson<ApercuModeration>(
+    `${MODERATION}/${contenuId}/photos/${photoId}?version=${version}`,
     undefined,
     "DELETE",
   );

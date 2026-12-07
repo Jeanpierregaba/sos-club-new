@@ -6,16 +6,18 @@ from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
 from app.admin.dependances import Acces, adresse_ip, exiger_permission
+from app.articles.router import photo_recue
+from app.articles.schemas import PhotoModification
 from app.comptes.inscription import Refus
 from app.comptes.models import Role
 from app.db import get_session
 from app.fichiers import reponse
-from app.moderation import decisions, photos
+from app.moderation import decisions, photos, photos_equipe
 from app.moderation.models import EtatContenu
 from app.moderation.schemas import ApercuModeration, ApprobationEntree, DecisionModerationEntree, FileModeration
 from app.moderation.service import Introuvable
@@ -127,3 +129,64 @@ async def photo(
     with _traduire():
         octets = await photos.lire_pour_moderateur(db, acces, contenu_id, photo_id, taille)
     return reponse.image(octets, publique=False)
+
+
+# Photos gérées par l'équipe (spec 067) ---------------------------------------------------------------------------
+
+
+@router_admin.post("/{contenu_id}/photos")
+async def ajouter_photo(
+    contenu_id: UUID,
+    request: Request,
+    db: Base,
+    acces: Decideur,
+    fichier: Annotated[UploadFile, File()],
+    version: Annotated[int, Form()],
+    attestation: Annotated[bool, Form()] = False,
+    legende: Annotated[str | None, Form(max_length=400)] = None,
+    couverture: Annotated[bool, Form()] = False,
+) -> ApercuModeration:
+    octets, legende_propre = await photo_recue(fichier, attestation, legende)
+    with _traduire():
+        await photos_equipe.ajouter(
+            db, acces, contenu_id, version, octets, legende_propre, couverture, adresse_ip(request)
+        )
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.post("/{contenu_id}/photos/{photo_id}/remplacer")
+async def remplacer_photo(
+    contenu_id: UUID,
+    photo_id: UUID,
+    request: Request,
+    db: Base,
+    acces: Decideur,
+    fichier: Annotated[UploadFile, File()],
+    version: Annotated[int, Form()],
+    attestation: Annotated[bool, Form()] = False,
+    legende: Annotated[str | None, Form(max_length=400)] = None,
+) -> ApercuModeration:
+    octets, legende_propre = await photo_recue(fichier, attestation, legende)
+    with _traduire():
+        await photos_equipe.remplacer(
+            db, acces, contenu_id, photo_id, version, octets, legende_propre, adresse_ip(request)
+        )
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.patch("/{contenu_id}/photos/{photo_id}")
+async def modifier_photo(
+    contenu_id: UUID, photo_id: UUID, entree: PhotoModification, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    with _traduire():
+        await photos_equipe.modifier(db, acces, contenu_id, photo_id, entree, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.delete("/{contenu_id}/photos/{photo_id}")
+async def retirer_photo(
+    contenu_id: UUID, photo_id: UUID, version: int, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    with _traduire():
+        await photos_equipe.retirer(db, acces, contenu_id, photo_id, version, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)

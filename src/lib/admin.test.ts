@@ -29,6 +29,7 @@ describe("detailJournal", () => {
   it("écrit les textes, nombres et listes tels quels", () => {
     expect(detailJournal("national")).toBe("national");
     expect(detailJournal(44)).toBe("44");
+    expect(detailJournal({ par_equipe: true })).toBe("par l'équipe : oui");
     expect(detailJournal(["a", "b"])).toBe("a, b");
   });
 

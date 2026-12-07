@@ -10,7 +10,9 @@ effacé du disque qu'après la validation qui le libère.
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid7
 
 from sqlalchemy import exists, func, select, update
@@ -87,10 +89,23 @@ async def _retirer_couverture(db: AsyncSession, version_id: UUID) -> None:
     )
 
 
-def _journaliser(db: AsyncSession, action: str, auteur: Utilisateur, contenu: Contenu, photo_id: UUID, ip: str) -> None:
+# Appelée juste avant la validation, dans la même transaction : la publication d'une révision par l'équipe (spec 067).
+Finir = Callable[[], Awaitable[None]]
+
+
+def _journaliser(
+    db: AsyncSession,
+    action: str,
+    auteur: Utilisateur,
+    contenu: Contenu,
+    photo_id: UUID,
+    ip: str,
+    details: dict[str, Any] | None = None,
+) -> None:
     journaliser(
         db, action, auteur, cible_type="contenu", cible_id=contenu.id,
-        perimetre=contenu.dre_code or "national", details={"photo_id": str(photo_id)}, adresse_ip=ip,
+        perimetre=contenu.dre_code or "national", details={"photo_id": str(photo_id)} | (details or {}),
+        adresse_ip=ip,
     )  # fmt: skip
 
 
@@ -101,6 +116,44 @@ async def preparer(octets: bytes) -> images.ImagesPreparees:
         raise Refus(str(refus)) from None
 
 
+def _nouvelle_photo(
+    db: AsyncSession, contenu: Contenu, auteur: Utilisateur, preparees: images.ImagesPreparees
+) -> tuple[UUID, dict[str, str]]:
+    """La ligne d'une nouvelle photo et ses clés de fichier : les fichiers s'écrivent dans `_valider_avec_fichiers`."""
+    photo_id = uuid7()
+    cles = {taille: f"photos/{photo_id}-{taille}.webp" for taille in TAILLES}
+    db.add(
+        Photo(
+            id=photo_id, contenu_id=contenu.id, auteur_id=auteur.id, cle_grande=cles["grande"],
+            cle_vignette=cles["vignette"], largeur=preparees.grande.largeur, hauteur=preparees.grande.hauteur,
+            octets=len(preparees.grande.octets), attestation=ATTESTATION,
+        )
+    )  # fmt: skip
+    return photo_id, cles
+
+
+async def _valider_avec_fichiers(
+    db: AsyncSession, cles: dict[str, str], preparees: images.ImagesPreparees, operation: Callable[[], Awaitable[None]]
+) -> None:
+    """Écrit les fichiers, fait l'opération en base et valide ; au moindre échec, annule et efface les fichiers."""
+    disque = stockage()
+    try:
+        await disque.enregistrer(cles["grande"], preparees.grande.octets)
+        await disque.enregistrer(cles["vignette"], preparees.vignette.octets)
+        await operation()
+        await db.commit()
+    except StockageIndisponible:
+        await db.rollback()
+        for cle in cles.values():
+            await disque.supprimer(cle)
+        raise Refus("L'enregistrement des photos est indisponible pour le moment : réessaie plus tard.", 503) from None
+    except BaseException:
+        await db.rollback()
+        for cle in cles.values():
+            await disque.supprimer(cle)
+        raise
+
+
 async def ajouter(
     db: AsyncSession,
     contenu: Contenu,
@@ -109,28 +162,25 @@ async def ajouter(
     legende: str | None,
     couverture: bool,
     ip: str,
-) -> None:
+    *,
+    version: VersionContenu | None = None,
+    details: dict[str, Any] | None = None,
+    finir: Finir | None = None,
+) -> UUID:
     """Sur un contenu verrouillé, version contrôlée, avec une image déjà préparée (hors verrou : le traitement est
-    long et ne doit pas garder une connexion ni le verrou de l'article). Valide la transaction."""
-    travail = await moteur.ouvrir_travail(db, contenu)
+    long et ne doit pas garder une connexion ni le verrou de l'article). Valide la transaction.
+
+    Sans `version`, la photo va dans la version de travail de l'auteur, ouverte au besoin ; l'équipe (spec 067)
+    désigne elle-même la version."""
+    travail = version or await moteur.ouvrir_travail(db, contenu)
     nombre = (
         await db.scalar(select(func.count()).select_from(VersionPhoto).where(VersionPhoto.version_id == travail.id))
     ) or 0
     if nombre >= MAX_PHOTOS:
         raise Refus(f"Un contenu compte {MAX_PHOTOS} photos au plus : retires-en une avant d'en ajouter.", 409)
-    photo_id = uuid7()
-    cles = {taille: f"photos/{photo_id}-{taille}.webp" for taille in TAILLES}
-    disque = stockage()
-    try:
-        await disque.enregistrer(cles["grande"], preparees.grande.octets)
-        await disque.enregistrer(cles["vignette"], preparees.vignette.octets)
-        db.add(
-            Photo(
-                id=photo_id, contenu_id=contenu.id, auteur_id=auteur.id, cle_grande=cles["grande"],
-                cle_vignette=cles["vignette"], largeur=preparees.grande.largeur, hauteur=preparees.grande.hauteur,
-                octets=len(preparees.grande.octets), attestation=ATTESTATION,
-            )
-        )  # fmt: skip
+    photo_id, cles = _nouvelle_photo(db, contenu, auteur, preparees)
+
+    async def placer() -> None:
         await db.flush()
         # La première photo devient la couverture si l'auteur n'en a pas encore choisi.
         sans_couverture = not await db.scalar(
@@ -147,18 +197,51 @@ async def ajouter(
                 couverture=couverture or sans_couverture,
             )
         )  # fmt: skip
-        _journaliser(db, "photo_ajoutee", auteur, contenu, photo_id, ip)
-        await db.commit()
-    except StockageIndisponible:
-        await db.rollback()
-        for cle in cles.values():
-            await disque.supprimer(cle)
-        raise Refus("L'enregistrement des photos est indisponible pour le moment : réessaie plus tard.", 503) from None
-    except BaseException:
-        await db.rollback()
-        for cle in cles.values():
-            await disque.supprimer(cle)
-        raise
+        _journaliser(db, "photo_ajoutee", auteur, contenu, photo_id, ip, details)
+        if finir is not None:
+            await finir()
+
+    await _valider_avec_fichiers(db, cles, preparees, placer)
+    return photo_id
+
+
+async def remplacer(
+    db: AsyncSession,
+    contenu: Contenu,
+    version: VersionContenu,
+    auteur: Utilisateur,
+    ancienne_id: UUID,
+    preparees: images.ImagesPreparees,
+    legende: str | None,
+    ip: str,
+    *,
+    details: dict[str, Any] | None = None,
+    finir: Finir | None = None,
+) -> UUID:
+    """Une nouvelle photo à la place d'une autre (spec 067) : même rang, même couverture, même légende si `legende`
+    est vide. L'ancienne quitte la version ; ses fichiers restent tant qu'une autre version l'utilise."""
+    ancienne = await _placement(db, version.id, ancienne_id)
+    photo_id, cles = _nouvelle_photo(db, contenu, auteur, preparees)
+    a_effacer: list[Photo] = []
+
+    async def echanger() -> None:
+        place = {"ordre": ancienne.ordre, "legende": legende or ancienne.legende, "couverture": ancienne.couverture}
+        # L'ancienne d'abord : une version n'a qu'une couverture, même le temps de l'échange.
+        await db.delete(ancienne)
+        await db.flush()
+        db.add(VersionPhoto(version_id=version.id, photo_id=photo_id, **place))
+        await db.flush()
+        a_effacer.extend(await _liberer(db, version, ancienne_id))
+        _journaliser(
+            db, "photo_remplacee", auteur, contenu, photo_id, ip, {"remplace": str(ancienne_id)} | (details or {})
+        )
+        if finir is not None:
+            await finir()
+
+    await _valider_avec_fichiers(db, cles, preparees, echanger)
+    for photo in a_effacer:
+        await _effacer_fichiers(photo)
+    return photo_id
 
 
 async def modifier(
@@ -170,8 +253,13 @@ async def modifier(
     changer_legende: bool,
     couverture: bool | None,
     ordre: int | None,
+    version: VersionContenu | None = None,
+    journal: tuple[Utilisateur, str, dict[str, Any]] | None = None,
+    finir: Finir | None = None,
 ) -> None:
-    travail = await moteur.ouvrir_travail(db, contenu)
+    """Sans `journal`, l'auteur change sa version de travail ; l'équipe (spec 067) donne l'acteur, son adresse et les
+    détails à journaliser, car son changement peut être publié aussitôt."""
+    travail = version or await moteur.ouvrir_travail(db, contenu)
     placement = await _placement(db, travail.id, photo_id)
     if changer_legende:
         placement.legende = legende
@@ -194,6 +282,14 @@ async def modifier(
             suivante.couverture = True
     if ordre is not None:
         placement.ordre = ordre
+    if journal is not None:
+        acteur, ip, details = journal
+        # Les champs changés, jamais le texte de la légende.
+        changes = {"legende": changer_legende, "couverture": couverture is not None, "ordre": ordre is not None}
+        champs = [nom for nom, change in changes.items() if change]
+        _journaliser(db, "photo_modifiee", acteur, contenu, photo_id, ip, {"champs": ", ".join(champs)} | details)
+    if finir is not None:
+        await finir()
     await db.commit()
 
 
@@ -211,8 +307,30 @@ async def _effacer_fichiers(photo: Photo) -> None:
             logger.exception("Fichier %s non effacé : à reprendre par le balayage des orphelins", cle)
 
 
-async def retirer(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, photo_id: UUID, ip: str) -> None:
-    travail = await moteur.ouvrir_travail(db, contenu)
+async def _liberer(db: AsyncSession, version: VersionContenu, photo_id: UUID) -> list[Photo]:
+    """Après le retrait d'un placement : une photo jamais soumise ni publiée (aucune autre version ne l'utilise, et
+    cette version n'a jamais été envoyée) disparaît tout à fait. Sinon, elle reste dans l'historique. Renvoie la photo
+    dont les fichiers sont à effacer après la validation."""
+    if version.soumise_le is not None or await _utilisee(db, photo_id):
+        return []
+    photo = await db.get(Photo, photo_id)
+    assert photo is not None
+    await db.delete(photo)
+    return [photo]
+
+
+async def retirer(
+    db: AsyncSession,
+    contenu: Contenu,
+    auteur: Utilisateur,
+    photo_id: UUID,
+    ip: str,
+    *,
+    version: VersionContenu | None = None,
+    details: dict[str, Any] | None = None,
+    finir: Finir | None = None,
+) -> None:
+    travail = version or await moteur.ouvrir_travail(db, contenu)
     placement = await _placement(db, travail.id, photo_id)
     etait_couverture = placement.couverture
     await db.delete(placement)
@@ -224,16 +342,12 @@ async def retirer(db: AsyncSession, contenu: Contenu, auteur: Utilisateur, photo
         )
         if suivante is not None:
             suivante.couverture = True
-    photo = await db.get(Photo, photo_id)
-    assert photo is not None
-    # Jamais soumise ni publiée (aucune autre version ne l'utilise, et cette version n'a jamais été envoyée) : elle
-    # disparaît tout à fait. Sinon, elle reste dans l'historique.
-    a_effacer = travail.soumise_le is None and not await _utilisee(db, photo_id)
-    if a_effacer:
-        await db.delete(photo)
-    _journaliser(db, "photo_retiree", auteur, contenu, photo_id, ip)
+    a_effacer = await _liberer(db, travail, photo_id)
+    _journaliser(db, "photo_retiree", auteur, contenu, photo_id, ip, details)
+    if finir is not None:
+        await finir()
     await db.commit()
-    if a_effacer:
+    for photo in a_effacer:
         await _effacer_fichiers(photo)
 
 
