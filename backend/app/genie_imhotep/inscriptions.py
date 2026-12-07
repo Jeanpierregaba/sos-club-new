@@ -27,7 +27,16 @@ from app.comptes.inscription import Refus
 from app.comptes.models import StatutCompte, Utilisateur
 from app.eleves.models import Eleve
 from app.genie_imhotep import editions
-from app.genie_imhotep.models import Bloc, Edition, EncadrantInscrit, EtatInscriptionGenie, Inscription, Participant
+from app.genie_imhotep.models import (
+    Bloc,
+    Edition,
+    EncadrantInscrit,
+    EtatInscriptionGenie,
+    Inscription,
+    Participant,
+    Qualification,
+    Rencontre,
+)
 from app.genie_imhotep.schemas import (
     ClubGenie,
     DecisionGenieEntree,
@@ -214,6 +223,21 @@ async def _inscription_du_club(
     return await db.scalar(requete)
 
 
+async def a_des_resultats(db: AsyncSession, inscription: Inscription) -> bool:
+    """Le club a déjà joué ou s'est qualifié : sa fiche ne change plus, sinon ses résultats perdraient leur base (un
+    club joue seulement avec une inscription validée). L'appelant tient le verrou de l'édition, comme la saisie des
+    résultats : une rencontre ne s'écrit pas pendant qu'une fiche change d'état."""
+    du_club = (Rencontre.club_a_id == inscription.club_id) | (Rencontre.club_b_id == inscription.club_id)
+    return bool(
+        await db.scalar(select(Rencontre.id).where(Rencontre.edition_id == inscription.edition_id, du_club).limit(1))
+        or await db.scalar(
+            select(Qualification.id)
+            .where(Qualification.edition_id == inscription.edition_id, Qualification.club_id == inscription.club_id)
+            .limit(1)
+        )
+    )
+
+
 def modifiable(edition: Edition, inscription: Inscription | None) -> bool:
     """Pendant les inscriptions ; après la clôture, seulement pour corriger un renvoi de l'équipe."""
     if edition.close_le is not None:
@@ -317,6 +341,10 @@ async def enregistrer(db: AsyncSession, utilisateur: Utilisateur, entree: FicheG
         raise Refus(FERMEES, 409)
     if (inscription is None) != (entree.version is None) or (inscription and inscription.version != entree.version):
         raise Refus(CHANGEE, 409)
+    if inscription is not None:
+        await editions.lire(db, edition.id, verrouiller=True)
+    if inscription is not None and await a_des_resultats(db, inscription):
+        raise Refus("Ton club a déjà joué : sa fiche ne change plus.", 409)
     await _verifier(db, club, edition, inscription, entree)
 
     if inscription is None:
@@ -533,6 +561,9 @@ async def renvoyer(
     inscription, edition = await _a_decider(
         db, acces, inscription_id, entree.version, (EtatInscriptionGenie.envoyee, EtatInscriptionGenie.validee)
     )
+    await editions.lire(db, edition.id, verrouiller=True)
+    if await a_des_resultats(db, inscription):
+        raise Refus("Ce club a déjà des résultats : retire-les avant de renvoyer sa fiche.", 409)
     avant = inscription.etat
     inscription.etat = EtatInscriptionGenie.a_corriger
     inscription.motif = entree.motif

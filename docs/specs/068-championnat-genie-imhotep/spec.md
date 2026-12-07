@@ -89,30 +89,30 @@ espace au lieu de son formulaire inactif.
 
 ## Critères d'acceptation
 
-- [ ] Étant donné une édition ouverte, quand un encadrant rattaché à un club actif envoie une fiche complète (6
+- [x] Étant donné une édition ouverte, quand un encadrant rattaché à un club actif envoie une fiche complète (6
       titulaires membres du club, 0 à 6 remplaçants, 1 à 3 encadrants rattachés, chef d'établissement, attestation),
       alors l'inscription est « envoyée », datée, avec son auteur.
-- [ ] Un second encadrant du même club voit et modifie la même inscription ; il ne peut pas en créer une seconde.
-- [ ] Nom, prénoms et classe d'un élève viennent de son compte : l'API ignore toute autre valeur envoyée.
-- [ ] Un élève qui n'est pas membre du club, ou déjà inscrit par un autre club dans la même édition, est refusé
+- [x] Un second encadrant du même club voit et modifie la même inscription ; il ne peut pas en créer une seconde.
+- [x] Nom, prénoms et classe d'un élève viennent de son compte : l'API ignore toute autre valeur envoyée.
+- [x] Un élève qui n'est pas membre du club, ou déjà inscrit par un autre club dans la même édition, est refusé
       (422). Un même élève ne peut pas être à la fois titulaire et remplaçant.
-- [ ] Avant l'ouverture et après la clôture, l'encadrant ne peut ni créer ni modifier (409).
-- [ ] Un collaborateur de DRE avec « Génie Imhotep : approuver » valide ou renvoie avec motif une inscription de sa DRE ;
+- [x] Avant l'ouverture et après la clôture, l'encadrant ne peut ni créer ni modifier (409).
+- [x] Un collaborateur de DRE avec « Génie Imhotep : approuver » valide ou renvoie avec motif une inscription de sa DRE ;
       une inscription d'une autre DRE lui répond 404. Les encadrants du club sont prévenus.
-- [ ] L'export CSV de l'édition liste les inscriptions et leurs participants, sous « Génie Imhotep : exporter », et
+- [x] L'export CSV de l'édition liste les inscriptions et leurs participants, sous « Génie Imhotep : exporter », et
       il est journalisé.
-- [ ] Une rencontre n'accepte que deux clubs différents, validés pour l'édition et qualifiés de la phase précédente ;
+- [x] Une rencontre n'accepte que deux clubs différents, validés pour l'édition et qualifiés de la phase précédente ;
       le gagnant est celui qui a le plus de points, ou celui désigné en cas d'égalité.
-- [ ] Un collaborateur de DRE ne saisit que les 4 premières phases, entre clubs de sa DRE ; la phase nationale lui
+- [x] Un collaborateur de DRE ne saisit que les 4 premières phases, entre clubs de sa DRE ; la phase nationale lui
       répond 403.
-- [ ] La saisie de la finale donne +200 points au club champion, une seule fois. Une correction qui change le gagnant
+- [x] La saisie de la finale donne +200 points au club champion, une seule fois. Une correction qui change le gagnant
       retire les points du premier et les donne au second, dans le journal des points.
-- [ ] La page publique d'une édition montre les clubs validés, les rencontres et le champion, et aucune réponse
+- [x] La page publique d'une édition montre les clubs validés, les rencontres et le champion, et aucune réponse
       publique ne contient de nom, de prénom, de contact ou d'identifiant de compte.
-- [ ] Un joueur primé paraît par son pseudonyme et son établissement. S'il s'est opposé aux classements publics, ou
+- [x] Un joueur primé paraît par son pseudonyme et son établissement. S'il s'est opposé aux classements publics, ou
       si son compte est effacé, il paraît « Un élève de <établissement> ».
-- [ ] La 1re édition garde son palmarès actuel, sans changement.
-- [ ] Chaque création, modification, validation, renvoi, rencontre et clôture est journalisée, sans contact ni nom
+- [x] La 1re édition garde son palmarès actuel, sans changement.
+- [x] Chaque création, modification, validation, renvoi, rencontre et clôture est journalisée, sans contact ni nom
       d'élève dans les détails.
 
 ## Cas limites et erreurs
@@ -121,7 +121,10 @@ espace au lieu de son formulaire inactif.
 - **Moins de 6 élèves membres du club** : l'inscription reste en brouillon, avec le message « Il faut 6 titulaires
   membres du club. »
 - **Un élève quitte le club après l'inscription** : il reste sur la fiche, signalé « N'est plus membre du club » à
-  l'équipe et à l'encadrant, qui le remplace avant la clôture.
+  l'équipe et à l'encadrant, qui le remplace avant la clôture. Les rencontres ne se saisissent qu'après la clôture
+  des inscriptions et le coup d'envoi (409 avant) : jusque-là, la fiche se corrige librement.
+- **Un club a déjà joué ou s'est qualifié** : sa fiche ne change plus et l'équipe ne peut plus la renvoyer (409) ;
+  pour remplacer un joueur, elle retire d'abord les résultats du club.
 - **Un encadrant inscrit se désiste du club** : même signalement.
 - **Deux encadrants modifient en même temps** : le second reçoit 409 « L'inscription a changé : recharge la page. »
 - **Compte d'un élève inscrit effacé (spec 063)** : la fiche garde « Ancien membre », sans nom ni contact.

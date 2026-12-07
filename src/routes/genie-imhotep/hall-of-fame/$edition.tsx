@@ -32,31 +32,38 @@ import {
   nomsRegions,
   type RegionId,
 } from "@/lib/genie-imhotep-resultats";
-import { libelleSaison, ordinal, trouverEdition, type Edition } from "@/lib/genie-imhotep-editions";
+import { ResultatsEdition } from "@/components/genie-imhotep/ResultatsEdition";
+import { ServiceIndisponible } from "@/components/ServiceIndisponible";
+import { chargerEdition, libelleSaison, ordinal, type Edition } from "@/lib/genie-imhotep-editions";
+import type { EditionGeniePublic } from "@/lib/api/client";
 import mascottesVs from "@/assets/mascottes-vs.webp";
 import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import { auSingulier, lien } from "@/lib/langues";
 import { m as t } from "@/paraglide/messages.js";
 
-// La page d'une édition du Hall of Fame : les résultats complets d'une saison jouée, ou le compte à
-// rebours d'une saison à venir. Une édition inconnue donne la page 404.
+// La page d'une édition du Hall of Fame : les résultats complets de la 1re édition (figée), ou ceux d'une édition
+// de l'API (spec 068), avec son compte à rebours avant le coup d'envoi. Une édition inconnue donne la page 404.
 export const Route = createFileRoute("/genie-imhotep/hall-of-fame/$edition")({
-  loader: ({ params }) => {
-    const edition = trouverEdition(params.edition);
-    if (!edition) throw notFound();
-    return edition;
+  loader: async ({ params }) => {
+    const chargee = await chargerEdition(params.edition);
+    if (!chargee) throw notFound();
+    return chargee;
   },
+  errorComponent: ServiceIndisponible,
   head: ({ loaderData }) => ({
     meta: [
-      { title: t.ghed_meta_titre({ saison: loaderData?.id ?? "" }) },
+      { title: t.ghed_meta_titre({ saison: loaderData?.edition.id ?? "" }) },
       {
         name: "description",
         content:
-          loaderData?.statut === "a-venir"
-            ? t.ghed_meta_a_venir({ saison: loaderData.id })
-            : t.ghed_meta_terminee({ saison: loaderData?.id ?? "" }),
+          loaderData?.edition.statut === "a-venir"
+            ? t.ghed_meta_a_venir({ saison: loaderData.edition.id })
+            : // Le parcours détaillé n'existe que pour la 1re édition, figée dans le site.
+              loaderData?.api
+              ? t.ghed_meta_api({ saison: loaderData.edition.id })
+              : t.ghed_meta_terminee({ saison: loaderData?.edition.id ?? "" }),
       },
-      { property: "og:title", content: t.ghed_meta_og({ saison: loaderData?.id ?? "" }) },
+      { property: "og:title", content: t.ghed_meta_og({ saison: loaderData?.edition.id ?? "" }) },
     ],
   }),
   component: HallOfFameEdition,
@@ -238,7 +245,6 @@ function EditionAVenir({ edition }: { edition: Edition }) {
         <p className="inline-flex items-center gap-2 rounded-full bg-logo-red px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-white">
           <Hourglass className="size-4 text-sun" />{" "}
           {t.edition_titre({ ordinal: ordinal(edition.numero), etat: libelleSaison(edition.id) })}
-          {libelleSaison(edition.id)}
         </p>
         <h1 className="mt-5 text-5xl leading-[0.95] md:text-7xl">
           <span className="block">{t.ghed_prochain_1()}</span>
@@ -288,8 +294,57 @@ function EditionAVenir({ edition }: { edition: Edition }) {
   );
 }
 
+// Une édition de l'API lancée : la saison, son champion une fois désigné, et le lien vers le palmarès.
+function BanniereApi({ edition, api }: { edition: Edition; api: EditionGeniePublic }) {
+  return (
+    <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 lg:grid-cols-[1.2fr_1fr]">
+      <div className="min-w-0 pb-16 pt-8 lg:pb-24 lg:pt-10">
+        <p className="inline-flex items-center gap-2 rounded-full bg-sun px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-ink">
+          <Trophy className="size-4" /> {t.ghed_badge({ ordinal: ordinal(edition.numero) })}
+        </p>
+        <h1 className="mt-5 text-5xl leading-[0.95] md:text-7xl">
+          <span className="block">{t.ghed_edition()}</span>
+          <span className="block text-sun">{libelleSaison(edition.id)}</span>
+        </h1>
+        <p className="mt-5 max-w-xl text-lg font-medium text-white/85">
+          {t.gres_hof_intro({ saison: edition.id })}
+        </p>
+        {api.champion && (
+          <p className="mt-8 inline-flex items-center gap-3 rounded-2xl bg-white px-5 py-3 text-ink shadow-card ring-1 ring-border">
+            <Crown aria-hidden className="size-6 text-tangerine" />
+            <span>
+              <span className="block text-xs font-extrabold uppercase tracking-widest text-muted-foreground">
+                {t.edition_champion()}
+              </span>
+              <span className="font-display text-2xl text-logo-blue">{api.champion.nom}</span>
+              <span className="block text-xs font-bold text-muted-foreground">
+                {api.champion.etablissement} · {t.gres_dre({ dre: api.champion.dre })}
+              </span>
+            </span>
+          </p>
+        )}
+        <div className="mt-9">
+          <a
+            href={lien(`/genie-imhotep/palmares/${edition.id}`)}
+            className="btn-fx inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-[15px] font-bold text-primary-foreground"
+          >
+            {t.gres_voir_palmares()} <ArrowRight className="size-4" />
+          </a>
+        </div>
+      </div>
+      <img
+        src={mascottesVs}
+        alt={t.gi_mascottes_alt()}
+        width={2000}
+        height={2000}
+        className="mx-auto w-72 self-end drop-shadow-2xl sm:w-96 lg:w-[30rem]"
+      />
+    </div>
+  );
+}
+
 function HallOfFameEdition() {
-  const edition = Route.useLoaderData();
+  const { edition, figee, api } = Route.useLoaderData();
   const parcours = leParcours();
   const [choix, setChoix] = useState<RegionId>("grand-lome");
   const insp = inspectorales.filter((i) => i.region === choix);
@@ -327,6 +382,8 @@ function HallOfFameEdition() {
         </div>
         {edition.statut === "a-venir" ? (
           <EditionAVenir edition={edition} />
+        ) : api ? (
+          <BanniereApi edition={edition} api={api} />
         ) : (
           <>
             <div className="mx-auto grid max-w-7xl items-center gap-8 px-5 lg:grid-cols-[1.2fr_1fr]">
@@ -400,8 +457,10 @@ function HallOfFameEdition() {
         )}
       </section>
 
-      {/* Les résultats détaillés n'existent que pour une édition terminée. */}
-      {edition.statut === "terminee" && (
+      {api && <ResultatsEdition edition={api} statut={edition.statut} vue="hall-of-fame" />}
+
+      {/* Les résultats détaillés de la 1re édition, figés. */}
+      {figee && (
         <>
           {/* Le parcours du champion : une ligne rouge qui relie chaque phase jusqu'au titre. */}
           <section id="parcours" className="mx-auto max-w-7xl scroll-mt-16 px-5 py-20">

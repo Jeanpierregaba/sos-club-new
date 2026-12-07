@@ -7,10 +7,12 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteMotion } from "@/components/SiteMotion";
 import mascottesTrophees from "@/assets/mascottes-trophees.webp";
+import { chargerEditions } from "@/lib/genie-imhotep-editions";
 import { lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/genie-imhotep/palmares/")({
+  loader: () => chargerEditions(),
   head: () => ({
     meta: [
       { title: m.gpal_meta_titre() },
@@ -30,6 +32,7 @@ const distinctions = () => [
 // L'accueil du Palmarès : il présente les distinctions du championnat, sans s'arrêter sur une
 // édition ; chaque édition a sa page, ouverte depuis la section « Les éditions ».
 function Palmares() {
+  const editions = Route.useLoaderData();
   return (
     <div className="min-h-screen overflow-x-clip bg-carnet text-ink">
       <SiteMotion />
@@ -91,7 +94,7 @@ function Palmares() {
         </div>
       </section>
 
-      <SectionEditions base="palmares" sur={m.gpal_editions_sur()}>
+      <SectionEditions base="palmares" sur={m.gpal_editions_sur()} editions={editions}>
         {m.gpal_editions_texte()}
       </SectionEditions>
 

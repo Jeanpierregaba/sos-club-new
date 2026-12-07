@@ -1,11 +1,20 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { CalendarClock, Check, School, Trophy, Tv, type LucideIcon } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  Check,
+  LogIn,
+  School,
+  Trophy,
+  Tv,
+  type LucideIcon,
+} from "lucide-react";
 import { FilAriane } from "@/components/FilAriane";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteMotion } from "@/components/SiteMotion";
-import { chargerDre } from "@/lib/api/client";
+import { lien } from "@/lib/langues";
 import mascotteImhotep from "@/assets/mascotte-imhotep.webp";
 import grandesFinales from "@/assets/agenda-grandes-finales.jpg";
 import slideClubs from "@/assets/slide-clubs.webp";
@@ -20,12 +29,10 @@ export const Route = createFileRoute("/genie-imhotep/inscription")({
       { property: "og:title", content: m.gins_meta_og() },
     ],
   }),
-  // Sans l'API, le sélecteur de région reste vide : le formulaire n'est pas encore ouvert de toute façon.
-  loader: () => chargerDre().catch(() => []),
   component: Inscription,
 });
 
-type Champ = { l: string; ph: string; type?: "text" | "tel" | "email" | "dre" | "texte" };
+type Champ = { l: string; ph: string; type?: "text" | "tel" | "texte" };
 
 // `c` : la couleur de la compétition, posée en variable CSS sur son panneau. Une fonction : les textes suivent la
 // langue de la page (spec 052).
@@ -39,7 +46,8 @@ const lesCompetitions = (): {
   titre: string;
   intro: string;
   blocs: { t: string; items: string[] }[];
-  formulaire: {
+  // Le championnat n'a pas de formulaire ici : l'encadrant inscrit son club depuis son espace (spec 068).
+  formulaire?: {
     sur: string;
     t: string;
     note?: string;
@@ -62,21 +70,6 @@ const lesCompetitions = (): {
       { t: m.gins_ch_b2(), items: [m.gins_ch_b2_1(), m.gins_ch_b2_2(), m.gins_ch_b2_3()] },
       { t: m.gins_ch_b3(), items: [m.gins_ch_b3_1(), m.gins_ch_b3_2(), m.gins_ch_b3_3()] },
     ],
-    formulaire: {
-      sur: m.gins_ch_sur(),
-      t: m.gins_ch_t(),
-      note: m.gins_ch_note(),
-      champs: [
-        { l: m.gins_champ_etablissement(), ph: m.gins_ph_etablissement() },
-        { l: m.gins_champ_dre(), ph: "", type: "dre" },
-        { l: m.gins_champ_ville(), ph: m.gins_ph_ville() },
-        { l: m.gins_champ_proviseur(), ph: m.gins_ph_proviseur() },
-        { l: m.gins_champ_telephone(), ph: "+228 90 00 00 00", type: "tel" },
-        { l: m.gins_champ_email(), ph: "contact@etablissement.tg", type: "email" },
-      ],
-      accord: m.gins_ch_accord(),
-      bouton: m.gins_ch_bouton(),
-    },
   },
   {
     id: "interclasses",
@@ -146,8 +139,37 @@ function Libelle({ l, children }: { l: string; children: ReactNode }) {
   );
 }
 
+// L'inscription au championnat se fait dans l'espace de l'encadrant (pages connectées, en français) : un lien y
+// mène, la connexion s'intercale si besoin.
+function InscriptionClub() {
+  return (
+    <div className="self-start rounded-[2rem] bg-white p-7 shadow-card ring-1 ring-border md:p-9 lg:sticky lg:top-24">
+      <p className="text-xs font-extrabold uppercase tracking-widest text-logo-red">
+        {m.gins_ch_espace_sur()}
+      </p>
+      <h3 className="mt-2 text-3xl leading-tight text-logo-blue">{m.gins_ch_t()}</h3>
+      <p className="mt-3 font-medium text-muted-foreground">{m.gins_ch_espace_texte()}</p>
+      <a
+        href="/mon-club/genie-imhotep"
+        className="btn-fx mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3.5 font-bold text-primary-foreground"
+      >
+        {m.gins_ch_espace_bouton()} <ArrowRight className="size-4" />
+      </a>
+      <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-muted-foreground">
+        {m.gins_ch_espace_connexion()}{" "}
+        <a
+          href={lien("/connexion")}
+          className="inline-flex items-center gap-1 font-bold text-logo-blue hover:underline"
+        >
+          <LogIn className="size-4" /> {m.gins_ch_espace_connecter()}
+        </a>
+      </p>
+      <p className="mt-5 rounded-2xl bg-sun/25 p-4 text-sm font-bold">{m.gins_ch_espace_eleve()}</p>
+    </div>
+  );
+}
+
 function Inscription() {
-  const dres = Route.useLoaderData();
   const [actif, setActif] = useState("championnat");
   const competitions = lesCompetitions();
   const c = competitions.find((x) => x.id === actif) ?? competitions[0]!;
@@ -265,57 +287,50 @@ function Inscription() {
           </ol>
         </div>
 
-        {/* Le formulaire est affiché mais fermé : rien n'est envoyé tant que l'API des inscriptions n'existe pas. */}
-        <form
-          onSubmit={(e) => e.preventDefault()}
-          className="self-start rounded-[2rem] bg-white p-7 shadow-card ring-1 ring-border md:p-9 lg:sticky lg:top-24"
-        >
-          <p className="text-xs font-extrabold uppercase tracking-widest text-logo-red">
-            {c.formulaire.sur}
-          </p>
-          <h3 className="mt-2 text-3xl leading-tight text-logo-blue">{c.formulaire.t}</h3>
-          {c.formulaire.note && (
-            <p className="mt-2 text-sm font-medium text-muted-foreground">{c.formulaire.note}</p>
-          )}
-          <p className="mt-5 flex items-start gap-3 rounded-2xl bg-sun/25 p-4 text-sm font-bold">
-            <CalendarClock className="mt-0.5 size-5 shrink-0" />
-            {m.gins_bientot()}
-          </p>
-          <fieldset disabled className="mt-6 grid gap-4 opacity-80">
-            {c.formulaire.champs.map((f) => (
-              <Libelle key={f.l} l={f.l}>
-                {f.type === "dre" ? (
-                  <select className={champCls} defaultValue="">
-                    <option value="" disabled>
-                      {m.gins_choisis_region()}
-                    </option>
-                    {dres.map((d) => (
-                      <option key={d.code} value={d.code}>
-                        {d.nom}
-                      </option>
-                    ))}
-                  </select>
-                ) : f.type === "texte" ? (
-                  <textarea rows={4} placeholder={f.ph} className={champCls} />
-                ) : (
-                  <input type={f.type ?? "text"} placeholder={f.ph} className={champCls} />
-                )}
-              </Libelle>
-            ))}
-            {c.formulaire.accord && (
-              <label className="flex items-start gap-3 text-sm font-semibold text-muted-foreground">
-                <input type="checkbox" className="mt-1 size-4 shrink-0" />
-                {c.formulaire.accord}
-              </label>
+        {/* Les autres compétitions : un formulaire affiché mais fermé, rien n'est envoyé tant que leur API n'existe pas. */}
+        {!c.formulaire ? (
+          <InscriptionClub />
+        ) : (
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            className="self-start rounded-[2rem] bg-white p-7 shadow-card ring-1 ring-border md:p-9 lg:sticky lg:top-24"
+          >
+            <p className="text-xs font-extrabold uppercase tracking-widest text-logo-red">
+              {c.formulaire.sur}
+            </p>
+            <h3 className="mt-2 text-3xl leading-tight text-logo-blue">{c.formulaire.t}</h3>
+            {c.formulaire.note && (
+              <p className="mt-2 text-sm font-medium text-muted-foreground">{c.formulaire.note}</p>
             )}
-            <button
-              type="submit"
-              className="mt-2 rounded-full bg-primary px-7 py-3.5 font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {c.formulaire.bouton}
-            </button>
-          </fieldset>
-        </form>
+            <p className="mt-5 flex items-start gap-3 rounded-2xl bg-sun/25 p-4 text-sm font-bold">
+              <CalendarClock className="mt-0.5 size-5 shrink-0" />
+              {m.gins_bientot()}
+            </p>
+            <fieldset disabled className="mt-6 grid gap-4 opacity-80">
+              {c.formulaire.champs.map((f) => (
+                <Libelle key={f.l} l={f.l}>
+                  {f.type === "texte" ? (
+                    <textarea rows={4} placeholder={f.ph} className={champCls} />
+                  ) : (
+                    <input type={f.type ?? "text"} placeholder={f.ph} className={champCls} />
+                  )}
+                </Libelle>
+              ))}
+              {c.formulaire.accord && (
+                <label className="flex items-start gap-3 text-sm font-semibold text-muted-foreground">
+                  <input type="checkbox" className="mt-1 size-4 shrink-0" />
+                  {c.formulaire.accord}
+                </label>
+              )}
+              <button
+                type="submit"
+                className="mt-2 rounded-full bg-primary px-7 py-3.5 font-bold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {c.formulaire.bouton}
+              </button>
+            </fieldset>
+          </form>
+        )}
       </section>
 
       <SiteFooter />

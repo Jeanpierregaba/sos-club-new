@@ -15,13 +15,18 @@ Premier temps : éditions et inscriptions.
 
 Second temps : résultats et palmarès.
 
-- [ ] 8. Écrire `backend/tests/test_genie_resultats.py` et `test_genie_public.py` : les tests échouent.
-- [ ] 9. Rencontres, qualifiés sans rencontre et règles de qualification ; périmètre DRE et nationale.
-- [ ] 10. Champion, +200 points et correction de la finale ; joueurs primés ; clôture de l'édition.
-- [ ] 11. API publique, sans donnée personnelle. Les tests de la tâche 8 passent.
-- [ ] 12. Admin : onglets Rencontres et Primés ; tests des composants.
-- [ ] 13. Pages publiques : palmarès et Hall of Fame des éditions de l'API, page Inscription ; textes en trois langues.
-      Vérification au navigateur du second temps.
-- [ ] 14. `docs/SECURITY.md`, PRD (glossaire), ROADMAP, ADR-0020 accepté.
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] 8. Écrire `backend/tests/test_genie_resultats.py` et `test_genie_public.py` : les tests échouent.
+- [x] 9. Rencontres, qualifiés sans rencontre et règles de qualification ; périmètre DRE et nationale.
+- [x] 10. Champion, +200 points et correction de la finale ; joueurs primés ; clôture de l'édition.
+- [x] 11. API publique, sans donnée personnelle. Les tests de la tâche 8 passent.
+- [x] 12. Admin : onglets Rencontres et Primés ; tests des composants.
+- [x] 13. Pages publiques : palmarès et Hall of Fame des éditions de l'API, page Inscription ; textes en trois langues.
+      Vérification au navigateur du second temps. (Écart : pas de cache public, le middleware de l'API l'interdit.)
+- [x] 14. `docs/SECURITY.md`, PRD (glossaire), ROADMAP, ADR-0020 accepté.
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Relecture par le sous-agent reviewer (2026-12-07, second temps) : corrigés, le verrou de l'édition au renvoi et à
+      la modification d'une fiche (course avec une saisie), les rencontres refusées avant la clôture des inscriptions et
+      le coup d'envoi, le versement du champion rattrapé s'il manquait, la version à la suppression d'une rencontre, le
+      404 avant le 403 pour une qualification d'une autre DRE, le `POST` d'un primé sans nom en réponse, le primé
+      anonyme traduit par le site, le club B filtré sur la DRE du club A, la DRE masquée d'une rencontre nationale et
+      les descriptions des pages d'une édition de l'API ; tests ajoutés (DRE face à la nationale, primés d'une DRE)

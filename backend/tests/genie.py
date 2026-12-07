@@ -46,6 +46,18 @@ def entree_edition(numero: int = 2, **autres: Any) -> dict[str, Any]:
     }
 
 
+def edition_en_jeu(admin: Any, **autres: Any) -> dict[str, Any]:
+    """Une édition aux inscriptions closes et au coup d'envoi passé : les résultats se saisissent."""
+    jour = aujourdhui()
+    return ouvrir_edition(
+        admin,
+        inscriptions_du=(jour - timedelta(days=40)).isoformat(),
+        inscriptions_au=(jour - timedelta(days=1)).isoformat(),
+        coup_envoi=(datetime.now(UTC) - timedelta(hours=1)).isoformat(),
+        **autres,
+    )
+
+
 def collaborateur(client: Any, creer_collaborateur: Callable[..., Any], identifiant: str, **options: Any) -> Navigateur:
     creer_collaborateur(identifiant, double_auth=True, **options)
     navigateur = Navigateur(client)

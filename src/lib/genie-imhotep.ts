@@ -1,4 +1,9 @@
-import type { EditionGenieAdmin, EditionGenieEntree, EtatInscriptionGenie } from "@/lib/api/client";
+import type {
+  EditionGenieAdmin,
+  EditionGenieEntree,
+  EtapeGenie,
+  EtatInscriptionGenie,
+} from "@/lib/api/client";
 
 // Championnat Génie Imhotep (spec 068) : règles de la fiche officielle et libellés partagés par l'encadrant et l'admin.
 // Les règles sont vérifiées par l'API : elles ne servent ici qu'à guider la saisie.
@@ -62,4 +67,57 @@ export const entreeDe = (s: SaisieEdition): EditionGenieEntree => ({
   inscriptions_du: s.inscriptions_du || null,
   inscriptions_au: s.inscriptions_au || null,
   coup_envoi: s.coup_envoi ? `${s.coup_envoi}T00:00:00Z` : null,
+});
+
+// Les étapes de qualification, dans l'ordre : 4 phases dans une DRE, puis la phase nationale (quarts, demies, finale).
+export const ETAPES_GENIE: readonly EtapeGenie[] = [
+  "prefectorale",
+  "communale",
+  "inspectorale",
+  "regionale",
+  "quart",
+  "demi",
+  "finale",
+];
+export const NATIONALES_GENIE: ReadonlySet<EtapeGenie> = new Set(["quart", "demi", "finale"]);
+
+export const LIBELLES_ETAPE: Record<EtapeGenie, string> = {
+  prefectorale: "Phase préfectorale",
+  communale: "Phase communale",
+  inspectorale: "Phase inspectorale",
+  regionale: "Phase régionale",
+  quart: "Quarts de finale",
+  demi: "Demi-finales",
+  finale: "Finale",
+};
+
+export const etapePrecedente = (etape: EtapeGenie): EtapeGenie | null => {
+  const rang = ETAPES_GENIE.indexOf(etape);
+  return rang > 0 ? (ETAPES_GENIE[rang - 1] ?? null) : null;
+};
+
+// Le gagnant se lit aux points ; à égalité seulement, celui qui saisit le désigne.
+export const egalite = (a: string, b: string) => a !== "" && b !== "" && Number(a) === Number(b);
+
+// La saisie d'une rencontre (spec 068). Les points restent des chaînes tant qu'ils ne sont pas envoyés.
+export type SaisieRencontre = {
+  etape: EtapeGenie;
+  groupe: string;
+  joue_le: string;
+  club_a_id: string;
+  club_b_id: string;
+  points_a: string;
+  points_b: string;
+  gagnant_id: string;
+};
+
+export const rencontreVide = (etape: EtapeGenie = "prefectorale"): SaisieRencontre => ({
+  etape,
+  groupe: "",
+  joue_le: "",
+  club_a_id: "",
+  club_b_id: "",
+  points_a: "",
+  points_b: "",
+  gagnant_id: "",
 });

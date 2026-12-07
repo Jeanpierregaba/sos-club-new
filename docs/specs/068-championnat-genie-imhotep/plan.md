@@ -113,20 +113,27 @@ Encadrant (`/api/mon-club/genie-imhotep`, encadrant rattaché et actif) :
 
 Admin (`/api/admin/genie-imhotep`) :
 
-| Méthode et chemin                                    | Droit                           |
-| ---------------------------------------------------- | ------------------------------- |
-| `GET /editions`, `GET /editions/{id}`                | consulter                       |
-| `POST /editions`, `PATCH /editions/{id}`             | créer, modifier (national)      |
-| `POST /editions/{id}/clore`                          | modifier (national)             |
-| `GET /editions/{id}/inscriptions`, `GET …/{insc}`    | consulter (périmètre DRE)       |
-| `POST /inscriptions/{id}/valider`, `…/renvoyer`      | approuver (périmètre DRE)       |
-| `GET /editions/{id}/export.csv`                      | exporter (périmètre DRE)        |
-| `GET/POST /editions/{id}/rencontres`, `PATCH/DELETE` | consulter ; modifier            |
-| `POST/DELETE /editions/{id}/qualifications`          | modifier                        |
-| `GET/POST/DELETE /editions/{id}/primes`              | consulter ; modifier (national) |
+| Méthode et chemin                                                          | Droit                           |
+| -------------------------------------------------------------------------- | ------------------------------- |
+| `GET /editions`, `GET /editions/{id}`                                      | consulter                       |
+| `POST /editions`, `PATCH /editions/{id}`                                   | créer, modifier (national)      |
+| `POST /editions/{id}/clore`                                                | modifier (national)             |
+| `GET /editions/{id}/inscriptions`, `GET …/{insc}`                          | consulter (périmètre DRE)       |
+| `POST /inscriptions/{id}/valider`, `…/renvoyer`                            | approuver (périmètre DRE)       |
+| `GET /editions/{id}/export.csv`                                            | exporter (périmètre DRE)        |
+| `GET /editions/{id}/resultats`                                             | consulter (périmètre DRE)       |
+| `POST /editions/{id}/rencontres`, `PATCH/DELETE /rencontres/{id}?version=` | modifier                        |
+| `POST /editions/{id}/qualifications`, `DELETE /qualifications/{id}`        | modifier                        |
+| `GET/POST /editions/{id}/primes`, `DELETE /primes/{id}`                    | consulter ; modifier (national) |
+
+Rencontres et qualifications se saisissent une fois les inscriptions closes et le coup d'envoi passé (409 avant).
+Le `POST` d'un primé ne renvoie rien (204) : le nom de l'élève ne se lit qu'avec `consulter`. Un primé anonyme
+(opposé aux classements, compte effacé) arrive au public sans pseudonyme ni club ; le site écrit « Un élève de
+<établissement> » dans la langue de la page.
 
 Public (`/api/genie-imhotep`) : `GET /editions`, `GET /editions/{annee}` (clubs validés, rencontres par phase,
-champion, primés). Réponses en cache court.
+champion, primés). Pas de cache : le middleware de l'API interdit tout cache hors des photos publiques (écart
+noté au second temps).
 
 Journal : `genie_edition_creee`, `genie_edition_modifiee`, `genie_edition_close`, `genie_inscription_envoyee`,
 `genie_inscription_validee`, `genie_inscription_renvoyee`, `genie_rencontre_saisie`, `genie_rencontre_corrigee`,

@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Award,
   Crown,
+  Flag,
   Hourglass,
   Medal,
   Sparkles,
@@ -17,7 +18,9 @@ import { FilAriane } from "@/components/FilAriane";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteMotion, retard } from "@/components/SiteMotion";
-import { libelleSaison, ordinal, trouverEdition, type Edition } from "@/lib/genie-imhotep-editions";
+import { ResultatsEdition } from "@/components/genie-imhotep/ResultatsEdition";
+import { ServiceIndisponible } from "@/components/ServiceIndisponible";
+import { chargerEdition, libelleSaison, ordinal, type Edition } from "@/lib/genie-imhotep-editions";
 import {
   CHAMPION,
   nationale,
@@ -34,22 +37,30 @@ import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import { lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
-// Le palmarès d'une édition : podium, joueurs primés et champions régionaux d'une saison jouée, ou le
-// compte à rebours d'une saison à venir. Une édition inconnue donne la page 404.
+// Le palmarès d'une édition : podium, joueurs primés et champions régionaux de la 1re édition (figée), ou les
+// résultats d'une édition de l'API (spec 068), avec son compte à rebours avant le coup d'envoi. Une édition
+// inconnue donne la page 404.
 export const Route = createFileRoute("/genie-imhotep/palmares/$edition")({
-  loader: ({ params }) => {
-    const edition = trouverEdition(params.edition);
-    if (!edition) throw notFound();
-    return edition;
+  loader: async ({ params }) => {
+    const chargee = await chargerEdition(params.edition);
+    if (!chargee) throw notFound();
+    return chargee;
   },
+  errorComponent: ServiceIndisponible,
   head: ({ loaderData }) => ({
     meta: [
-      { title: m.gpal_ed_meta_titre({ saison: loaderData?.id ?? "" }) },
+      { title: m.gpal_ed_meta_titre({ saison: loaderData?.edition.id ?? "" }) },
       {
         name: "description",
-        content: m.gpal_ed_meta_description({ saison: loaderData?.id ?? "" }),
+        // Les champions régionaux n'existent que pour la 1re édition, figée dans le site.
+        content: loaderData?.api
+          ? m.gpal_ed_meta_api({ saison: loaderData.edition.id })
+          : m.gpal_ed_meta_description({ saison: loaderData?.edition.id ?? "" }),
       },
-      { property: "og:title", content: m.gpal_ed_meta_og({ saison: loaderData?.id ?? "" }) },
+      {
+        property: "og:title",
+        content: m.gpal_ed_meta_og({ saison: loaderData?.edition.id ?? "" }),
+      },
     ],
   }),
   component: PalmaresEdition,
@@ -215,33 +226,45 @@ function JoueursPrimes({ joueurs }: { joueurs: JoueurPrime[] }) {
   );
 }
 
+// Une édition de l'API sans champion : le compte à rebours avant le coup d'envoi, puis le lien vers les
+// rencontres une fois la saison lancée.
 function PalmaresAVenir({ edition }: { edition: Edition }) {
+  const enCours = edition.statut === "en-cours";
+  const Icone = enCours ? Flag : Hourglass;
   return (
     <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-10 lg:grid-cols-[1.2fr_1fr]">
       <div className="pb-16 lg:pb-24">
         <p className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-logo-red">
-          <Hourglass className="size-4" />{" "}
+          <Icone className="size-4" />{" "}
           {m.edition_titre({ ordinal: ordinal(edition.numero), etat: libelleSaison(edition.id) })}
         </p>
         <h1 className="mt-5 text-5xl leading-[0.95] md:text-7xl">
-          <span className="block">{m.gpal_a_ecrire_1()}</span>
-          <span className="block text-sun">{m.gpal_a_ecrire_2()}</span>
+          <span className="block">{enCours ? m.gres_en_cours_1() : m.gpal_a_ecrire_1()}</span>
+          <span className="block text-sun">
+            {enCours ? m.gres_en_cours_2() : m.gpal_a_ecrire_2()}
+          </span>
         </h1>
         <p className="mt-5 max-w-xl text-lg font-medium text-white/85">
-          {m.gpal_a_venir_texte({ saison: edition.id })}
+          {enCours
+            ? m.gres_en_cours_texte({ saison: edition.id })
+            : m.gpal_a_venir_texte({ saison: edition.id })}
         </p>
-        <div className="mt-6">
-          {edition.debut ? (
-            <CompteARebours cible={edition.debut} clair />
-          ) : (
-            <p className="font-display text-3xl text-sun">{m.edition_date_bientot()}</p>
-          )}
-        </div>
+        {!enCours && (
+          <div className="mt-6">
+            {edition.debut ? (
+              <CompteARebours cible={edition.debut} clair />
+            ) : (
+              <p className="font-display text-3xl text-sun">{m.edition_date_bientot()}</p>
+            )}
+          </div>
+        )}
         <a
-          href={lien("/genie-imhotep/inscription")}
+          href={lien(
+            enCours ? `/genie-imhotep/hall-of-fame/${edition.id}` : "/genie-imhotep/inscription",
+          )}
           className="btn-fx mt-9 inline-flex items-center gap-2 rounded-full bg-primary px-7 py-3 text-[15px] font-bold text-primary-foreground"
         >
-          {m.gi_inscrire()} <ArrowRight className="size-4" />
+          {enCours ? m.gres_suivre_rencontres() : m.gi_inscrire()} <ArrowRight className="size-4" />
         </a>
       </div>
       <img
@@ -256,8 +279,10 @@ function PalmaresAVenir({ edition }: { edition: Edition }) {
 }
 
 function PalmaresEdition() {
-  const edition = Route.useLoaderData();
-  const terminee = edition.statut === "terminee";
+  const { edition, figee, api } = Route.useLoaderData();
+  // La 1re édition garde ses sections figées ; une édition de l'API montre son podium dès qu'elle a un champion.
+  const terminee = figee !== null;
+  const avecChampion = edition.champion !== undefined;
 
   return (
     <div className="min-h-screen overflow-x-clip bg-carnet text-ink">
@@ -285,7 +310,7 @@ function PalmaresEdition() {
             <ArrowLeft className="size-4" /> {m.gpal_toutes_editions()}
           </a>
         </div>
-        {terminee ? (
+        {avecChampion ? (
           <div className="mx-auto grid max-w-7xl items-end gap-8 px-5 pt-6 lg:grid-cols-[1.2fr_1fr]">
             <div data-reveal="left" className="pb-16 lg:pb-20">
               <p className="inline-flex items-center gap-2 rounded-full bg-sun px-4 py-1.5 text-xs font-extrabold uppercase tracking-wide text-ink">
@@ -400,7 +425,9 @@ function PalmaresEdition() {
         </>
       )}
 
-      {terminee && (
+      {api && <ResultatsEdition edition={api} statut={edition.statut} vue="palmares" />}
+
+      {edition.statut !== "a-venir" && (
         <section className="mx-auto max-w-7xl px-5 pb-20">
           <div
             data-reveal="zoom"
@@ -412,7 +439,7 @@ function PalmaresEdition() {
                 <span className="text-logo-blue">{m.gpal_tous_matchs_2()}</span>
               </h2>
               <p className="mt-2 max-w-2xl font-semibold text-ink/75">
-                {m.gpal_tous_matchs_texte()}
+                {terminee ? m.gpal_tous_matchs_texte() : m.gres_rencontres_texte()}
               </p>
             </div>
             <a

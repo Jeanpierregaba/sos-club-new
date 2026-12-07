@@ -53,6 +53,7 @@ from app.forums.router import router_club as router_forums_club
 from app.forums.router import router_public as router_forums
 from app.forums.router_admin import router_admin as router_forums_admin
 from app.genie_imhotep.router import router_club as router_genie_club
+from app.genie_imhotep.router import router_public as router_genie
 from app.genie_imhotep.router_admin import router_admin as router_genie_admin
 from app.jeux.router import router as router_jeux
 from app.jeux.router_admin import router as router_jeux_admin
@@ -163,6 +164,7 @@ api.include_router(router_cartes)
 api.include_router(router_cartes_admin)
 api.include_router(router_certification_gestion)
 api.include_router(router_genie_club)
+api.include_router(router_genie)
 api.include_router(router_genie_admin)
 app.include_router(api)
 

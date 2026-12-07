@@ -19,6 +19,18 @@ export type EditionGenieEntree = Schemas["EditionGenieEntree"];
 export type EditionGenieModification = Schemas["EditionGenieModification"];
 export type InscriptionGenieResume = Schemas["InscriptionGenieResume"];
 export type InscriptionGenieAdmin = Schemas["InscriptionGenieAdmin"];
+export type EtapeGenie = Schemas["Etape"];
+export type RencontreGenieAdmin = Schemas["RencontreGenieAdmin"];
+export type RencontreGenieEntree = Schemas["RencontreGenieEntree"];
+export type RencontreGenieModification = Schemas["RencontreGenieModification"];
+export type QualificationGenieAdmin = Schemas["QualificationGenieAdmin"];
+export type ResultatsGenieAdmin = Schemas["ResultatsGenieAdmin"];
+export type ClubResultatGenie = Schemas["ClubResultatGenie"];
+export type PrimesGenieAdmin = Schemas["PrimesGenieAdmin"];
+export type PrimeGenieAdmin = Schemas["PrimeGenieAdmin"];
+export type ClubGeniePublic = Schemas["ClubGeniePublic"];
+export type EditionGeniePublic = Schemas["EditionGeniePublic"];
+export type EditionGenieResumePublic = Schemas["EditionGenieResumePublic"];
 export type EtapeCode = Schemas["EtapeCode"];
 export type EtapeConfirmation = Schemas["EtapeConfirmation"];
 export type AdminMoi = Schemas["AdminMoi"];
@@ -1692,3 +1704,38 @@ export const renvoyerInscriptionGenie = (id: string, version: number, motif: str
     version,
     motif,
   });
+export const cloreEditionGenie = (id: string, version: number) =>
+  envoyerJson<EditionGenieAdmin>(`${GENIE_ADMIN}/editions/${id}/clore`, { version });
+export const chargerResultatsGenie = (editionId: string) =>
+  requeteApi<ResultatsGenieAdmin>(`${GENIE_ADMIN}/editions/${editionId}/resultats`);
+export const saisirRencontreGenie = (editionId: string, entree: RencontreGenieEntree) =>
+  envoyerJson<RencontreGenieAdmin>(`${GENIE_ADMIN}/editions/${editionId}/rencontres`, entree);
+export const corrigerRencontreGenie = (id: string, entree: RencontreGenieModification) =>
+  envoyerJson<RencontreGenieAdmin>(`${GENIE_ADMIN}/rencontres/${id}`, entree, "PATCH");
+// La version évite de supprimer une rencontre qu'un autre vient de corriger (409).
+export const supprimerRencontreGenie = (id: string, version: number) =>
+  requeteApi<void>(`${GENIE_ADMIN}/rencontres/${id}?version=${version}`, { method: "DELETE" });
+export const qualifierClubGenie = (
+  editionId: string,
+  entree: { etape: EtapeGenie; club_id: string; motif: string },
+) =>
+  envoyerJson<QualificationGenieAdmin>(
+    `${GENIE_ADMIN}/editions/${editionId}/qualifications`,
+    entree,
+  );
+export const retirerQualificationGenie = (id: string) =>
+  requeteApi<void>(`${GENIE_ADMIN}/qualifications/${id}`, { method: "DELETE" });
+export const chargerPrimesGenie = (editionId: string) =>
+  requeteApi<PrimesGenieAdmin>(`${GENIE_ADMIN}/editions/${editionId}/primes`);
+export const primerJoueurGenie = (
+  editionId: string,
+  entree: { eleve_id: string; distinction: string; rang: number },
+) => envoyerJson<void>(`${GENIE_ADMIN}/editions/${editionId}/primes`, entree);
+export const retirerPrimeGenie = (id: string) =>
+  requeteApi<void>(`${GENIE_ADMIN}/primes/${id}`, { method: "DELETE" });
+
+// Le palmarès public des éditions saisies dans l'admin (la 1re reste en données figées dans le site).
+export const chargerEditionsGeniePubliques = () =>
+  requeteApi<Schemas["EditionsGeniePublic"]>("/api/genie-imhotep/editions");
+export const chargerEditionGeniePublique = (annee: string) =>
+  requeteApi<EditionGeniePublic>(`/api/genie-imhotep/editions/${encodeURIComponent(annee)}`);

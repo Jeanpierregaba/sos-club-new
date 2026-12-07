@@ -5877,6 +5877,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/genie-imhotep/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Editions Publiques */
+        get: operations["editions_publiques_api_genie_imhotep_editions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/genie-imhotep/editions/{annee_scolaire}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Edition Publique */
+        get: operations["edition_publique_api_genie_imhotep_editions__annee_scolaire__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/genie-imhotep/editions": {
         parameters: {
             query?: never;
@@ -5993,6 +6027,144 @@ export interface paths {
         /** Renvoyer Inscription */
         post: operations["renvoyer_inscription_api_admin_genie_imhotep_inscriptions__inscription_id__renvoyer_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/clore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clore Edition */
+        post: operations["clore_edition_api_admin_genie_imhotep_editions__edition_id__clore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/resultats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire Resultats */
+        get: operations["lire_resultats_api_admin_genie_imhotep_editions__edition_id__resultats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/rencontres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saisir Rencontre */
+        post: operations["saisir_rencontre_api_admin_genie_imhotep_editions__edition_id__rencontres_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/rencontres/{rencontre_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer Rencontre */
+        delete: operations["supprimer_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__delete"];
+        options?: never;
+        head?: never;
+        /** Corriger Rencontre */
+        patch: operations["corriger_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__patch"];
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/qualifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Qualifier Sans Rencontre */
+        post: operations["qualifier_sans_rencontre_api_admin_genie_imhotep_editions__edition_id__qualifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/qualifications/{qualification_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Qualification */
+        delete: operations["retirer_qualification_api_admin_genie_imhotep_qualifications__qualification_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/editions/{edition_id}/primes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister Primes */
+        get: operations["lister_primes_api_admin_genie_imhotep_editions__edition_id__primes_get"];
+        put?: never;
+        /** Primer Joueur */
+        post: operations["primer_joueur_api_admin_genie_imhotep_editions__edition_id__primes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/genie-imhotep/primes/{prime_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Retirer Prime */
+        delete: operations["retirer_prime_api_admin_genie_imhotep_primes__prime_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6976,6 +7148,20 @@ export interface components {
             /** Certificat */
             certificat: string | null;
         };
+        /** CandidatPrimeGenie */
+        CandidatPrimeGenie: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Nom */
+            nom: string;
+            /** Pseudonyme */
+            pseudonyme: string;
+            /** Club */
+            club: string;
+        };
         /** Carte */
         Carte: {
             chiffres: components["schemas"]["ChiffresCarte"];
@@ -7568,6 +7754,11 @@ export interface components {
             top3: components["schemas"]["LaureatAdmin"][];
             ecart_actuel: components["schemas"]["EcartActuel"];
         };
+        /** ClotureGenieEntree */
+        ClotureGenieEntree: {
+            /** Version */
+            version: number;
+        };
         /** ClotureResume */
         ClotureResume: {
             /**
@@ -7725,6 +7916,15 @@ export interface components {
             /** Dre */
             dre: string;
         };
+        /** ClubGeniePublic */
+        ClubGeniePublic: {
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+            /** Dre */
+            dre: string;
+        };
         /**
          * ClubInscrit
          * @description Le club d'un élève, vu dans sa fiche admin (spec 019). Aucune donnée nominative de plus.
@@ -7793,6 +7993,35 @@ export interface components {
             id: string;
             /** Nom */
             nom: string;
+        };
+        /** ClubRencontreGenie */
+        ClubRencontreGenie: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+            /** Dre */
+            dre: string;
+        };
+        /** ClubResultatGenie */
+        ClubResultatGenie: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
+            /** Etablissement */
+            etablissement: string;
+            /** Dre */
+            dre: string;
+            a_jouer: components["schemas"]["Etape"] | null;
         };
         /**
          * ClubResume
@@ -8652,10 +8881,51 @@ export interface components {
             /** Coup Envoi */
             coup_envoi?: string | null;
         };
+        /** EditionGeniePublic */
+        EditionGeniePublic: {
+            /** Numero */
+            numero: number;
+            /** Annee Scolaire */
+            annee_scolaire: string;
+            /** Coup Envoi */
+            coup_envoi: string | null;
+            /** Close */
+            close: boolean;
+            champion: components["schemas"]["ClubGeniePublic"] | null;
+            /** Inscriptions Du */
+            inscriptions_du: string | null;
+            /** Inscriptions Au */
+            inscriptions_au: string | null;
+            /** Clubs */
+            clubs: components["schemas"]["ClubGeniePublic"][];
+            /** Rencontres */
+            rencontres: components["schemas"]["RencontreGeniePublic"][];
+            /** Qualifications */
+            qualifications: components["schemas"]["QualificationGeniePublic"][];
+            /** Primes */
+            primes: components["schemas"]["PrimeGeniePublic"][];
+        };
+        /** EditionGenieResumePublic */
+        EditionGenieResumePublic: {
+            /** Numero */
+            numero: number;
+            /** Annee Scolaire */
+            annee_scolaire: string;
+            /** Coup Envoi */
+            coup_envoi: string | null;
+            /** Close */
+            close: boolean;
+            champion: components["schemas"]["ClubGeniePublic"] | null;
+        };
         /** EditionsGenieAdmin */
         EditionsGenieAdmin: {
             /** Editions */
             editions: components["schemas"]["EditionGenieAdmin"][];
+        };
+        /** EditionsGeniePublic */
+        EditionsGeniePublic: {
+            /** Editions */
+            editions: components["schemas"]["EditionGenieResumePublic"][];
         };
         /** EffacementEntree */
         EffacementEntree: {
@@ -9127,6 +9397,12 @@ export interface components {
             /** Prefecture */
             prefecture?: string | null;
         };
+        /**
+         * Etape
+         * @description Les étapes de qualification, dans l'ordre. Les trois dernières forment la phase nationale.
+         * @enum {string}
+         */
+        Etape: "prefectorale" | "communale" | "inspectorale" | "regionale" | "quart" | "demi" | "finale";
         /**
          * EtapeCode
          * @description Mot de passe juste, double authentification active : le code est demandé avant d'ouvrir la session.
@@ -11981,6 +12257,64 @@ export interface components {
              */
             affiliation_id: string;
         };
+        /** PrimeGenieAdmin */
+        PrimeGenieAdmin: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Nom */
+            nom: string;
+            /** Pseudonyme */
+            pseudonyme: string;
+            /** Club */
+            club: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Distinction */
+            distinction: string;
+            /** Rang */
+            rang: number;
+        };
+        /** PrimeGenieEntree */
+        PrimeGenieEntree: {
+            /**
+             * Eleve Id
+             * Format: uuid
+             */
+            eleve_id: string;
+            /** Distinction */
+            distinction: string;
+            /**
+             * Rang
+             * @default 1
+             */
+            rang: number;
+        };
+        /** PrimeGeniePublic */
+        PrimeGeniePublic: {
+            /** Joueur */
+            joueur: string | null;
+            /** Etablissement */
+            etablissement: string;
+            /** Club */
+            club: string | null;
+            /** Distinction */
+            distinction: string;
+            /** Rang */
+            rang: number;
+        };
+        /** PrimesGenieAdmin */
+        PrimesGenieAdmin: {
+            /** Primes */
+            primes: components["schemas"]["PrimeGenieAdmin"][];
+            /** Candidats */
+            candidats: components["schemas"]["CandidatPrimeGenie"][];
+        };
         /** ProfilEleveAdmin */
         ProfilEleveAdmin: {
             /** Pseudonyme */
@@ -12107,6 +12441,39 @@ export interface components {
             pseudonyme: string;
             /** Motif */
             motif: string;
+        };
+        /** QualificationGenieAdmin */
+        QualificationGenieAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            etape: components["schemas"]["Etape"];
+            club: components["schemas"]["ClubRencontreGenie"];
+            /** Motif */
+            motif: string;
+            /**
+             * Le
+             * Format: date-time
+             */
+            le: string;
+        };
+        /** QualificationGenieEntree */
+        QualificationGenieEntree: {
+            etape: components["schemas"]["Etape"];
+            /**
+             * Club Id
+             * Format: uuid
+             */
+            club_id: string;
+            /** Motif */
+            motif: string;
+        };
+        /** QualificationGeniePublic */
+        QualificationGeniePublic: {
+            etape: components["schemas"]["Etape"];
+            club: components["schemas"]["ClubGeniePublic"];
         };
         /** QuestionBanque */
         QuestionBanque: {
@@ -12627,6 +12994,92 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** RencontreGenieAdmin */
+        RencontreGenieAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            etape: components["schemas"]["Etape"];
+            /** Groupe */
+            groupe: string | null;
+            /** Dre Code */
+            dre_code: string | null;
+            /** Joue Le */
+            joue_le: string | null;
+            club_a: components["schemas"]["ClubRencontreGenie"];
+            club_b: components["schemas"]["ClubRencontreGenie"];
+            /** Points A */
+            points_a: number;
+            /** Points B */
+            points_b: number;
+            /**
+             * Gagnant Id
+             * Format: uuid
+             */
+            gagnant_id: string;
+            /** Version */
+            version: number;
+        };
+        /** RencontreGenieEntree */
+        RencontreGenieEntree: {
+            etape: components["schemas"]["Etape"];
+            /** Groupe */
+            groupe?: string | null;
+            /** Joue Le */
+            joue_le?: string | null;
+            /**
+             * Club A Id
+             * Format: uuid
+             */
+            club_a_id: string;
+            /**
+             * Club B Id
+             * Format: uuid
+             */
+            club_b_id: string;
+            /** Points A */
+            points_a: number;
+            /** Points B */
+            points_b: number;
+            /** Gagnant Id */
+            gagnant_id?: string | null;
+        };
+        /** RencontreGenieModification */
+        RencontreGenieModification: {
+            /** Version */
+            version: number;
+            /** Points A */
+            points_a: number;
+            /** Points B */
+            points_b: number;
+            /** Gagnant Id */
+            gagnant_id?: string | null;
+            /** Groupe */
+            groupe?: string | null;
+            /** Joue Le */
+            joue_le?: string | null;
+        };
+        /** RencontreGeniePublic */
+        RencontreGeniePublic: {
+            etape: components["schemas"]["Etape"];
+            /** Groupe */
+            groupe: string | null;
+            /** Joue Le */
+            joue_le: string | null;
+            club_a: components["schemas"]["ClubGeniePublic"];
+            club_b: components["schemas"]["ClubGeniePublic"];
+            /** Points A */
+            points_a: number;
+            /** Points B */
+            points_b: number;
+            /**
+             * Gagnant
+             * @enum {string}
+             */
+            gagnant: "a" | "b";
+        };
         /** RenvoiEntree */
         RenvoiEntree: {
             /** Email */
@@ -12886,6 +13339,15 @@ export interface components {
             principal: "GI" | "EVSS" | "TV" | "SS" | "GB" | "LM" | "SE";
             /** Autres */
             autres: ("GI" | "EVSS" | "TV" | "SS" | "GB" | "LM" | "SE")[];
+        };
+        /** ResultatsGenieAdmin */
+        ResultatsGenieAdmin: {
+            /** Rencontres */
+            rencontres: components["schemas"]["RencontreGenieAdmin"][];
+            /** Qualifications */
+            qualifications: components["schemas"]["QualificationGenieAdmin"][];
+            /** Clubs */
+            clubs: components["schemas"]["ClubResultatGenie"][];
         };
         /** ResumeArticle */
         ResumeArticle: {
@@ -25984,6 +26446,57 @@ export interface operations {
             };
         };
     };
+    editions_publiques_api_genie_imhotep_editions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionsGeniePublic"];
+                };
+            };
+        };
+    };
+    edition_publique_api_genie_imhotep_editions__annee_scolaire__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                annee_scolaire: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionGeniePublic"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lister_editions_api_admin_genie_imhotep_editions_get: {
         parameters: {
             query?: never;
@@ -26252,6 +26765,330 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InscriptionGenieAdmin"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clore_edition_api_admin_genie_imhotep_editions__edition_id__clore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClotureGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lire_resultats_api_admin_genie_imhotep_editions__edition_id__resultats_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultatsGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    saisir_rencontre_api_admin_genie_imhotep_editions__edition_id__rencontres_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RencontreGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RencontreGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                rencontre_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    corriger_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rencontre_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RencontreGenieModification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RencontreGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    qualifier_sans_rencontre_api_admin_genie_imhotep_editions__edition_id__qualifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualificationGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualificationGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_qualification_api_admin_genie_imhotep_qualifications__qualification_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                qualification_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_primes_api_admin_genie_imhotep_editions__edition_id__primes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrimesGenieAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    primer_joueur_api_admin_genie_imhotep_editions__edition_id__primes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edition_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrimeGenieEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retirer_prime_api_admin_genie_imhotep_primes__prime_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prime_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -5,12 +5,12 @@ publique, qui a ses propres schémas, sans identifiant de compte (`public.py`).
 """
 
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from app.genie_imhotep.models import EtatInscriptionGenie
+from app.genie_imhotep.models import Etape, EtatInscriptionGenie
 
 Texte = Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)]
 
@@ -222,3 +222,165 @@ class DecisionGenieEntree(BaseModel):
 class RenvoiGenieEntree(BaseModel):
     version: int
     motif: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
+
+
+# Résultats (équipe) --------------------------------------------------------------------------------------------
+
+Points = Annotated[int, Field(ge=0, le=9999)]
+
+
+class RencontreGenieEntree(BaseModel):
+    etape: Etape
+    groupe: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    joue_le: date | None = None
+    club_a_id: UUID
+    club_b_id: UUID
+    points_a: Points
+    points_b: Points
+    # Lu seulement en cas d'égalité : sinon, le gagnant est celui qui a le plus de points.
+    gagnant_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _deux_clubs(self) -> RencontreGenieEntree:
+        if self.club_a_id == self.club_b_id:
+            raise ValueError("Une rencontre oppose deux clubs différents.")
+        return self
+
+
+class RencontreGenieModification(BaseModel):
+    version: int
+    points_a: Points
+    points_b: Points
+    gagnant_id: UUID | None = None
+    groupe: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    joue_le: date | None = None
+
+
+class ClubRencontreGenie(BaseModel):
+    id: UUID
+    nom: str
+    etablissement: str
+    dre: str
+
+
+class RencontreGenieAdmin(BaseModel):
+    id: UUID
+    etape: Etape
+    groupe: str | None
+    dre_code: str | None
+    joue_le: date | None
+    club_a: ClubRencontreGenie
+    club_b: ClubRencontreGenie
+    points_a: int
+    points_b: int
+    gagnant_id: UUID
+    version: int
+
+
+class QualificationGenieEntree(BaseModel):
+    etape: Etape
+    club_id: UUID
+    motif: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=300)]
+
+
+class QualificationGenieAdmin(BaseModel):
+    id: UUID
+    etape: Etape
+    club: ClubRencontreGenie
+    motif: str
+    le: datetime
+
+
+class ClubResultatGenie(ClubRencontreGenie):
+    # L'étape que le club doit encore jouer ; nulle s'il est éliminé, ou champion.
+    a_jouer: Etape | None
+
+
+class ResultatsGenieAdmin(BaseModel):
+    rencontres: list[RencontreGenieAdmin]
+    qualifications: list[QualificationGenieAdmin]
+    clubs: list[ClubResultatGenie]
+
+
+class ClotureGenieEntree(BaseModel):
+    version: int
+
+
+class PrimeGenieEntree(BaseModel):
+    eleve_id: UUID
+    distinction: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=120)]
+    rang: int = Field(default=1, ge=1, le=20)
+
+
+class CandidatPrimeGenie(BaseModel):
+    eleve_id: UUID
+    nom: str
+    pseudonyme: str
+    club: str
+
+
+class PrimeGenieAdmin(CandidatPrimeGenie):
+    id: UUID
+    distinction: str
+    rang: int
+
+
+class PrimesGenieAdmin(BaseModel):
+    primes: list[PrimeGenieAdmin]
+    candidats: list[CandidatPrimeGenie]
+
+
+# Public : aucun identifiant, aucun nom ni contact --------------------------------------------------------------
+
+
+class ClubGeniePublic(BaseModel):
+    nom: str
+    etablissement: str
+    dre: str
+
+
+class RencontreGeniePublic(BaseModel):
+    etape: Etape
+    groupe: str | None
+    joue_le: date | None
+    club_a: ClubGeniePublic
+    club_b: ClubGeniePublic
+    points_a: int
+    points_b: int
+    gagnant: Literal["a", "b"]
+
+
+class QualificationGeniePublic(BaseModel):
+    etape: Etape
+    club: ClubGeniePublic
+
+
+class PrimeGeniePublic(BaseModel):
+    # Le pseudonyme, ou rien s'il s'est opposé aux classements ou si son compte est effacé : le site affiche alors
+    # « Un élève de <établissement> » dans la langue de la page.
+    joueur: str | None
+    etablissement: str
+    club: str | None
+    distinction: str
+    rang: int
+
+
+class EditionGenieResumePublic(BaseModel):
+    numero: int
+    annee_scolaire: str
+    coup_envoi: datetime | None
+    close: bool
+    champion: ClubGeniePublic | None
+
+
+class EditionsGeniePublic(BaseModel):
+    editions: list[EditionGenieResumePublic]
+
+
+class EditionGeniePublic(EditionGenieResumePublic):
+    inscriptions_du: date | None
+    inscriptions_au: date | None
+    clubs: list[ClubGeniePublic]
+    rencontres: list[RencontreGeniePublic]
+    qualifications: list[QualificationGeniePublic]
+    primes: list[PrimeGeniePublic]

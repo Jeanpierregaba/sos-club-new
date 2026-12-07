@@ -1,13 +1,14 @@
 # 0020 — Championnat Génie Imhotep : inscriptions et résultats hors de la modération
 
-- **Statut** : Proposé (spec 068)
+- **Statut** : Accepté (spec 068, implémentée le 2026-12-07)
 - **Date** : 2026-12-07
 
 ## Contexte
 
 Le Championnat national Génie Imhotep oppose les Clubs Santé. Chaque club s'inscrit avec une fiche officielle : chef
 d'établissement, 6 titulaires, jusqu'à 6 remplaçants et jusqu'à 3 encadrants, avec leurs contacts. L'équipe valide
-les inscriptions, puis les DRE et l'équipe nationale saisissent les rencontres de 5 phases. Le palmarès de la 1re
+les inscriptions, puis, après la clôture des inscriptions et le coup d'envoi, les DRE et l'équipe nationale saisissent
+les rencontres de 5 phases. Le palmarès de la 1re
 édition est déjà écrit en dur dans le site.
 
 La fiche contient des noms et des contacts d'élèves mineurs, qui ne doivent jamais être publics (`docs/RULES.md`).

@@ -18484,6 +18484,69 @@
         }
       }
     },
+    "/api/genie-imhotep/editions": {
+      "get": {
+        "tags": [
+          "genie-imhotep"
+        ],
+        "summary": "Editions Publiques",
+        "operationId": "editions_publiques_api_genie_imhotep_editions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionsGeniePublic"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/genie-imhotep/editions/{annee_scolaire}": {
+      "get": {
+        "tags": [
+          "genie-imhotep"
+        ],
+        "summary": "Edition Publique",
+        "operationId": "edition_publique_api_genie_imhotep_editions__annee_scolaire__get",
+        "parameters": [
+          {
+            "name": "annee_scolaire",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Annee Scolaire"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionGeniePublic"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/genie-imhotep/editions": {
       "get": {
         "tags": [
@@ -18852,6 +18915,463 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/clore": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Clore Edition",
+        "operationId": "clore_edition_api_admin_genie_imhotep_editions__edition_id__clore_post",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClotureGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/resultats": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lire Resultats",
+        "operationId": "lire_resultats_api_admin_genie_imhotep_editions__edition_id__resultats_get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultatsGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/rencontres": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Saisir Rencontre",
+        "operationId": "saisir_rencontre_api_admin_genie_imhotep_editions__edition_id__rencontres_post",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RencontreGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RencontreGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/rencontres/{rencontre_id}": {
+      "patch": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Corriger Rencontre",
+        "operationId": "corriger_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__patch",
+        "parameters": [
+          {
+            "name": "rencontre_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rencontre Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RencontreGenieModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RencontreGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Supprimer Rencontre",
+        "operationId": "supprimer_rencontre_api_admin_genie_imhotep_rencontres__rencontre_id__delete",
+        "parameters": [
+          {
+            "name": "rencontre_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rencontre Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/qualifications": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Qualifier Sans Rencontre",
+        "operationId": "qualifier_sans_rencontre_api_admin_genie_imhotep_editions__edition_id__qualifications_post",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QualificationGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualificationGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/qualifications/{qualification_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Qualification",
+        "operationId": "retirer_qualification_api_admin_genie_imhotep_qualifications__qualification_id__delete",
+        "parameters": [
+          {
+            "name": "qualification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Qualification Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/editions/{edition_id}/primes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister Primes",
+        "operationId": "lister_primes_api_admin_genie_imhotep_editions__edition_id__primes_get",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrimesGenieAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Primer Joueur",
+        "operationId": "primer_joueur_api_admin_genie_imhotep_editions__edition_id__primes_post",
+        "parameters": [
+          {
+            "name": "edition_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Edition Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrimeGenieEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/genie-imhotep/primes/{prime_id}": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Retirer Prime",
+        "operationId": "retirer_prime_api_admin_genie_imhotep_primes__prime_id__delete",
+        "parameters": [
+          {
+            "name": "prime_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Prime Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
           },
           "422": {
             "description": "Validation Error",
@@ -21449,6 +21969,35 @@
         ],
         "title": "CandidatCertification"
       },
+      "CandidatPrimeGenie": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id",
+          "nom",
+          "pseudonyme",
+          "club"
+        ],
+        "title": "CandidatPrimeGenie"
+      },
       "Carte": {
         "properties": {
           "chiffres": {
@@ -23156,6 +23705,19 @@
         ],
         "title": "ClotureDetail"
       },
+      "ClotureGenieEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "ClotureGenieEntree"
+      },
       "ClotureResume": {
         "properties": {
           "semestre_id": {
@@ -23514,6 +24076,29 @@
         ],
         "title": "ClubGenie"
       },
+      "ClubGeniePublic": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "etablissement",
+          "dre"
+        ],
+        "title": "ClubGeniePublic"
+      },
       "ClubInscrit": {
         "properties": {
           "id": {
@@ -23667,6 +24252,75 @@
           "nom"
         ],
         "title": "ClubRapport"
+      },
+      "ClubRencontreGenie": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etablissement",
+          "dre"
+        ],
+        "title": "ClubRencontreGenie"
+      },
+      "ClubResultatGenie": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          },
+          "a_jouer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Etape"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etablissement",
+          "dre",
+          "a_jouer"
+        ],
+        "title": "ClubResultatGenie"
       },
       "ClubResume": {
         "properties": {
@@ -26131,6 +26785,158 @@
         "title": "EditionGenieModification",
         "description": "Seuls les champs envoyés changent."
       },
+      "EditionGeniePublic": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "type": "string",
+            "title": "Annee Scolaire"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          },
+          "close": {
+            "type": "boolean",
+            "title": "Close"
+          },
+          "champion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClubGeniePublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inscriptions_du": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Du"
+          },
+          "inscriptions_au": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inscriptions Au"
+          },
+          "clubs": {
+            "items": {
+              "$ref": "#/components/schemas/ClubGeniePublic"
+            },
+            "type": "array",
+            "title": "Clubs"
+          },
+          "rencontres": {
+            "items": {
+              "$ref": "#/components/schemas/RencontreGeniePublic"
+            },
+            "type": "array",
+            "title": "Rencontres"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationGeniePublic"
+            },
+            "type": "array",
+            "title": "Qualifications"
+          },
+          "primes": {
+            "items": {
+              "$ref": "#/components/schemas/PrimeGeniePublic"
+            },
+            "type": "array",
+            "title": "Primes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "annee_scolaire",
+          "coup_envoi",
+          "close",
+          "champion",
+          "inscriptions_du",
+          "inscriptions_au",
+          "clubs",
+          "rencontres",
+          "qualifications",
+          "primes"
+        ],
+        "title": "EditionGeniePublic"
+      },
+      "EditionGenieResumePublic": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero"
+          },
+          "annee_scolaire": {
+            "type": "string",
+            "title": "Annee Scolaire"
+          },
+          "coup_envoi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coup Envoi"
+          },
+          "close": {
+            "type": "boolean",
+            "title": "Close"
+          },
+          "champion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClubGeniePublic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "annee_scolaire",
+          "coup_envoi",
+          "close",
+          "champion"
+        ],
+        "title": "EditionGenieResumePublic"
+      },
       "EditionsGenieAdmin": {
         "properties": {
           "editions": {
@@ -26146,6 +26952,22 @@
           "editions"
         ],
         "title": "EditionsGenieAdmin"
+      },
+      "EditionsGeniePublic": {
+        "properties": {
+          "editions": {
+            "items": {
+              "$ref": "#/components/schemas/EditionGenieResumePublic"
+            },
+            "type": "array",
+            "title": "Editions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "editions"
+        ],
+        "title": "EditionsGeniePublic"
       },
       "EffacementEntree": {
         "properties": {
@@ -27488,6 +28310,20 @@
         ],
         "title": "EtablissementTrouve",
         "description": "Un établissement avec de quoi le situer dans un formulaire : son IESG et sa DRE."
+      },
+      "Etape": {
+        "type": "string",
+        "enum": [
+          "prefectorale",
+          "communale",
+          "inspectorale",
+          "regionale",
+          "quart",
+          "demi",
+          "finale"
+        ],
+        "title": "Etape",
+        "description": "Les étapes de qualification, dans l'ordre. Les trois dernières forment la phase nationale."
       },
       "EtapeCode": {
         "properties": {
@@ -36204,6 +37040,150 @@
         "title": "PresidentEntree",
         "description": "L'élève choisi comme président ou pour un poste, désigné par son affiliation confirmée."
       },
+      "PrimeGenieAdmin": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          },
+          "club": {
+            "type": "string",
+            "title": "Club"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "distinction": {
+            "type": "string",
+            "title": "Distinction"
+          },
+          "rang": {
+            "type": "integer",
+            "title": "Rang"
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id",
+          "nom",
+          "pseudonyme",
+          "club",
+          "id",
+          "distinction",
+          "rang"
+        ],
+        "title": "PrimeGenieAdmin"
+      },
+      "PrimeGenieEntree": {
+        "properties": {
+          "eleve_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Eleve Id"
+          },
+          "distinction": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Distinction"
+          },
+          "rang": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Rang",
+            "default": 1
+          }
+        },
+        "type": "object",
+        "required": [
+          "eleve_id",
+          "distinction"
+        ],
+        "title": "PrimeGenieEntree"
+      },
+      "PrimeGeniePublic": {
+        "properties": {
+          "joueur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joueur"
+          },
+          "etablissement": {
+            "type": "string",
+            "title": "Etablissement"
+          },
+          "club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club"
+          },
+          "distinction": {
+            "type": "string",
+            "title": "Distinction"
+          },
+          "rang": {
+            "type": "integer",
+            "title": "Rang"
+          }
+        },
+        "type": "object",
+        "required": [
+          "joueur",
+          "etablissement",
+          "club",
+          "distinction",
+          "rang"
+        ],
+        "title": "PrimeGeniePublic"
+      },
+      "PrimesGenieAdmin": {
+        "properties": {
+          "primes": {
+            "items": {
+              "$ref": "#/components/schemas/PrimeGenieAdmin"
+            },
+            "type": "array",
+            "title": "Primes"
+          },
+          "candidats": {
+            "items": {
+              "$ref": "#/components/schemas/CandidatPrimeGenie"
+            },
+            "type": "array",
+            "title": "Candidats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "primes",
+          "candidats"
+        ],
+        "title": "PrimesGenieAdmin"
+      },
       "ProfilEleveAdmin": {
         "properties": {
           "pseudonyme": {
@@ -36679,6 +37659,80 @@
           "motif"
         ],
         "title": "PseudonymeEntree"
+      },
+      "QualificationGenieAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "club": {
+            "$ref": "#/components/schemas/ClubRencontreGenie"
+          },
+          "motif": {
+            "type": "string",
+            "title": "Motif"
+          },
+          "le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etape",
+          "club",
+          "motif",
+          "le"
+        ],
+        "title": "QualificationGenieAdmin"
+      },
+      "QualificationGenieEntree": {
+        "properties": {
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "club_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Club Id"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 5,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "etape",
+          "club_id",
+          "motif"
+        ],
+        "title": "QualificationGenieEntree"
+      },
+      "QualificationGeniePublic": {
+        "properties": {
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "club": {
+            "$ref": "#/components/schemas/ClubGeniePublic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "etape",
+          "club"
+        ],
+        "title": "QualificationGeniePublic"
       },
       "QuestionBanque": {
         "properties": {
@@ -38439,6 +39493,291 @@
         ],
         "title": "RejetSignalementEntree"
       },
+      "RencontreGenieAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "groupe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupe"
+          },
+          "dre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre Code"
+          },
+          "joue_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joue Le"
+          },
+          "club_a": {
+            "$ref": "#/components/schemas/ClubRencontreGenie"
+          },
+          "club_b": {
+            "$ref": "#/components/schemas/ClubRencontreGenie"
+          },
+          "points_a": {
+            "type": "integer",
+            "title": "Points A"
+          },
+          "points_b": {
+            "type": "integer",
+            "title": "Points B"
+          },
+          "gagnant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Gagnant Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "etape",
+          "groupe",
+          "dre_code",
+          "joue_le",
+          "club_a",
+          "club_b",
+          "points_a",
+          "points_b",
+          "gagnant_id",
+          "version"
+        ],
+        "title": "RencontreGenieAdmin"
+      },
+      "RencontreGenieEntree": {
+        "properties": {
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "groupe": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupe"
+          },
+          "joue_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joue Le"
+          },
+          "club_a_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Club A Id"
+          },
+          "club_b_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Club B Id"
+          },
+          "points_a": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Points A"
+          },
+          "points_b": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Points B"
+          },
+          "gagnant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gagnant Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "etape",
+          "club_a_id",
+          "club_b_id",
+          "points_a",
+          "points_b"
+        ],
+        "title": "RencontreGenieEntree"
+      },
+      "RencontreGenieModification": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "points_a": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Points A"
+          },
+          "points_b": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Points B"
+          },
+          "gagnant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gagnant Id"
+          },
+          "groupe": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupe"
+          },
+          "joue_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joue Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "points_a",
+          "points_b"
+        ],
+        "title": "RencontreGenieModification"
+      },
+      "RencontreGeniePublic": {
+        "properties": {
+          "etape": {
+            "$ref": "#/components/schemas/Etape"
+          },
+          "groupe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Groupe"
+          },
+          "joue_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Joue Le"
+          },
+          "club_a": {
+            "$ref": "#/components/schemas/ClubGeniePublic"
+          },
+          "club_b": {
+            "$ref": "#/components/schemas/ClubGeniePublic"
+          },
+          "points_a": {
+            "type": "integer",
+            "title": "Points A"
+          },
+          "points_b": {
+            "type": "integer",
+            "title": "Points B"
+          },
+          "gagnant": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b"
+            ],
+            "title": "Gagnant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "etape",
+          "groupe",
+          "joue_le",
+          "club_a",
+          "club_b",
+          "points_a",
+          "points_b",
+          "gagnant"
+        ],
+        "title": "RencontreGeniePublic"
+      },
       "RenvoiEntree": {
         "properties": {
           "email": {
@@ -39205,6 +40544,38 @@
           "autres"
         ],
         "title": "ResultatQuelAxe"
+      },
+      "ResultatsGenieAdmin": {
+        "properties": {
+          "rencontres": {
+            "items": {
+              "$ref": "#/components/schemas/RencontreGenieAdmin"
+            },
+            "type": "array",
+            "title": "Rencontres"
+          },
+          "qualifications": {
+            "items": {
+              "$ref": "#/components/schemas/QualificationGenieAdmin"
+            },
+            "type": "array",
+            "title": "Qualifications"
+          },
+          "clubs": {
+            "items": {
+              "$ref": "#/components/schemas/ClubResultatGenie"
+            },
+            "type": "array",
+            "title": "Clubs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rencontres",
+          "qualifications",
+          "clubs"
+        ],
+        "title": "ResultatsGenieAdmin"
       },
       "ResumeArticle": {
         "properties": {

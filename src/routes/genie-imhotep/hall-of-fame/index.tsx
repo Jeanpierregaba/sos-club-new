@@ -6,12 +6,13 @@ import { SectionEditions } from "@/components/SectionEditions";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteMotion } from "@/components/SiteMotion";
-import { editions, libelleSaison } from "@/lib/genie-imhotep-editions";
+import { chargerEditions, libelleSaison, type Edition } from "@/lib/genie-imhotep-editions";
 import mascottesVs from "@/assets/mascottes-vs.webp";
 import { auSingulier, lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/genie-imhotep/hall-of-fame/")({
+  loader: () => chargerEditions(),
   head: () => ({
     meta: [
       { title: m.ghof_meta_titre() },
@@ -22,18 +23,20 @@ export const Route = createFileRoute("/genie-imhotep/hall-of-fame/")({
   component: HallOfFame,
 });
 
-const jouees = editions.filter((e) => e.statut === "terminee").length;
-const prochaine = editions.find((e) => e.statut === "a-venir");
-
-const reperes = () => [
-  { n: String(jouees), t: auSingulier(jouees) ? m.ghof_une_jouee() : m.ghof_n_jouees() },
-  { n: "7", t: m.ghof_regions() },
-  ...(prochaine ? [{ n: libelleSaison(prochaine.id), t: m.ghof_prochaine() }] : []),
-];
+const reperes = (editions: Edition[]) => {
+  const jouees = editions.filter((e) => e.statut === "terminee").length;
+  const prochaine = editions.find((e) => e.statut === "a-venir");
+  return [
+    { n: String(jouees), t: auSingulier(jouees) ? m.ghof_une_jouee() : m.ghof_n_jouees() },
+    { n: "7", t: m.ghof_regions() },
+    ...(prochaine ? [{ n: libelleSaison(prochaine.id), t: m.ghof_prochaine() }] : []),
+  ];
+};
 
 // L'accueil du Hall of Fame : il présente le Hall of Fame, sans s'arrêter sur une édition ; chaque
 // édition a sa page, ouverte depuis la section « Les éditions ».
 function HallOfFame() {
+  const editions = Route.useLoaderData();
   return (
     <div className="min-h-screen overflow-x-clip bg-carnet text-ink">
       <SiteMotion />
@@ -64,7 +67,7 @@ function HallOfFame() {
               </h1>
               <p className="mt-6 max-w-xl text-lg font-medium text-white/85">{m.ghof_intro()}</p>
               <ul className="mt-8 flex flex-wrap gap-x-8 gap-y-4">
-                {reperes().map((r) => (
+                {reperes(editions).map((r) => (
                   <li key={r.t} className="flex items-center gap-3">
                     <span className="font-display text-4xl leading-none tabular-nums text-sun">
                       {r.n}
@@ -107,7 +110,7 @@ function HallOfFame() {
         </div>
       </section>
 
-      <SectionEditions base="hall-of-fame" sur={m.ghof_editions_sur()}>
+      <SectionEditions base="hall-of-fame" sur={m.ghof_editions_sur()} editions={editions}>
         {m.ghof_editions_texte()}
       </SectionEditions>
 

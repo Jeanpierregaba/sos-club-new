@@ -1,13 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, Crown, Hourglass, Trophy } from "lucide-react";
+import { ArrowRight, Crown, Flag, Hourglass, Trophy } from "lucide-react";
 import { EnTete } from "@/components/EnTete";
 import { retard } from "@/components/SiteMotion";
-import { editions, libelleSaison, ordinal, type Edition } from "@/lib/genie-imhotep-editions";
+import { libelleSaison, ordinal, type Edition } from "@/lib/genie-imhotep-editions";
 import { formatDeLaLangue, lien } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 // Les éditions du Génie Imhotep, saison après saison : une ligne de temps dorée relie une carte par
-// édition. Toute la carte mène à la page de l'édition, dans le Hall of Fame ou dans le Palmarès.
+// édition. Toute la carte mène à la page de l'édition, dans le Hall of Fame ou dans le Palmarès. La 1re édition
+// est figée, les suivantes viennent de l'API (chargerEditions, spec 068).
 
 const dateLongue = (iso: string) =>
   new Date(iso).toLocaleDateString(formatDeLaLangue(), {
@@ -33,8 +34,16 @@ function JoursRestants({ cible }: { cible: string }) {
   );
 }
 
+const ETATS = {
+  "a-venir": () => m.edition_a_venir(),
+  "en-cours": () => m.edition_en_cours(),
+  terminee: () => m.edition_terminee(),
+};
+
 function CarteEdition({ e, href, action }: { e: Edition; href: string; action: string }) {
   const aVenir = e.statut === "a-venir";
+  // Une édition en cours sans champion : ni compte à rebours, ni lauréat.
+  const enCours = e.statut === "en-cours" && !e.champion;
   return (
     <a
       href={href}
@@ -43,7 +52,7 @@ function CarteEdition({ e, href, action }: { e: Edition; href: string; action: s
       {/* L'en-tête de la saison : doré pour une édition jouée, bleu ciel pour une édition à venir. */}
       <div
         className={`relative isolate overflow-hidden px-7 pb-8 pt-7 ${
-          aVenir
+          aVenir || enCours
             ? "bg-linear-to-br from-sky to-logo-blue text-white"
             : "bg-linear-to-br from-sun to-tangerine text-ink"
         }`}
@@ -55,7 +64,7 @@ function CarteEdition({ e, href, action }: { e: Edition; href: string; action: s
         <p className="text-xs font-extrabold uppercase tracking-widest opacity-80">
           {m.edition_titre({
             ordinal: ordinal(e.numero),
-            etat: aVenir ? m.edition_a_venir() : m.edition_terminee(),
+            etat: ETATS[e.statut](),
           })}
         </p>
         <p className="mt-2 font-display text-5xl leading-none tabular-nums md:text-6xl">
@@ -67,11 +76,13 @@ function CarteEdition({ e, href, action }: { e: Edition; href: string; action: s
         <span
           aria-hidden
           className={`absolute -top-8 right-7 z-10 inline-flex size-16 items-center justify-center rounded-2xl shadow-card ring-4 ring-white ${
-            aVenir ? "bg-white text-logo-blue" : "bg-ink text-sun"
+            aVenir || enCours ? "bg-white text-logo-blue" : "bg-ink text-sun"
           }`}
         >
           {aVenir ? (
             <Hourglass className="size-7 motion-safe:animate-[spin_6s_ease-in-out_infinite]" />
+          ) : enCours ? (
+            <Flag className="size-7" />
           ) : (
             <Trophy className="size-7" />
           )}
@@ -90,6 +101,10 @@ function CarteEdition({ e, href, action }: { e: Edition; href: string; action: s
               </p>
             )}
           </>
+        ) : enCours ? (
+          <p className="font-display text-3xl leading-tight text-logo-blue">
+            {m.edition_rencontres_en_cours()}
+          </p>
         ) : (
           <>
             <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-logo-red">
@@ -110,10 +125,12 @@ function CarteEdition({ e, href, action }: { e: Edition; href: string; action: s
 export function SectionEditions({
   base,
   sur,
+  editions,
   children,
 }: {
   base: "hall-of-fame" | "palmares";
   sur: string;
+  editions: Edition[];
   children: ReactNode;
 }) {
   return (
@@ -141,9 +158,11 @@ export function SectionEditions({
                 action={
                   aVenir
                     ? m.edition_decouvrir()
-                    : base === "palmares"
-                      ? m.edition_voir_palmares()
-                      : m.edition_revivre()
+                    : e.statut === "en-cours"
+                      ? m.edition_suivre()
+                      : base === "palmares"
+                        ? m.edition_voir_palmares()
+                        : m.edition_revivre()
                 }
               />
             </li>
