@@ -20,9 +20,9 @@
 - [x] 7. API connectée : `GET /api/clubs/{id}/vie`, avec bureau, membres et forums privés. Tests de la matrice
       d'accès.
 - [x] 8. Régénérer les types (`export_openapi` puis `npm run api:types`).
-- [ ] 9. Site : blocs publics de `clubs.$id.tsx` (chiffres, encadrants, activités, forums), textes dans les trois
+- [x] 9. Site : blocs publics de `clubs.$id.tsx` (chiffres, encadrants, activités, forums), textes dans les trois
       langues, test de rendu.
-- [ ] 10. Site : bloc « Membres et bureau » chargé une fois connecté, avec la phrase pour les non-membres et l'erreur
+- [x] 10. Site : bloc « Membres et bureau » chargé une fois connecté, avec la phrase pour les non-membres et l'erreur
       réseau. Test de rendu.
 - [ ] 11. Parcours e2e : un visiteur voit la fiche sans membres ; un élève voit la liste de son club.
 - [ ] 12. Vérification au navigateur : un club en constitution et un club actif, en visiteur, en élève et en

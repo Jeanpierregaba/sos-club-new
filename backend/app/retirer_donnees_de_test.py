@@ -254,7 +254,7 @@ async def retirer(db: AsyncSession) -> Bilan:
     for club in clubs:
         if club.president_id in ids:
             journaliser(
-                db, "president_retire", None, cible_type="club", cible_id=club.id,
+                db, "club_president_retire", None, cible_type="club", cible_id=club.id,
                 details={"president_id": str(club.president_id), "motif": MOTIF},
             )  # fmt: skip
             club.president_id = None
@@ -278,7 +278,7 @@ async def retirer(db: AsyncSession) -> Bilan:
             annulations += annulees
             bilan.clubs_vides.append(club.id)
     journaliser(
-        db, CAUSE, None,
+        db, "donnees_de_test_retirees", None,
         details={"comptes": [u.identifiant for u in bilan.comptes], "clubs": [str(c.id) for c in clubs]},
     )  # fmt: skip
     await db.flush()

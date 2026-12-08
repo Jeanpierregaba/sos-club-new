@@ -123,6 +123,8 @@ export type FileEncadreurs = Schemas["FileEncadreurs"];
 export type ProfilEncadreurAdmin = Schemas["ProfilEncadreurAdmin"];
 export type ClubPublic = Schemas["ClubPublic"];
 export type ClubFiche = Schemas["ClubFiche"];
+export type VieDuClub = Schemas["VieDuClub"];
+export type MembreFiche = Schemas["MembreFiche"];
 export type ClubResume = Schemas["ClubResume"];
 export type MonClub = Schemas["MonClub"];
 export type EtatClub = Schemas["EtatClub"];
@@ -750,6 +752,8 @@ export const chargerClubParEtablissement = (etablissementId: string) =>
 const club = (id: string) => `/api/clubs/${id}`;
 export const chargerMembres = (clubId: string) =>
   requeteApi<MembresDuClub>(`${club(clubId)}/membres`);
+// Membres et bureau sur la fiche du club (spec 070, ADR-0022) : réservé au cercle du club, 404 pour les autres.
+export const chargerVieDuClub = (clubId: string) => requeteApi<VieDuClub>(`${club(clubId)}/vie`);
 // « Mon Club Santé » de l'encadreur (spec 033).
 const MON_CLUB_SANTE = "/api/clubs/mon-club-sante";
 export const chargerMonClubSante = () => requeteApi<MonClubSante>(MON_CLUB_SANTE);

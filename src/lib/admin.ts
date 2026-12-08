@@ -312,6 +312,9 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   // Comptes de test, jamais en production.
   comptes_de_test_prepares: "Comptes de test préparés",
   comptes_de_developpement_prepares: "Comptes de développement préparés",
+  // Commande de retrait des données de test (spec 070).
+  club_president_retire: "Présidence retirée (données de test)",
+  donnees_de_test_retirees: "Données de test retirées de la production",
   // Actions que l'API n'écrit plus : le journal, inaltérable, les garde (specs 020, 033 et 053).
   adhesion_demandee: "Affiliation demandée",
   adhesion_confirmee: "Affiliation confirmée par le président",

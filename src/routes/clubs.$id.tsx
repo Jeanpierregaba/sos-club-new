@@ -13,6 +13,13 @@ import { useState } from "react";
 import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { Button } from "@/components/ui/button";
 
+import {
+  ActivitesDuClub,
+  ChiffresDuClub,
+  EncadrantsDuClub,
+  ForumsDuClub,
+} from "@/components/clubs/FicheClubPublique";
+import { MembresEtBureau } from "@/components/clubs/MembresEtBureau";
 import { FilAriane } from "@/components/FilAriane";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -116,6 +123,10 @@ function FicheClubPage() {
           </p>
 
           {club.description && <ContenuEnFrancais className="mt-2" />}
+          <div className="mt-6">
+            <ChiffresDuClub club={club} />
+          </div>
+
           <h3 className="mt-8 text-lg font-extrabold text-ink">{m.club_axes()}</h3>
           {club.axes.length === 0 ? (
             <p className="mt-2 font-medium text-muted-foreground">{m.club_axes_a_preciser()}</p>
@@ -131,6 +142,9 @@ function FicheClubPage() {
               ))}
             </ul>
           )}
+
+          <EncadrantsDuClub encadreurs={club.encadreurs} />
+          <ActivitesDuClub club={club} />
 
           {club.actualites.length > 0 && (
             <>
@@ -154,6 +168,9 @@ function FicheClubPage() {
               </ul>
             </>
           )}
+
+          <ForumsDuClub forums={club.forums} />
+          <MembresEtBureau clubId={club.id} />
 
           <div className="mt-8 rounded-2xl bg-mist-soft p-4 text-sm font-medium text-muted-foreground">
             {m.club_public()}

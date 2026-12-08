@@ -3,10 +3,12 @@ import type {
   AxePublic,
   CarteEtablissement,
   ClubPublic,
+  MembreFiche,
   Poste,
   RegionScolaire,
   StatutClub,
 } from "@/lib/api/client";
+import { formatDeLaLangue, LANGUE_DE_BASE, langueCourante } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
 // Sur la carte, un établissement sans club ne doit plus passer pour un club.
@@ -80,3 +82,21 @@ export const POSTES: { code: Poste; nom: string }[] = [
 ];
 
 export const nomPoste = (code: Poste) => POSTES.find((p) => p.code === code)?.nom ?? code;
+
+// Un score de club se compte en demi-points (ADR-0012). Même rendu côté serveur et navigateur en français, comme
+// `points()` de `bareme.ts` (spec 070).
+export const pointsDuClub = (n: number) => {
+  if (langueCourante() !== LANGUE_DE_BASE) {
+    return n.toLocaleString(formatDeLaLangue(), { maximumFractionDigits: 1 });
+  }
+  const entier = Math.floor(n);
+  const texte = String(entier).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+  return n - entier >= 0.5 ? `${texte},5` : texte;
+};
+
+/** Le bureau sur la fiche du club : le président d'abord, puis les postes dans l'ordre (specs 053 et 070). */
+export function bureau(membres: MembreFiche[]) {
+  const rang = (membre: MembreFiche) =>
+    membre.president ? -1 : POSTES.findIndex((p) => p.code === membre.poste);
+  return membres.filter((x) => x.president || x.poste).sort((a, b) => rang(a) - rang(b));
+}
