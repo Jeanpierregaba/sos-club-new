@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.models import JournalAudit
 from app.clubs.models import Adhesion, EtatAdhesion
+from app.courriel import envoi as courriel
 from app.notifications.models import Notification
 from app.referentiel.models import Dre, Etablissement, Iesg
 from tests.conftest import Navigateur
@@ -468,3 +469,123 @@ def test_un_eleve_efface_reste_ancien_membre_sans_contact(
     titulaire = reussi(club.encadrant.get(CLUB))["inscription"]["titulaires"][3]
     assert (titulaire["nom"], titulaire["contact"], titulaire["membre"]) == ("Ancien membre", None, False)
     assert en_base(lambda db: db.scalar(select(Participant.contact).where(Participant.eleve_id == cible))) is None
+
+
+# Récapitulatif par e-mail (spec 071) ----------------------------------------------------------------------------
+
+
+def courriels(monkeypatch: pytest.MonkeyPatch, erreur: type[Exception] | None = None) -> list[dict[str, str | None]]:
+    """Les e-mails « envoyés » ; `erreur` simule un serveur qui refuse l'envoi."""
+    envoyes: list[dict[str, str | None]] = []
+
+    async def envoyer(destinataire: str, sujet: str, texte: str, html: str | None = None) -> None:
+        envoyes.append({"a": destinataire, "sujet": sujet, "texte": texte, "html": html})
+        if erreur is not None:
+            raise erreur
+
+    monkeypatch.setattr(courriel, "envoyer", envoyer)
+    return envoyes
+
+
+def envoyer_fiche(club: ClubTest, **changements: Any) -> dict[str, Any]:
+    entree = fiche(club) | changements
+    version = reussi(club.encadrant.put(CLUB, json=entree))["inscription"]["version"]
+    return reussi(club.encadrant.post(f"{CLUB}/envoyer", json={"version": version, "attestation": True}))
+
+
+def test_lenvoi_adresse_le_recapitulatif_a_chaque_encadrant_inscrit(
+    edition: dict[str, Any], club: ClubTest, en_base: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    envoyes = courriels(monkeypatch)
+    en_base(lambda db: _nommer(db, club.eleves[0].id, "Afi", "Mensah"))
+    titulaires = fiche(club)["titulaires"]
+    titulaires[0]["contact"] = "+22899000001"
+
+    envoyer_fiche(club, titulaires=titulaires, encadrants=[str(e.id) for e in club.encadreurs])
+
+    assert sorted(e["a"] for e in envoyes) == ["enc1@ecole.tg", "enc2@ecole.tg"]
+    texte = str(envoyes[0]["texte"])
+    assert "Génie Imhotep" in str(envoyes[0]["sujet"])
+    for attendu in (
+        "Club Santé Test", "Komi Amegee", "+22891000000", "proviseur@lycee.tg", "Afi Mensah", "2nde",
+        "+22899000001", "+22890000001", "+22890000002", "Golfe 1", "validation",
+    ):  # fmt: skip
+        assert attendu in texte, attendu
+    assert texte.index("Titulaires") < texte.index("Remplaçants") < texte.index("Encadrants")
+    assert "Afi Mensah" in str(envoyes[0]["html"])
+    # Le journal ne reprend ni nom ni contact (spec 068).
+    assert "+22899000001" not in str(journal(en_base))
+
+
+def test_un_nouvel_envoi_apres_correction_renvoie_le_recapitulatif(
+    chef: Navigateur, edition: dict[str, Any], club: ClubTest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    envoyes = courriels(monkeypatch)
+    inscription = envoyer_fiche(club)["inscription"]
+    reussi(
+        chef.post(
+            f"{ADMIN}/inscriptions/{inscription['id']}/renvoyer",
+            json={"version": inscription["version"], "motif": "Le contact du chef d'établissement est incomplet."},
+        )
+    )
+    assert len(envoyes) == 1
+
+    version = reussi(club.encadrant.get(CLUB))["inscription"]["version"]
+    envoyer_fiche(club, version=version, chef_telephone="+22891999999")
+
+    assert [e["a"] for e in envoyes] == ["enc1@ecole.tg", "enc1@ecole.tg"]
+    assert "+22891999999" in str(envoyes[1]["texte"])
+
+
+def test_modifier_une_fiche_envoyee_renvoie_le_recapitulatif_aux_encadrants_inscrits(
+    edition: dict[str, Any], club: ClubTest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Une fiche envoyée qui change repart en validation : c'est un nouvel envoi. Un encadrant ajouté le reçoit, et
+    l'auteur de la modification, absent de la fiche, ne reçoit rien."""
+    envoyes = courriels(monkeypatch)
+    inscription = envoyer_fiche(club, encadrants=[str(club.encadreurs[1].id)])["inscription"]
+    assert [e["a"] for e in envoyes] == ["enc2@ecole.tg"]
+
+    modifiee = fiche(club, version=inscription["version"]) | {
+        "chef_telephone": "+22891999999",
+        "encadrants": [str(club.encadreurs[1].id), str(club.encadreurs[0].id)],
+    }
+    vue = reussi(club.encadrant.put(CLUB, json=modifiee))
+
+    assert vue["inscription"]["etat"] == "envoyee"
+    assert [e["a"] for e in envoyes[1:]] == ["enc2@ecole.tg", "enc1@ecole.tg"]
+    assert "+22891999999" in str(envoyes[1]["texte"])
+
+    # Un brouillon enregistré n'envoie rien.
+    assert len(envoyes) == 3
+
+
+@pytest.mark.parametrize("erreur", [courriel.EnvoiImpossible, RuntimeError])
+def test_un_email_qui_ne_part_pas_nannule_pas_lenvoi(
+    edition: dict[str, Any], club: ClubTest, monkeypatch: pytest.MonkeyPatch, erreur: type[Exception]
+) -> None:
+    envoyes = courriels(monkeypatch, erreur)
+
+    vue = envoyer_fiche(club, encadrants=[str(e.id) for e in club.encadreurs])
+
+    assert vue["inscription"]["etat"] == "envoyee"
+    # Un échec pour l'un n'empêche pas l'envoi aux autres.
+    assert len(envoyes) == 2
+
+
+def test_un_envoi_refuse_nenvoie_aucun_email(
+    edition: dict[str, Any], club: ClubTest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    envoyes = courriels(monkeypatch)
+    version = reussi(club.encadrant.put(CLUB, json=fiche(club)))["inscription"]["version"]
+    refuse = club.encadrant.post(f"{CLUB}/envoyer", json={"version": version, "attestation": False})
+    assert refuse.status_code == 422
+    assert envoyes == []
+
+
+async def _nommer(db: AsyncSession, utilisateur_id: Any, prenom: str, nom: str) -> None:
+    from sqlalchemy import update
+
+    from app.comptes.models import Utilisateur
+
+    await db.execute(update(Utilisateur).where(Utilisateur.id == utilisateur_id).values(prenom=prenom, nom=nom))

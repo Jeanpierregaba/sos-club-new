@@ -1,7 +1,7 @@
 """Les e-mails de la plateforme, tous rendus par le gabarit commun (spec 030)."""
 
 from app.config import settings
-from app.courriel.gabarit import Bouton, Courriel, rendre
+from app.courriel.gabarit import Bouton, Courriel, Section, rendre
 
 
 def invitation(prenom: str, lien: str, heures: int, invite_par: str) -> Courriel:
@@ -181,4 +181,26 @@ def double_auth_reinitialisee(prenom: str) -> Courriel:
         prenom,
         "Un super-administrateur a réinitialisé la double authentification de ton compte de l'espace admin.",
         "Si tes droits l'exigent, tu la réactiveras à ta prochaine connexion.",
+    )
+
+
+def genie_inscription_envoyee(prenom: str, edition: int, club: str, sections: list[Section], lien: str) -> Courriel:
+    """Spec 071 : le récapitulatif de l'inscription envoyée, pour chaque encadrant inscrit sur la fiche."""
+    return rendre(
+        f"Championnat Génie Imhotep : récapitulatif de l'inscription de {club}",
+        surtitre="Championnat Génie Imhotep",
+        titre=("Inscription", "envoyée"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            f"L'inscription de {club} à la {edition}e édition du Championnat Génie Imhotep a bien été envoyée.",
+            "Elle attend maintenant la validation de l'équipe nationale. Tu recevras sa réponse dans ton espace.",
+            "Ton nom figure parmi les encadrants de l'équipe : voici ce qui a été envoyé.",
+        ],
+        sections=sections,
+        bouton=Bouton("Voir l'inscription du club", f"{settings.site_origine}{lien}"),
+        apres=[
+            "Tant que les inscriptions sont ouvertes, un encadrant du club peut encore modifier la fiche.",
+            "Chaque nouvel envoi t'adresse un récapitulatif à jour.",
+            "Ce message contient les contacts des élèves : ne le transfère pas.",
+        ],
     )

@@ -8,6 +8,7 @@ ne garde que des identifiants et des nombres.
 
 import csv
 import io
+import logging
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -25,6 +26,9 @@ from app.clubs.mon_club_sante import club_de_l_encadreur
 from app.clubs.requetes import encadreurs_actifs
 from app.comptes.inscription import Refus
 from app.comptes.models import StatutCompte, Utilisateur
+from app.courriel import envoi as courriel
+from app.courriel import messages
+from app.courriel.gabarit import Courriel, Section
 from app.eleves.models import Eleve
 from app.genie_imhotep import editions
 from app.genie_imhotep.models import (
@@ -59,6 +63,8 @@ from app.referentiel.models import Dre, Etablissement, Iesg
 TITULAIRES = 6
 REMPLACANTS_MAX = 6
 ENCADRANTS_MAX = 3
+logger = logging.getLogger(__name__)
+
 LIEN_CLUB = "/mon-club/genie-imhotep"
 ANCIEN_MEMBRE = "Ancien membre"
 
@@ -384,13 +390,17 @@ async def enregistrer(db: AsyncSession, utilisateur: Utilisateur, entree: FicheG
         raise Refus(DEJA_INSCRIT) from None
 
     avant = inscription.etat
+    recapitulatifs: list[tuple[str, Courriel]] = []
     if avant in (EtatInscriptionGenie.envoyee, EtatInscriptionGenie.validee):
-        # Une inscription envoyée qui change repart en validation : elle doit rester complète.
+        # Une inscription envoyée qui change repart en validation : elle doit rester complète. C'est un nouvel envoi,
+        # les encadrants inscrits reçoivent le récapitulatif à jour (spec 071).
         contenu = await _contenu(db, inscription)
         _verifier_complete(inscription, contenu)
         _envoyer(inscription, utilisateur)
         await _journal_envoi(db, utilisateur, inscription, contenu, avant, ip)
+        recapitulatifs = await _recapitulatifs(db, edition.numero, inscription, contenu, utilisateur)
     await db.commit()
+    await _envoyer_recapitulatifs(recapitulatifs)
     return await vue(db, utilisateur, club)
 
 
@@ -443,8 +453,79 @@ async def envoyer(db: AsyncSession, utilisateur: Utilisateur, entree: EnvoiGenie
     _envoyer(inscription, utilisateur)
     inscription.attestee_le = inscription.envoyee_le
     await _journal_envoi(db, utilisateur, inscription, contenu, avant, ip)
+    # Composés avant la validation : le récapitulatif montre exactement l'état envoyé.
+    recapitulatifs = await _recapitulatifs(db, edition.numero, inscription, contenu, utilisateur)
     await db.commit()
+    await _envoyer_recapitulatifs(recapitulatifs)
     return await vue(db, utilisateur, club)
+
+
+def _classe(classe: str) -> str:
+    return "Terminale" if classe == "tle" else classe
+
+
+def _sections(club: ClubGenie, inscription: Inscription, contenu: _Contenu, auteur: Utilisateur) -> list[Section]:
+    """Spec 071 : la fiche telle qu'envoyée, contacts compris (décision 3). Les heures sont celles de Lomé (UTC)."""
+
+    def eleve(rang: int, p: ParticipantGenie) -> str:
+        details = [x for x in (p.classe and _classe(p.classe), p.contact and f"contact {p.contact}") if x]
+        nom = " ".join(x for x in (p.prenoms, p.nom) if x)
+        return f"{rang}. {nom}" + (f" ({', '.join(details)})" if details else "")
+
+    chef = " ".join(x for x in (inscription.chef_prenom, inscription.chef_nom) if x) or "—"
+    envoyee = inscription.envoyee_le.strftime("%d/%m/%Y à %H:%M") if inscription.envoyee_le else "—"
+    return [
+        (
+            "Le club",
+            [
+                f"Club : {club.nom}",
+                f"Établissement : {club.etablissement}",
+                f"DRE : {club.dre}",
+                f"Commune : {inscription.commune or '—'}",
+                f"Envoyée le {envoyee} par {auteur.prenom} {auteur.nom}",
+            ],
+        ),
+        (
+            "Chef d'établissement",
+            [chef, f"Téléphone : {inscription.chef_telephone or '—'}", f"E-mail : {inscription.chef_email or '—'}"],
+        ),
+        ("Titulaires", [eleve(i, p) for i, p in enumerate(contenu.titulaires, start=1)]),
+        ("Remplaçants", [eleve(i, p) for i, p in enumerate(contenu.remplacants, start=1)]),
+        (
+            "Encadrants",
+            [f"{e.prenoms} {e.nom}" + (f" ({e.telephone})" if e.telephone else "") for e in contenu.encadrants],
+        ),
+    ]
+
+
+async def _recapitulatifs(
+    db: AsyncSession, edition: int, inscription: Inscription, contenu: _Contenu, auteur: Utilisateur
+) -> list[tuple[str, Courriel]]:
+    """Un récapitulatif par encadrant inscrit sur la fiche qui a une adresse e-mail."""
+    club = await infos_club(db, inscription.club_id)
+    sections = _sections(club, inscription, contenu, auteur)
+    destinataires = await db.execute(
+        select(Utilisateur.prenom, Utilisateur.email)
+        .join(EncadrantInscrit, EncadrantInscrit.encadreur_id == Utilisateur.id)
+        .where(EncadrantInscrit.inscription_id == inscription.id, Utilisateur.email.is_not(None))
+        .order_by(EncadrantInscrit.rang)
+    )
+    return [
+        (email, messages.genie_inscription_envoyee(prenom, edition, club.nom, sections, LIEN_CLUB))
+        for prenom, email in destinataires.all()
+    ]
+
+
+async def _envoyer_recapitulatifs(recapitulatifs: list[tuple[str, Courriel]]) -> None:
+    """Après la validation : un e-mail qui ne part pas n'annule pas l'envoi, ni les e-mails des autres. Le journal
+    ne garde ni l'adresse ni le contenu."""
+    for email, message in recapitulatifs:
+        try:
+            await courriel.envoyer(email, message.sujet, message.texte, html=message.html)
+        except courriel.EnvoiImpossible:
+            logger.warning("Récapitulatif du championnat non envoyé à un encadrant.")
+        except Exception:
+            logger.exception("Récapitulatif du championnat en échec pour un encadrant.")
 
 
 # Côté équipe ---------------------------------------------------------------------------------------------------

@@ -31,6 +31,10 @@ class Bouton:
     lien: str
 
 
+# Un titre et ses lignes (spec 071 : le récapitulatif d'une inscription). Une section vide montre un tiret.
+Section = tuple[str, list[str]]
+
+
 def rendre(
     sujet: str,
     *,
@@ -41,18 +45,29 @@ def rendre(
     code: str | None = None,
     bouton: Bouton | None = None,
     apres: list[str] | None = None,
+    sections: list[Section] | None = None,
 ) -> Courriel:
-    """`titre` : deux parties, la première en bleu, la seconde en vert, comme les titres du site."""
+    """`titre` : deux parties, la première en bleu, la seconde en vert, comme les titres du site. `sections` se
+    placent après les paragraphes."""
     apres = apres or []
+    sections = sections or []
     return Courriel(
         sujet=sujet,
-        texte=_texte(salutation, paragraphes, code, bouton, apres),
-        html=_html(sujet, surtitre, titre, salutation, paragraphes, code, bouton, apres),
+        texte=_texte(salutation, paragraphes, sections, code, bouton, apres),
+        html=_html(sujet, surtitre, titre, salutation, paragraphes, sections, code, bouton, apres),
     )
 
 
-def _texte(salutation: str, paragraphes: list[str], code: str | None, bouton: Bouton | None, apres: list[str]) -> str:
+def _texte(
+    salutation: str,
+    paragraphes: list[str],
+    sections: list[Section],
+    code: str | None,
+    bouton: Bouton | None,
+    apres: list[str],
+) -> str:
     blocs = [salutation, *paragraphes]
+    blocs.extend("\n".join([titre, *(f"- {ligne}" for ligne in lignes or ["—"])]) for titre, lignes in sections)
     if code is not None:
         blocs.append(code)
     if bouton is not None:
@@ -66,18 +81,28 @@ def _paragraphe(texte: str) -> str:
     return f'<p style="margin:0 0 16px;font-size:16px;line-height:1.55;color:{ENCRE};">{escape(texte)}</p>'
 
 
+def _section(titre: str, lignes: list[str]) -> str:
+    elements = "".join(f'<li style="margin:0 0 4px;">{escape(ligne)}</li>' for ligne in lignes or ["—"])
+    return (
+        f'<p style="margin:8px 0 6px;font-size:15px;font-weight:700;color:{BLEU};">{escape(titre)}</p>'
+        f'<ul style="margin:0 0 16px;padding-left:20px;font-size:15px;line-height:1.5;color:{ENCRE};">{elements}</ul>'
+    )
+
+
 def _html(
     sujet: str,
     surtitre: str,
     titre: tuple[str, str],
     salutation: str,
     paragraphes: list[str],
+    sections: list[Section],
     code: str | None,
     bouton: Bouton | None,
     apres: list[str],
 ) -> str:
     police = "font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;"
     corps = [_paragraphe(salutation), *(_paragraphe(p) for p in paragraphes)]
+    corps.extend(_section(t, lignes) for t, lignes in sections)
     if code is not None:
         corps.append(
             f'<p style="margin:8px 0 24px;text-align:center;">'

@@ -198,7 +198,8 @@ Aussi hors périmètre : la procédure d'appel d'une suspension, la déclaration
 3. **Clubs actifs sous le seuil à la migration.** Ils passent « en constitution » sans délai ; l'équipe peut les
    marquer « déclarés sur le terrain » pour qu'ils restent comptés sur la carte.
 4. **Ce que voit l'encadreur des élèves.** Pseudonyme et classe des élèves à confirmer et confirmés, jamais la fiche
-   d'adhésion (spec 030) ni le nom complet.
+   d'adhésion (spec 030) ni le nom complet. *Remplacée par la spec 071 (2026-12-08) : prénom, nom, classe et
+   pseudonyme, toujours sans fiche d'adhésion ni coordonnées (ADR-0022, amendement).*
 
 ## Questions ouvertes
 

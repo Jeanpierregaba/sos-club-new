@@ -498,7 +498,7 @@ export function EspaceClubSante({
           aPourvoir !== "president"
             ? "Un élève a un seul poste. Le bureau n'est visible que dans l'espace du club."
             : club.president_pseudonyme
-              ? `L'élève choisi gère aussitôt l'espace du club. ${president ?? club.president_pseudonyme} redevient simple membre.`
+              ? `L'élève choisi gère aussitôt l'espace du club. ${president} redevient simple membre.`
               : "L'élève choisi gère aussitôt l'espace du club avec son compte."
         }
         bouton={aPourvoir === "president" ? "Désigner" : "Attribuer"}

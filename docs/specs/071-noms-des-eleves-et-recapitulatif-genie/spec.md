@@ -26,8 +26,9 @@
 
 **Récapitulatif de l'inscription Génie Imhotep**
 
-- Dès qu'un encadrant envoie la fiche (première fois ou nouvel envoi après une demande de correction), chaque
-  encadrant inscrit sur la fiche et ayant une adresse e-mail reçoit le même récapitulatif.
+- Dès qu'un encadrant envoie la fiche (première fois, nouvel envoi après une demande de correction, ou modification
+  d'une fiche déjà envoyée ou validée, qui repart alors en validation), chaque encadrant inscrit sur la fiche reçoit
+  le même récapitulatif. Un simple brouillon enregistré n'envoie rien.
 - Contenu : édition, club, établissement, DRE, commune, chef d'établissement (nom, téléphone, e-mail), titulaires puis
   remplaçants (prénom, nom, classe, contact saisi), encadrants (prénom, nom, téléphone), date d'envoi et nom de qui a
   envoyé. L'e-mail précise que l'inscription attend la validation de l'équipe nationale et qu'elle reste modifiable
@@ -54,7 +55,7 @@
 
 ## Cas limites et erreurs
 
-- Encadrant inscrit sans adresse e-mail : il est ignoré, les autres reçoivent le récapitulatif.
+- Encadrant inscrit sans adresse e-mail : impossible (adresse obligatoire pour un encadrant) ; il serait ignoré.
 - Encadrant inscrit qui n'est plus rattaché au club : l'envoi est déjà refusé par la vérification de la fiche (spec
   068) ; aucun e-mail.
 - Élève effacé présent sur la fiche : l'envoi est déjà refusé (fiche incomplète) ; s'il apparaissait, il serait

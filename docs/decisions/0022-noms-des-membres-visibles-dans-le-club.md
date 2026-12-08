@@ -46,3 +46,14 @@ section (RULES : pas de messagerie privée sans ADR).
 - Un élève qui ne veut pas que ses camarades voient son nom n'a pas d'option de retrait. Il peut quitter le club ou
   demander l'effacement (spec 063). À revoir si l'IPDCP ou le juriste le demande.
 - La route `/clubs/{id}/vie` vérifie l'accès à chaque appel (ADR-0003). Un test fixe la matrice d'accès.
+
+## Amendement du 2026-12-08 (spec 071)
+
+Dans leur espace « Mon Club Santé », les encadrants rattachés voient aussi par leur prénom et leur nom les élèves
+**en attente de confirmation** dans leur club : c'est ce qui leur permet de vérifier que l'élève est bien inscrit
+dans l'établissement. Ils voient aussi la classe et le pseudonyme, jamais la fiche d'adhésion ni les coordonnées. La
+décision 4 de la spec 033 (pseudonyme et classe seulement) est remplacée.
+
+Le récapitulatif de l'inscription au Championnat Génie Imhotep, envoyé par e-mail aux seuls encadrants inscrits
+sur la fiche, contient les noms, classes et contacts des élèves que ces encadrants ont eux-mêmes saisis (spec 071,
+décision 3). Ce n'est pas un moyen de contacter un élève depuis la plateforme.
