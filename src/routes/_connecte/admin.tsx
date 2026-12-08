@@ -20,6 +20,7 @@ import {
   LibraryBig,
   LogOut,
   MapPinned,
+  Megaphone,
   Menu,
   MessagesSquare,
   Newspaper,
@@ -167,6 +168,12 @@ function entrees(admin: AdminMoi): Entree[] {
       libelle: "Agenda",
       i: CalendarDays,
       visible: peut(admin, "agenda", "consulter"),
+    },
+    {
+      to: "/admin/annonces",
+      libelle: "Annonces",
+      i: Megaphone,
+      visible: peutNational(admin, "annonces", "consulter"),
     },
     {
       to: "/admin/rapports",

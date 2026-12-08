@@ -1047,10 +1047,11 @@ function envoyerFormulairePhoto<T>(
   url: string,
   donnees: FormData,
   progression: (fraction: number) => void,
+  methode = "POST",
 ): Promise<T> {
   return new Promise((resoudre, rejeter) => {
     const requete = new XMLHttpRequest();
-    requete.open("POST", url);
+    requete.open(methode, url);
     requete.timeout = 120_000;
     requete.upload.onprogress = (e) => e.lengthComputable && progression(e.loaded / e.total);
     requete.onload = () => {
@@ -1341,6 +1342,11 @@ export const approuverRessource = (
   id: string,
   entree: { validateur_nom: string; validateur_qualite: string },
 ) => envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/approuver`, entree);
+// Spec 069 : réservé au super administrateur, depuis un brouillon.
+export const publierRessourceDirectement = (
+  id: string,
+  entree: { validateur_nom: string; validateur_qualite: string },
+) => envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/publier`, entree);
 export const refuserRessource = (id: string, motif: string) =>
   envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/refuser`, { motif });
 export const depublierRessource = (id: string, motif: string) =>
@@ -1739,3 +1745,54 @@ export const chargerEditionsGeniePubliques = () =>
   requeteApi<Schemas["EditionsGeniePublic"]>("/api/genie-imhotep/editions");
 export const chargerEditionGeniePublique = (annee: string) =>
   requeteApi<EditionGeniePublic>(`/api/genie-imhotep/editions/${encodeURIComponent(annee)}`);
+
+// Annonces en popup (spec 069) ------------------------------------------------------------------------------------
+
+export type AnnonceAdmin = components["schemas"]["AnnonceAdmin"];
+export type AnnoncePublique = components["schemas"]["AnnoncePublique"];
+export type EntreeAnnonce = {
+  titre: string;
+  texte_alternatif: string;
+  lien: string | null;
+  debut: string;
+  fin: string;
+};
+
+const ANNONCES = "/api/admin/annonces";
+export const chargerAnnonces = () => requeteApi<components["schemas"]["ListeAnnonces"]>(ANNONCES);
+export const chargerAnnonceEnCours = () =>
+  requeteApi<AnnoncePublique | null>("/api/annonces/en-cours");
+
+// Envoi avec progression : une affiche peut peser 8 Mo sur une connexion lente.
+export function creerAnnonce(
+  champs: EntreeAnnonce,
+  fichier: File,
+  progression: (fraction: number) => void,
+): Promise<AnnonceAdmin> {
+  const donnees = new FormData();
+  for (const [cle, valeur] of Object.entries(champs)) if (valeur) donnees.append(cle, valeur);
+  donnees.append("fichier", fichier);
+  return envoyerFormulairePhoto<AnnonceAdmin>(ANNONCES, donnees, progression);
+}
+export const modifierAnnonce = (id: string, version: number, champs: EntreeAnnonce) =>
+  envoyerJson<AnnonceAdmin>(`${ANNONCES}/${id}`, { ...champs, version }, "PUT");
+export function remplacerImageAnnonce(
+  id: string,
+  version: number,
+  fichier: File,
+  progression: (fraction: number) => void,
+): Promise<AnnonceAdmin> {
+  const donnees = new FormData();
+  donnees.append("version", String(version));
+  donnees.append("fichier", fichier);
+  return envoyerFormulairePhoto<AnnonceAdmin>(
+    `${ANNONCES}/${id}/image`,
+    donnees,
+    progression,
+    "PUT",
+  );
+}
+export const arreterAnnonce = (id: string, version: number) =>
+  envoyerJson<AnnonceAdmin>(`${ANNONCES}/${id}/arreter?version=${version}`);
+export const supprimerAnnonce = (id: string, version: number) =>
+  requeteApi<void>(`${ANNONCES}/${id}?version=${version}`, { method: "DELETE" });

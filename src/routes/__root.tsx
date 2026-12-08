@@ -12,6 +12,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { PopupAnnonce } from "@/components/annonces/PopupAnnonce";
 import { RetourEnHaut } from "@/components/RetourEnHaut";
 import { endroitDuClic, lienInscription, pageVue, signaler } from "@/lib/activite";
 import { redirectionAnnonce } from "@/lib/annonce";
@@ -191,6 +192,7 @@ function RootComponent() {
       <Outlet />
       <RetourEnHaut />
       <SuiviActivite />
+      <PopupAnnonce />
     </QueryClientProvider>
   );
 }

@@ -10,7 +10,9 @@ pédagogiques (Q11 : préparés par les gestionnaires pédagogiques, depuis l'es
 Deux publics :
 
 - l'équipe nationale : un collaborateur prépare et soumet la ressource ; un autre la publie en nommant la
-  personne qui a validé le contenu médical (même règle à deux personnes que les quiz, spec 027) ;
+  personne qui a validé le contenu médical (même règle à deux personnes que les quiz, spec 027). **Amendé (spec 069,
+  [ADR-0021](../../decisions/0021-annonces-et-publication-directe.md))** : le super administrateur peut publier seul,
+  validateur toujours nommé ;
 - tout le monde : la bibliothèque est publique, visiteurs compris. Les fichiers ne contiennent aucune donnée
   d'élève.
 

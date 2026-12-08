@@ -1957,5 +1957,9 @@
   "forums_rappel_diagnostic": "Un forum n'est pas un cabinet médical : personne n'y donne de diagnostic ni de traitement.",
   "forums_rappel_urgence": "En cas d'urgence ou de danger, parle tout de suite à un adulte de confiance, à ton encadrant ou à un soignant.",
   "forums_rappel_prive": "Ce forum est réservé à ton club. L'équipe nationale peut aussi le lire, pour te protéger.",
-  "forums_rappel_public": "Tout le monde lit ce forum. Chaque message est relu par l'équipe avant de paraître."
+  "forums_rappel_public": "Tout le monde lit ce forum. Chaque message est relu par l'équipe avant de paraître.",
+  "annonce_popup_titre": "Annonce",
+  "annonce_popup_fermer": "Fermer",
+  "annonce_popup_en_savoir_plus": "En savoir plus",
+  "annonce_popup_nouvel_onglet": "(s'ouvre dans un nouvel onglet)"
 }

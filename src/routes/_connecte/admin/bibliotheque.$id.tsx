@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { peut } from "@/lib/admin";
 import {
   approuverRessource,
+  publierRessourceDirectement,
   chargerAxes,
   chargerRessource,
   deposerFichierRessource,
@@ -70,6 +71,8 @@ function FicheRessource() {
   const [entree, setEntree] = useState<RessourceEntree>(ressource);
   const [validateurNom, setValidateurNom] = useState("");
   const [validateurQualite, setValidateurQualite] = useState("");
+  // Gardé à part du dialogue : le titre ne doit pas changer pendant que la fenêtre se ferme.
+  const [direct, setDirect] = useState(false);
 
   const rafraichir = () => router.invalidate();
   const brouillon = ressource.etat === "brouillon";
@@ -128,6 +131,21 @@ function FicheRessource() {
         <Send className="size-4" /> Soumettre pour publication
       </Button>,
     );
+  // Spec 069 : le super administrateur publie sans attendre un autre membre de l'équipe.
+  if (brouillon && ressource.publication_directe)
+    actions.push(
+      <Button
+        key="publier"
+        className="rounded-full font-bold"
+        disabled={enCours || !pretPourSoumission}
+        onClick={() => {
+          setDirect(true);
+          setDialogue("approuver");
+        }}
+      >
+        <ShieldCheck className="size-4" /> Publier directement
+      </Button>,
+    );
   if (
     (ressource.etat === "soumis" || ressource.etat === "depublie") &&
     peut(admin, "bibliotheque", "soumettre")
@@ -148,8 +166,11 @@ function FicheRessource() {
       <Button
         key="approuver"
         className="rounded-full font-bold"
-        disabled={ressource.contributeur}
-        onClick={() => setDialogue("approuver")}
+        disabled={ressource.contributeur && !ressource.publication_directe}
+        onClick={() => {
+          setDirect(false);
+          setDialogue("approuver");
+        }}
       >
         <ShieldCheck className="size-4" /> Publier
       </Button>,
@@ -225,6 +246,7 @@ function FicheRessource() {
         )}
         {ressource.etat === "soumis" &&
           ressource.contributeur &&
+          !ressource.publication_directe &&
           peut(admin, "bibliotheque", "approuver") && (
             <p className="text-sm text-muted-foreground">
               Tu as préparé cette ressource : un autre membre de l'équipe doit la publier.
@@ -344,14 +366,20 @@ function FicheRessource() {
       <DialogueFormulaire
         ouvert={dialogue === "approuver"}
         onOuvert={(o) => setDialogue(o ? "approuver" : null)}
-        titre="Publier cette ressource"
-        description="Nomme la personne qui a validé le contenu : son nom s'affiche avec la ressource."
+        titre={direct ? "Publier directement cette ressource" : "Publier cette ressource"}
+        description={
+          direct
+            ? "Elle sera en ligne tout de suite, sans relecture par un autre membre de l'équipe. Nomme la personne qui a validé le contenu : son nom s'affiche avec la ressource."
+            : "Nomme la personne qui a validé le contenu : son nom s'affiche avec la ressource."
+        }
         bouton="Publier"
         onEnvoie={async () => {
-          await approuverRessource(ressource.id, {
+          const validateur = {
             validateur_nom: validateurNom,
             validateur_qualite: validateurQualite,
-          });
+          };
+          if (direct) await publierRessourceDirectement(ressource.id, validateur);
+          else await approuverRessource(ressource.id, validateur);
           await rafraichir();
         }}
       >

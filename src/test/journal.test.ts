@@ -54,6 +54,7 @@ const APPELS_INDIRECTS: Record<string, string[]> = {
     "collaborateur_reactive",
     "collaborateur_revoque",
   ],
+  "annonces/service.py": prefixees("annonces/service.py", ""),
   "bibliotheque/gestion.py": prefixees("bibliotheque/gestion.py", "bibliotheque_"),
   "certification/gestion.py": prefixees("certification/gestion.py", "certificat_"),
   "quiz/banque.py": prefixees("quiz/banque.py", "quiz_"),

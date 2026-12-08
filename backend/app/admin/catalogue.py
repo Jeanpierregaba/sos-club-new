@@ -78,6 +78,8 @@ MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
     # Championnat Génie Imhotep (spec 068) : éditions, inscriptions des clubs, rencontres et primés. Un collaborateur de
     # DRE ne voit que les clubs de sa DRE et ne saisit que les 4 premières phases.
     "genie_imhotep": ("Championnat Génie Imhotep", (C, CR, M, A, E)),
+    # Annonces en popup (spec 069) : publiées sans relecture, sur tout le site, pendant leur période.
+    "annonces": ("Annonces", (C, CR, M)),
 }
 
 # Droits qui exigent la double authentification (CDC admin, 12A.1).
@@ -121,6 +123,9 @@ SENSIBLES: frozenset[tuple[str, Action]] = frozenset(
         ("maintenance", M),
         ("referentiel", CR),
         ("referentiel", M),
+        # Une annonce s'affiche en popup à tous les visiteurs, sans relecture (spec 069).
+        ("annonces", CR),
+        ("annonces", M),
         # Les fiches d'inscription montrent les noms, classes et contacts d'élèves mineurs (spec 068).
         ("genie_imhotep", C),
         ("genie_imhotep", A),
@@ -142,6 +147,7 @@ NOTES: dict[str, str] = {
     "referentiel": "Les DRE, IESG, axes et types d'activité. Les lire demande « Clubs et DRE : consulter ».",
     "genie_imhotep": "« Créer », la clôture et les joueurs primés : niveau national seulement. Une DRE ne saisit que"
     " les 4 premières phases, entre ses clubs.",
+    "annonces": "Niveau national seulement. « Créer » et « Modifier » publient sur tout le site, sans relecture.",
 }
 
 # Ce qui ne se délègue jamais : montré sous la grille, jamais cochable (spec 059 et 060).
@@ -187,9 +193,9 @@ _TABLEAU = {("tableau_de_bord", C)}
 # Préparer une ressource ; la publier reste à un autre collaborateur.
 _PREPARER_BIBLIOTHEQUE = {("bibliotheque", C), ("bibliotheque", CR), ("bibliotheque", M), ("bibliotheque", S)}
 
-# Modules ajoutés par la spec 060, puis le championnat (spec 068) : aucun rôle ne les reçoit d'office, comme dans leur
-# migration ; le super-administrateur les attribue.
-_NOUVEAUX_060 = {"activite", "maintenance", "referentiel", "genie_imhotep"}
+# Modules ajoutés par la spec 060, puis le championnat (spec 068) et les annonces (spec 069) : aucun rôle ne les reçoit
+# d'office, comme dans leur migration ; le super-administrateur les attribue.
+_NOUVEAUX_060 = {"activite", "maintenance", "referentiel", "genie_imhotep", "annonces"}
 
 # Préréglages : le super-administrateur ajuste ensuite la grille.
 DROITS_DES_ROLES: dict[RoleDepart, set[tuple[str, Action]]] = {

@@ -16225,6 +16225,60 @@
         }
       }
     },
+    "/api/admin/bibliotheque/{ressource_id}/publier": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Publier",
+        "description": "Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur.",
+        "operationId": "publier_api_admin_bibliotheque__ressource_id__publier_post",
+        "parameters": [
+          {
+            "name": "ressource_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ressource Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Approbation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RessourceGestion"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/bibliotheque/{ressource_id}/refuser": {
       "post": {
         "tags": [
@@ -19386,6 +19440,386 @@
         }
       }
     },
+    "/api/annonces/en-cours": {
+      "get": {
+        "tags": [
+          "annonces"
+        ],
+        "summary": "En Cours",
+        "operationId": "en_cours_api_annonces_en_cours_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AnnoncePublique"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response En Cours Api Annonces En Cours Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/annonces/{annonce_id}/image/{taille}": {
+      "get": {
+        "tags": [
+          "annonces"
+        ],
+        "summary": "Image Publique",
+        "operationId": "image_publique_api_annonces__annonce_id__image__taille__get",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          },
+          {
+            "name": "taille",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Taille"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonces": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister",
+        "operationId": "lister_api_admin_annonces_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListeAnnonces"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Creer",
+        "operationId": "creer_api_admin_annonces_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_creer_api_admin_annonces_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnonceAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonces/{annonce_id}": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier",
+        "operationId": "modifier_api_admin_annonces__annonce_id__put",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnonceModification"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnonceAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Supprimer",
+        "operationId": "supprimer_api_admin_annonces__annonce_id__delete",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonces/{annonce_id}/image": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Remplacer Image",
+        "operationId": "remplacer_image_api_admin_annonces__annonce_id__image_put",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_remplacer_image_api_admin_annonces__annonce_id__image_put"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnonceAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonces/{annonce_id}/arreter": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Arreter",
+        "operationId": "arreter_api_admin_annonces__annonce_id__arreter_post",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnonceAdmin"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/annonces/{annonce_id}/image/{taille}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Image Admin",
+        "operationId": "image_admin_api_admin_annonces__annonce_id__image__taille__get",
+        "parameters": [
+          {
+            "name": "annonce_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Annonce Id"
+            }
+          },
+          {
+            "name": "taille",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Taille"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -19979,6 +20413,184 @@
           "fin"
         ],
         "title": "AnneeResume"
+      },
+      "AnnonceAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "texte_alternatif": {
+            "type": "string",
+            "title": "Texte Alternatif"
+          },
+          "lien": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien"
+          },
+          "debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debut"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fin"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "programmee",
+              "en_cours",
+              "terminee"
+            ],
+            "title": "Etat"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "vignette": {
+            "type": "string",
+            "title": "Vignette"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "modifie_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Modifie Le"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "titre",
+          "texte_alternatif",
+          "lien",
+          "debut",
+          "fin",
+          "etat",
+          "image",
+          "vignette",
+          "version",
+          "cree_le",
+          "modifie_le"
+        ],
+        "title": "AnnonceAdmin"
+      },
+      "AnnonceModification": {
+        "properties": {
+          "titre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Titre"
+          },
+          "texte_alternatif": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 5,
+            "title": "Texte Alternatif"
+          },
+          "lien": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien"
+          },
+          "debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debut"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fin"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "titre",
+          "texte_alternatif",
+          "debut",
+          "fin",
+          "version"
+        ],
+        "title": "AnnonceModification"
+      },
+      "AnnoncePublique": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "image": {
+            "type": "string",
+            "title": "Image"
+          },
+          "texte_alternatif": {
+            "type": "string",
+            "title": "Texte Alternatif"
+          },
+          "lien": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "image",
+          "texte_alternatif",
+          "lien",
+          "version"
+        ],
+        "title": "AnnoncePublique"
       },
       "AnnulationEntree": {
         "properties": {
@@ -21650,6 +22262,53 @@
         ],
         "title": "Body_ajouter_photo_api_rapports__contenu_id__photos_post"
       },
+      "Body_creer_api_admin_annonces_post": {
+        "properties": {
+          "fichier": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fichier"
+          },
+          "titre": {
+            "type": "string",
+            "title": "Titre"
+          },
+          "texte_alternatif": {
+            "type": "string",
+            "title": "Texte Alternatif"
+          },
+          "debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Debut"
+          },
+          "fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fin"
+          },
+          "lien": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lien"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fichier",
+          "titre",
+          "texte_alternatif",
+          "debut",
+          "fin"
+        ],
+        "title": "Body_creer_api_admin_annonces_post"
+      },
       "Body_deposer_couverture_api_admin_bibliotheque__ressource_id__couverture_put": {
         "properties": {
           "fichier": {
@@ -21677,6 +22336,25 @@
           "fichier"
         ],
         "title": "Body_deposer_fichier_api_admin_bibliotheque__ressource_id__fichier_put"
+      },
+      "Body_remplacer_image_api_admin_annonces__annonce_id__image_put": {
+        "properties": {
+          "fichier": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Fichier"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fichier",
+          "version"
+        ],
+        "title": "Body_remplacer_image_api_admin_annonces__annonce_id__image_put"
       },
       "Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post": {
         "properties": {
@@ -33838,6 +34516,22 @@
         ],
         "title": "LigneSemaine"
       },
+      "ListeAnnonces": {
+        "properties": {
+          "annonces": {
+            "items": {
+              "$ref": "#/components/schemas/AnnonceAdmin"
+            },
+            "type": "array",
+            "title": "Annonces"
+          }
+        },
+        "type": "object",
+        "required": [
+          "annonces"
+        ],
+        "title": "ListeAnnonces"
+      },
       "ListeBadges": {
         "properties": {
           "badges": {
@@ -40293,6 +40987,10 @@
           "contributeur": {
             "type": "boolean",
             "title": "Contributeur"
+          },
+          "publication_directe": {
+            "type": "boolean",
+            "title": "Publication Directe"
           }
         },
         "type": "object",
@@ -40317,7 +41015,8 @@
           "publie_le",
           "deja_publiee",
           "modifie_le",
-          "contributeur"
+          "contributeur",
+          "publication_directe"
         ],
         "title": "RessourceGestion"
       },

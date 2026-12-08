@@ -1,5 +1,6 @@
 """Routes de gestion de la bibliothèque (spec 028), dans l'espace admin. Chaque route exige son droit
-`bibliotheque` ; approuver et dépublier sont des droits sensibles (double authentification)."""
+`bibliotheque` ; approuver et dépublier sont des droits sensibles (double authentification). La publication directe
+est réservée au super administrateur (spec 069)."""
 
 from collections.abc import Awaitable
 from typing import Annotated
@@ -10,7 +11,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
-from app.admin.dependances import Acces, adresse_ip, exiger_permission
+from app.admin.dependances import Acces, adresse_ip, exiger_permission, exiger_super_admin_pour
 from app.bibliotheque import gestion, lecture
 from app.bibliotheque.models import EtatRessource
 from app.bibliotheque.schemas import Approbation, ListeGestion, Motif, RessourceEntree, RessourceGestion
@@ -26,6 +27,7 @@ Createur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.cre
 Redacteur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.modifier))]
 Soumetteur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.soumettre))]
 Decideur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.approuver))]
+SuperAdmin = Annotated[Acces, Depends(exiger_super_admin_pour("bibliotheque:publier"))]
 Depublieur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.depublier))]
 Fichier = Annotated[UploadFile, File()]
 
@@ -188,6 +190,16 @@ async def approuver(
 ) -> RessourceGestion:
     return await _executer(
         db, acces, ressource_id, gestion.approuver(db, acces, ressource_id, entree, adresse_ip(request))
+    )
+
+
+@router_gestion.post("/{ressource_id}/publier")
+async def publier(
+    ressource_id: UUID, entree: Approbation, request: Request, db: Db, acces: SuperAdmin
+) -> RessourceGestion:
+    """Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur."""
+    return await _executer(
+        db, acces, ressource_id, gestion.publier_directement(db, acces, ressource_id, entree, adresse_ip(request))
     )
 
 

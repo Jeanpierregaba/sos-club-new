@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import async_engine_from_config
 import app.activite.models
 import app.admin.models
 import app.agenda.models
+import app.annonces.models
 import app.articles.models
 import app.bibliotheque.models
 import app.cartes.models

@@ -56,6 +56,8 @@ class RessourceGestion(BaseModel):
     modifie_le: datetime
     # Le collaborateur connecté a préparé cette ressource : il ne peut pas la publier.
     contributeur: bool
+    # Spec 069 : le super administrateur publie un brouillon sans le soumettre à un autre collaborateur.
+    publication_directe: bool
 
 
 class ListeGestion(BaseModel):

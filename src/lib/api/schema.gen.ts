@@ -5147,6 +5147,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bibliotheque/{ressource_id}/publier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publier
+         * @description Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur.
+         */
+        post: operations["publier_api_admin_bibliotheque__ressource_id__publier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/bibliotheque/{ressource_id}/refuser": {
         parameters: {
             query?: never;
@@ -6170,6 +6190,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/annonces/en-cours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** En Cours */
+        get: operations["en_cours_api_annonces_en_cours_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/annonces/{annonce_id}/image/{taille}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Publique */
+        get: operations["image_publique_api_annonces__annonce_id__image__taille__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_annonces_get"];
+        put?: never;
+        /** Creer */
+        post: operations["creer_api_admin_annonces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonces/{annonce_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier */
+        put: operations["modifier_api_admin_annonces__annonce_id__put"];
+        post?: never;
+        /** Supprimer */
+        delete: operations["supprimer_api_admin_annonces__annonce_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonces/{annonce_id}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Remplacer Image */
+        put: operations["remplacer_image_api_admin_annonces__annonce_id__image_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonces/{annonce_id}/arreter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Arreter */
+        post: operations["arreter_api_admin_annonces__annonce_id__arreter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/annonces/{annonce_id}/image/{taille}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Image Admin */
+        get: operations["image_admin_api_admin_annonces__annonce_id__image__taille__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -6431,6 +6572,88 @@ export interface components {
              * Format: date
              */
             fin: string;
+        };
+        /** AnnonceAdmin */
+        AnnonceAdmin: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Titre */
+            titre: string;
+            /** Texte Alternatif */
+            texte_alternatif: string;
+            /** Lien */
+            lien: string | null;
+            /**
+             * Debut
+             * Format: date-time
+             */
+            debut: string;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            fin: string;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "programmee" | "en_cours" | "terminee";
+            /** Image */
+            image: string;
+            /** Vignette */
+            vignette: string;
+            /** Version */
+            version: number;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /**
+             * Modifie Le
+             * Format: date-time
+             */
+            modifie_le: string;
+        };
+        /** AnnonceModification */
+        AnnonceModification: {
+            /** Titre */
+            titre: string;
+            /** Texte Alternatif */
+            texte_alternatif: string;
+            /** Lien */
+            lien?: string | null;
+            /**
+             * Debut
+             * Format: date-time
+             */
+            debut: string;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            fin: string;
+            /** Version */
+            version: number;
+        };
+        /** AnnoncePublique */
+        AnnoncePublique: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image */
+            image: string;
+            /** Texte Alternatif */
+            texte_alternatif: string;
+            /** Lien */
+            lien: string | null;
+            /** Version */
+            version: number;
         };
         /** AnnulationEntree */
         AnnulationEntree: {
@@ -7037,6 +7260,27 @@ export interface components {
             /** Legende */
             legende?: string | null;
         };
+        /** Body_creer_api_admin_annonces_post */
+        Body_creer_api_admin_annonces_post: {
+            /** Fichier */
+            fichier: string;
+            /** Titre */
+            titre: string;
+            /** Texte Alternatif */
+            texte_alternatif: string;
+            /**
+             * Debut
+             * Format: date-time
+             */
+            debut: string;
+            /**
+             * Fin
+             * Format: date-time
+             */
+            fin: string;
+            /** Lien */
+            lien?: string | null;
+        };
         /** Body_deposer_couverture_api_admin_bibliotheque__ressource_id__couverture_put */
         Body_deposer_couverture_api_admin_bibliotheque__ressource_id__couverture_put: {
             /** Fichier */
@@ -7046,6 +7290,13 @@ export interface components {
         Body_deposer_fichier_api_admin_bibliotheque__ressource_id__fichier_put: {
             /** Fichier */
             fichier: string;
+        };
+        /** Body_remplacer_image_api_admin_annonces__annonce_id__image_put */
+        Body_remplacer_image_api_admin_annonces__annonce_id__image_put: {
+            /** Fichier */
+            fichier: string;
+            /** Version */
+            version: number;
         };
         /** Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post */
         Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post: {
@@ -11145,6 +11396,11 @@ export interface components {
             /** Certifies */
             certifies: number;
         };
+        /** ListeAnnonces */
+        ListeAnnonces: {
+            /** Annonces */
+            annonces: components["schemas"]["AnnonceAdmin"][];
+        };
         /** ListeBadges */
         ListeBadges: {
             /** Badges */
@@ -13263,6 +13519,8 @@ export interface components {
             modifie_le: string;
             /** Contributeur */
             contributeur: boolean;
+            /** Publication Directe */
+            publication_directe: boolean;
         };
         /** RessourcePublique */
         RessourcePublique: {
@@ -25037,6 +25295,41 @@ export interface operations {
             };
         };
     };
+    publier_api_admin_bibliotheque__ressource_id__publier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ressource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Approbation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RessourceGestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     refuser_api_admin_bibliotheque__ressource_id__refuser_post: {
         parameters: {
             query?: never;
@@ -27085,6 +27378,273 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    en_cours_api_annonces_en_cours_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnoncePublique"] | null;
+                };
+            };
+        };
+    };
+    image_publique_api_annonces__annonce_id__image__taille__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                annonce_id: string;
+                taille: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_annonces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListeAnnonces"];
+                };
+            };
+        };
+    };
+    creer_api_admin_annonces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_creer_api_admin_annonces_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnonceAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_api_admin_annonces__annonce_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                annonce_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnonceModification"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnonceAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supprimer_api_admin_annonces__annonce_id__delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                annonce_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remplacer_image_api_admin_annonces__annonce_id__image_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                annonce_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_remplacer_image_api_admin_annonces__annonce_id__image_put"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnonceAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    arreter_api_admin_annonces__annonce_id__arreter_post: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                annonce_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnonceAdmin"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    image_admin_api_admin_annonces__annonce_id__image__taille__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                annonce_id: string;
+                taille: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

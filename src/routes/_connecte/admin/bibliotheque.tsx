@@ -15,7 +15,7 @@ function Bibliotheque() {
     <div className="space-y-6">
       <EnTeteAdmin sur="Bibliothèque" bleu="Ressources" vert="en PDF">
         Un membre de l'équipe prépare et soumet ; un autre publie, en nommant la personne qui a
-        validé le contenu.
+        validé le contenu. Le super administrateur peut publier seul.
       </EnTeteAdmin>
       <Outlet />
     </div>

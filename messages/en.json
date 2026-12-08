@@ -1957,5 +1957,9 @@
   "forums_rappel_diagnostic": "A forum is not a doctor's office: nobody gives a diagnosis or a treatment here.",
   "forums_rappel_urgence": "In an emergency or if you are in danger, talk at once to an adult you trust, your supervisor or a health worker.",
   "forums_rappel_prive": "This forum is for your club only. The national team can also read it, to protect you.",
-  "forums_rappel_public": "Everyone can read this forum. The team reviews every message before it appears."
+  "forums_rappel_public": "Everyone can read this forum. The team reviews every message before it appears.",
+  "annonce_popup_titre": "Announcement",
+  "annonce_popup_fermer": "Close",
+  "annonce_popup_en_savoir_plus": "Learn more",
+  "annonce_popup_nouvel_onglet": "(opens in a new tab)"
 }

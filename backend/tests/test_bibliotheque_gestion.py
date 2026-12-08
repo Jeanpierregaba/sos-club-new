@@ -600,3 +600,125 @@ def test_publier_exige_la_double_authentification(
 
     assert reponse.status_code == 403
     assert "double authentification" in reponse.json()["detail"]
+
+
+# Publication directe par le super administrateur (spec 069) -------------------------------------------------------
+
+
+@pytest.fixture
+def chef(client: TestClient, creer_collaborateur: Callable[..., Utilisateur]) -> Utilisateur:
+    utilisateur = creer_collaborateur("chef", super_admin=True, double_auth=True)
+    connecter_admin(client, "chef")
+    return utilisateur
+
+
+def test_le_super_administrateur_publie_directement_un_brouillon(
+    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    corps = pret(client)
+    assert corps["publication_directe"] is True
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 200, reponse.text
+    publiee = reponse.json()
+    assert publiee["etat"] == "publie"
+    assert publiee["validateur_nom"] == "Dr Afi Mensah"
+    assert publiee["validateur_qualite"] == "Médecin de santé publique"
+    assert publiee["deja_publiee"] is True
+    assert publiee["publie_le"] is not None
+    assert journal(en_base)[-1] == "bibliotheque_publiee_directement"
+    publique = next(r for r in client.get("/api/bibliotheque").json()["ressources"] if r["id"] == corps["id"])
+    assert (publique["validateur_nom"], publique["validateur_qualite"]) == (
+        "Dr Afi Mensah",
+        "Médecin de santé publique",
+    )
+
+
+def test_la_publication_directe_exige_le_pdf(client: TestClient, chef: Utilisateur) -> None:
+    corps = brouillon(client)
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 422
+    assert reponse.json()["detail"] == "Dépose d'abord le PDF de la ressource."
+    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
+
+
+def test_la_publication_directe_dun_magazine_exige_sa_couverture(client: TestClient, chef: Utilisateur) -> None:
+    corps = pret(client, {**INFOS, "categorie": "magazine"})
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 422
+    assert "couverture" in reponse.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "approbation", [{}, {"validateur_nom": "Dr Afi Mensah"}, {**APPROBATION, "validateur_qualite": " "}]
+)
+def test_la_publication_directe_exige_le_validateur(
+    client: TestClient, chef: Utilisateur, approbation: dict[str, str]
+) -> None:
+    corps = pret(client)
+
+    assert client.post(f"{GESTION}/{corps['id']}/publier", json=approbation).status_code == 422
+    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
+
+
+@pytest.mark.parametrize("etat", [EtatRessource.soumis, EtatRessource.publie, EtatRessource.depublie])
+def test_seul_un_brouillon_se_publie_directement(
+    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any], etat: EtatRessource
+) -> None:
+    ressource = creer_ressource(en_base, etat=etat)
+
+    reponse = client.post(f"{GESTION}/{ressource.id}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 409
+
+
+def test_un_collaborateur_qui_a_tous_les_droits_ne_publie_pas_directement(
+    client: TestClient, creer_collaborateur: Callable[..., Utilisateur]
+) -> None:
+    creer_collaborateur("tout", droits=PREPARATION | PUBLICATION, double_auth=True)
+    connecter_admin(client, "tout")
+    corps = pret(client)
+    assert corps["publication_directe"] is False
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 403
+    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
+
+
+def test_le_super_administrateur_approuve_une_ressource_quil_a_preparee(
+    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    corps = soumise(client)
+    assert corps["contributeur"] is True
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION)
+
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["etat"] == "publie"
+    assert journal(en_base)[-1] == "bibliotheque_approuvee"
+
+
+def test_la_publication_directe_previent_celui_qui_avait_soumis(
+    client: TestClient,
+    gestionnaire: Utilisateur,
+    creer_collaborateur: Callable[..., Utilisateur],
+    en_base: Callable[..., Any],
+) -> None:
+    corps = soumise(client)
+    client.post(f"{GESTION}/{corps['id']}/reprendre")
+    creer_collaborateur("chef", super_admin=True, double_auth=True)
+    chef = Navigateur(client)
+    jeton = chef.post("/api/comptes/connexion", json={"identifiant": "chef", "mot_de_passe": MOT_DE_PASSE}).json()
+    chef.post("/api/comptes/connexion/code", json={"jeton": jeton["jeton"], "code": code_totp()})
+
+    reponse = chef.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+
+    assert reponse.status_code == 200, reponse.text
+    [avis] = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
+    assert avis.type == "bibliotheque_decision"

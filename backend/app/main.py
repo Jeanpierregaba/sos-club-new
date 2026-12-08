@@ -26,6 +26,8 @@ from app.admin.router_acces import router_courriel
 from app.agenda.router import router as router_agenda
 from app.agenda.router import router_club as router_agenda_club
 from app.agenda.router_admin import router_admin as router_agenda_admin
+from app.annonces.router import router_admin as router_annonces_admin
+from app.annonces.router import router_public as router_annonces
 from app.articles.router import router_auteur as router_articles_auteur
 from app.articles.router import router_public as router_articles
 from app.articles.router_admin import router_admin as router_articles_admin
@@ -166,6 +168,8 @@ api.include_router(router_certification_gestion)
 api.include_router(router_genie_club)
 api.include_router(router_genie)
 api.include_router(router_genie_admin)
+api.include_router(router_annonces)
+api.include_router(router_annonces_admin)
 app.include_router(api)
 
 

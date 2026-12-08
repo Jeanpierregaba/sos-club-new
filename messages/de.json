@@ -1957,5 +1957,9 @@
   "forums_rappel_diagnostic": "Ein Forum ist keine Arztpraxis: Hier gibt niemand eine Diagnose oder Behandlung.",
   "forums_rappel_urgence": "Im Notfall oder bei Gefahr sprich sofort mit einer erwachsenen Vertrauensperson, deinem Betreuer oder medizinischem Personal.",
   "forums_rappel_prive": "Dieses Forum ist nur für deinen Club. Zu deinem Schutz kann auch das nationale Team mitlesen.",
-  "forums_rappel_public": "Alle können dieses Forum lesen. Das Team prüft jede Nachricht, bevor sie erscheint."
+  "forums_rappel_public": "Alle können dieses Forum lesen. Das Team prüft jede Nachricht, bevor sie erscheint.",
+  "annonce_popup_titre": "Ankündigung",
+  "annonce_popup_fermer": "Schließen",
+  "annonce_popup_en_savoir_plus": "Mehr erfahren",
+  "annonce_popup_nouvel_onglet": "(öffnet sich in einem neuen Tab)"
 }

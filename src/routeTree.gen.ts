@@ -53,6 +53,7 @@ import { Route as MotDePasseNouveauRouteImport } from './routes/mot-de-passe.nou
 import { Route as ConnecteAdminIndexRouteImport } from './routes/_connecte/admin/index'
 import { Route as ConnecteAdminActiviteRouteImport } from './routes/_connecte/admin/activite'
 import { Route as ConnecteAdminAgendaRouteImport } from './routes/_connecte/admin/agenda'
+import { Route as ConnecteAdminAnnoncesRouteImport } from './routes/_connecte/admin/annonces'
 import { Route as ConnecteAdminArticlesRouteImport } from './routes/_connecte/admin/articles'
 import { Route as ConnecteAdminBibliothequeRouteImport } from './routes/_connecte/admin/bibliotheque'
 import { Route as ConnecteAdminCertificationRouteImport } from './routes/_connecte/admin/certification'
@@ -349,6 +350,11 @@ const ConnecteAdminActiviteRoute = ConnecteAdminActiviteRouteImport.update({
 const ConnecteAdminAgendaRoute = ConnecteAdminAgendaRouteImport.update({
   id: '/agenda',
   path: '/agenda',
+  getParentRoute: () => ConnecteAdminRoute,
+} as any)
+const ConnecteAdminAnnoncesRoute = ConnecteAdminAnnoncesRouteImport.update({
+  id: '/annonces',
+  path: '/annonces',
   getParentRoute: () => ConnecteAdminRoute,
 } as any)
 const ConnecteAdminArticlesRoute = ConnecteAdminArticlesRouteImport.update({
@@ -830,6 +836,7 @@ export interface FileRoutesByFullPath {
   '/forums/': typeof ForumsIndexRoute
   '/admin/activite': typeof ConnecteAdminActiviteRoute
   '/admin/agenda': typeof ConnecteAdminAgendaRoute
+  '/admin/annonces': typeof ConnecteAdminAnnoncesRoute
   '/admin/articles': typeof ConnecteAdminArticlesRouteWithChildren
   '/admin/bibliotheque': typeof ConnecteAdminBibliothequeRouteWithChildren
   '/admin/certification': typeof ConnecteAdminCertificationRouteWithChildren
@@ -951,6 +958,7 @@ export interface FileRoutesByTo {
   '/forums': typeof ForumsIndexRoute
   '/admin/activite': typeof ConnecteAdminActiviteRoute
   '/admin/agenda': typeof ConnecteAdminAgendaRoute
+  '/admin/annonces': typeof ConnecteAdminAnnoncesRoute
   '/admin/clubs': typeof ConnecteAdminClubsRoute
   '/admin/double-authentification': typeof ConnecteAdminDoubleAuthentificationRoute
   '/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
@@ -1068,6 +1076,7 @@ export interface FileRoutesById {
   '/forums/': typeof ForumsIndexRoute
   '/_connecte/admin/activite': typeof ConnecteAdminActiviteRoute
   '/_connecte/admin/agenda': typeof ConnecteAdminAgendaRoute
+  '/_connecte/admin/annonces': typeof ConnecteAdminAnnoncesRoute
   '/_connecte/admin/articles': typeof ConnecteAdminArticlesRouteWithChildren
   '/_connecte/admin/bibliotheque': typeof ConnecteAdminBibliothequeRouteWithChildren
   '/_connecte/admin/certification': typeof ConnecteAdminCertificationRouteWithChildren
@@ -1192,6 +1201,7 @@ export interface FileRouteTypes {
     | '/forums/'
     | '/admin/activite'
     | '/admin/agenda'
+    | '/admin/annonces'
     | '/admin/articles'
     | '/admin/bibliotheque'
     | '/admin/certification'
@@ -1313,6 +1323,7 @@ export interface FileRouteTypes {
     | '/forums'
     | '/admin/activite'
     | '/admin/agenda'
+    | '/admin/annonces'
     | '/admin/clubs'
     | '/admin/double-authentification'
     | '/admin/encadrants'
@@ -1429,6 +1440,7 @@ export interface FileRouteTypes {
     | '/forums/'
     | '/_connecte/admin/activite'
     | '/_connecte/admin/agenda'
+    | '/_connecte/admin/annonces'
     | '/_connecte/admin/articles'
     | '/_connecte/admin/bibliotheque'
     | '/_connecte/admin/certification'
@@ -1856,6 +1868,13 @@ declare module '@tanstack/react-router' {
       path: '/agenda'
       fullPath: '/admin/agenda'
       preLoaderRoute: typeof ConnecteAdminAgendaRouteImport
+      parentRoute: typeof ConnecteAdminRoute
+    }
+    '/_connecte/admin/annonces': {
+      id: '/_connecte/admin/annonces'
+      path: '/annonces'
+      fullPath: '/admin/annonces'
+      preLoaderRoute: typeof ConnecteAdminAnnoncesRouteImport
       parentRoute: typeof ConnecteAdminRoute
     }
     '/_connecte/admin/articles': {
@@ -2541,6 +2560,7 @@ const ConnecteAdminReferentielRouteWithChildren =
 interface ConnecteAdminRouteChildren {
   ConnecteAdminActiviteRoute: typeof ConnecteAdminActiviteRoute
   ConnecteAdminAgendaRoute: typeof ConnecteAdminAgendaRoute
+  ConnecteAdminAnnoncesRoute: typeof ConnecteAdminAnnoncesRoute
   ConnecteAdminArticlesRoute: typeof ConnecteAdminArticlesRouteWithChildren
   ConnecteAdminBibliothequeRoute: typeof ConnecteAdminBibliothequeRouteWithChildren
   ConnecteAdminCertificationRoute: typeof ConnecteAdminCertificationRouteWithChildren
@@ -2571,6 +2591,7 @@ interface ConnecteAdminRouteChildren {
 const ConnecteAdminRouteChildren: ConnecteAdminRouteChildren = {
   ConnecteAdminActiviteRoute: ConnecteAdminActiviteRoute,
   ConnecteAdminAgendaRoute: ConnecteAdminAgendaRoute,
+  ConnecteAdminAnnoncesRoute: ConnecteAdminAnnoncesRoute,
   ConnecteAdminArticlesRoute: ConnecteAdminArticlesRouteWithChildren,
   ConnecteAdminBibliothequeRoute: ConnecteAdminBibliothequeRouteWithChildren,
   ConnecteAdminCertificationRoute: ConnecteAdminCertificationRouteWithChildren,
