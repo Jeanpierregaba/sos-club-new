@@ -301,6 +301,13 @@ async def recalculer(db: AsyncSession, club_id: UUID, cause: str, par: UUID | No
     return club.etat
 
 
+async def remettre_en_constitution(db: AsyncSession, club: Club, cause: str, par: UUID | None = None) -> None:
+    """Le club n'a jamais vraiment existé (données de test retirées, spec 070) : il redevient « en constitution »,
+    sans date d'activation. Son historique de statuts garde la trace. Ne valide pas la transaction."""
+    club.actif_le = None
+    await _transition(db, club, EtatClub.en_constitution, cause, await effectifs(db, club.id), par, maintenant())
+
+
 async def recalculer_etablissement(
     db: AsyncSession, etablissement_id: UUID | None, cause: str, par: UUID | None = None
 ) -> None:

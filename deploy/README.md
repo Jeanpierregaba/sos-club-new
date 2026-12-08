@@ -215,6 +215,38 @@ la version précédente de l'API.
 /opt/sosclub/prod/deployer.sh prod SHA_COMPLET --retour-arriere < /dev/null
 ```
 
+**Retirer les données de test de la production** (spec 070) : si des comptes de `app.seed_preprod`
+(`preprod.*` et leurs figurants `figurant.preprod.*`) se trouvent dans la base de production, par exemple après une
+copie de la préproduction, la commande `app.retirer_donnees_de_test` les retire.
+
+Elle annule leurs points par des lignes négatives et efface les comptes d'élèves et d'encadrants, comme le fait
+l'équipe. Elle révoque le compte de l'équipe de test. Elle rend au club de test son nom par défaut et, s'il ne lui
+reste aucun vrai membre, l'état « en constitution ». Il faut qu'un vrai super-administrateur actif existe : sinon,
+elle refuse.
+
+1. Sauvegarde la base :
+
+```bash
+cd /opt/sosclub/prod && ./sauvegarder.sh avant-retrait-test
+```
+
+2. Étape à blanc, qui n'écrit rien. Relis la liste des comptes : chaque identifiant doit commencer par `preprod.` ou
+   `figurant.preprod.`.
+
+```bash
+docker compose exec -T api python -m app.retirer_donnees_de_test
+```
+
+3. Retrait, en une transaction :
+
+```bash
+docker compose exec -T api python -m app.retirer_donnees_de_test --appliquer
+```
+
+4. Vérifie la carte des clubs et le podium sur le site. Relancée, la commande doit répondre « Aucune donnée de test
+   trouvée ». Les contenus publiés par ces comptes restent en ligne, signés « Ancien membre ». La commande les
+   compte ; retire-les depuis la modération si besoin.
+
 **Restaurer une sauvegarde** : cela efface la base actuelle. Fais d'abord une sauvegarde de l'état actuel, arrête
 l'API, recrée une base vide, puis restaure en une seule transaction, qui s'arrête à la première erreur :
 

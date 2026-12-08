@@ -147,7 +147,7 @@ async def crediter_club(
 
 
 async def annuler(
-    db: AsyncSession, mouvement: MouvementPoints, *, valide_par: UUID | None = None
+    db: AsyncSession, mouvement: MouvementPoints, *, valide_par: UUID | None = None, motif: str | None = None
 ) -> MouvementPoints | None:
     """Retire un gain par une ligne négative du même montant, dans le semestre en cours et l'année du gain (le registre ne se
     réécrit jamais). Renvoie None si le gain est déjà annulé : l'unicité de `annule_id` tranche, même entre deux
@@ -167,6 +167,7 @@ async def annuler(
             cle=f"annulation:{mouvement.id}",
             valide_par=valide_par,
             annule_id=mouvement.id,
+            motif=motif,
             club_id=mouvement.club_id,
             demi_points_club=-mouvement.demi_points_club if mouvement.demi_points_club is not None else None,
         )
