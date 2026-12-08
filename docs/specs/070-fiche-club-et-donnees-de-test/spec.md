@@ -27,12 +27,14 @@ Deux besoins, autour de la carte des clubs :
 
    Un compte réel n'est jamais touché, même du même établissement. Un identifiant voisin, comme `preprod.eleve2`,
    n'est pas visé non plus : élèves et encadrants choisissent leur identifiant.
-   Le club vidé perd aussi ses points collectifs (gagnés par des comptes de test) et les axes choisis par le seed.
+   Le club vidé perd aussi ses points collectifs (ses lignes sans utilisateur, gagnées par des comptes de test) et
+   les axes choisis par le seed. Les gains personnels d'un vrai membre parti du club restent les siens.
 
 4. Pour chaque compte visé :
    - ses points sont annulés par des lignes négatives du journal (`points.annuler`, motif « Données de test
-     retirées ») : le score des clubs et les classements ne les comptent plus, le registre n'est pas réécrit
-     (ADR-0004) ;
+     retirées ») : le score des clubs et les classements des périodes ouvertes ne les comptent plus, le registre
+     n'est pas réécrit (ADR-0004). Un classement déjà clôturé reste figé : il garde ces comptes, sous le nom
+     « Ancien membre » ;
    - le compte est effacé comme un effacement par l'équipe (spec 063) : affiliations et rattachements clos, poste du
      bureau libéré, sessions coupées, données personnelles réécrites ;
    - le compte de test de l'équipe (`preprod.admin`) est révoqué et sa double authentification retirée.
@@ -60,7 +62,8 @@ service (actif, en régularisation), comme aujourd'hui. Pour un club suspendu, r
 4. **Activités** : les événements du club dans l'agenda, à venir puis passés (les 6 plus récents de chaque côté), avec
    un lien vers l'agenda filtré sur le club.
 5. **Articles** : les dernières actualités publiées du club (comme aujourd'hui).
-6. **Forums** : les forums publics du club ouverts, avec leur nombre de messages, et un lien vers chacun.
+6. **Forums** : les forums publics du club en ligne, ouverts d'abord puis clos, avec leur nombre de messages, et un
+   lien vers chacun.
 
 **Pour les membres connectés du club** — ses élèves affiliés, son président, ses encadrants rattachés — et pour les
 collaborateurs de l'équipe qui ont le droit « Clubs : consulter » sur sa DRE :
@@ -68,7 +71,8 @@ collaborateurs de l'équipe qui ont le droit « Clubs : consulter » sur sa DRE 
 7. **Bureau** : le président et chaque poste pourvu (vice-président, secrétaire…), avec le prénom, le nom et la classe
    de l'élève qui l'occupe.
 8. **Membres** : la liste des élèves affiliés, par ordre alphabétique de nom : prénom, nom, classe, et le poste s'il en
-   a un.
+   a un. Ce sont les élèves comptés par le chiffre public « Membres » : affiliation confirmée, compte actif, hors
+   anciens élèves (spec 034).
 9. **Forums privés** du club, en plus des publics, avec un lien.
 
 Un visiteur ou un utilisateur connecté qui n'est pas membre voit à la place une phrase : « La liste des membres et

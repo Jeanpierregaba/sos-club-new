@@ -3,6 +3,7 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, MessagesSquare, UserRound } from "lucide-react";
 
+import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import type { ClubFiche, EvenementPublic, Fonction, ForumResume } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
 import { nomFonction } from "@/lib/fonctions";
@@ -115,6 +116,7 @@ export function ActivitesDuClub({ club }: { club: ClubFiche }) {
               </ul>
             </div>
           ))}
+          <ContenuEnFrancais className="mt-2" />
           <Link
             to="/agenda"
             search={{ club: club.id }}
@@ -167,7 +169,10 @@ export function ForumsDuClub({ forums }: { forums: ForumResume[] }) {
       {forums.length === 0 ? (
         <p className="mt-2 font-medium text-muted-foreground">{m.club_forums_aucun()}</p>
       ) : (
-        <ListeForums forums={forums} />
+        <>
+          <ListeForums forums={forums} />
+          <ContenuEnFrancais className="mt-2" />
+        </>
       )}
     </>
   );

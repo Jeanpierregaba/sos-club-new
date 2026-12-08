@@ -22,7 +22,7 @@ from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import EncadreurPublic, MembreFiche, VieDuClub
 from app.comptes.inscription import Refus
-from app.comptes.models import StatutCompte, Utilisateur
+from app.comptes.models import Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
 from app.forums.models import EtatForum, Forum, VisibiliteForum
@@ -34,6 +34,16 @@ from app.points import service as points
 EVENEMENTS = 6
 FORUMS = 10
 INTROUVABLE = "Ce club est introuvable."
+
+
+def membres_du_club(club_id: UUID):
+    """Les membres du club : élèves qui comptent (affiliation confirmée, compte actif), hors anciens élèves (spec 034),
+    qui ne sont plus membres. Le même ensemble pour le compteur public et la liste du cercle."""
+    return activation.eleves_comptes(club_id).where(Utilisateur.ancien_eleve_le.is_(None))
+
+
+async def nombre_de_membres(db: AsyncSession, club_id: UUID) -> int:
+    return await db.scalar(select(func.count()).select_from(membres_du_club(club_id).subquery())) or 0
 
 
 async def points_du_club(db: AsyncSession, club_id: UUID) -> float:
@@ -121,11 +131,7 @@ async def vie_du_club(db: AsyncSession, utilisateur: Utilisateur, club_id: UUID)
             & (Adhesion.club_id == club.id)
             & (Adhesion.etat == EtatAdhesion.active),
         )
-        # Les élèves qui comptent (affiliation confirmée, compte actif), et le président, membre de droit s'il est actif.
-        .where(
-            Utilisateur.id.in_(activation.eleves_comptes(club.id))
-            | ((Utilisateur.id == club.president_id) & (Utilisateur.statut == StatutCompte.actif))
-        )
+        .where(Utilisateur.id.in_(membres_du_club(club.id)))
         .order_by(func.lower(Utilisateur.nom), func.lower(Utilisateur.prenom), Utilisateur.id)
     )
     membres = [

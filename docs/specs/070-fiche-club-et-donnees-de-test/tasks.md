@@ -30,6 +30,6 @@
 
 ## Clôture
 
-- [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] Vérifier tous les critères d'acceptation de spec.md
+- [x] Relecture par le sous-agent reviewer
 - [ ] Push sur `develop`, puis retrait lancé sur le VPS de production par l'utilisateur

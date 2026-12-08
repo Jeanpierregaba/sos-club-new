@@ -146,27 +146,27 @@ function FicheClubPage() {
           <EncadrantsDuClub encadreurs={club.encadreurs} />
           <ActivitesDuClub club={club} />
 
-          {club.actualites.length > 0 && (
-            <>
-              <h3 className="mt-8 text-lg font-extrabold text-ink">{m.club_actualites()}</h3>
-              <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                {club.actualites.map((a) => (
-                  <li key={a.adresse}>
-                    <Link
-                      to="/articles/$adresse"
-                      params={{ adresse: a.adresse }}
-                      className="block h-full rounded-2xl bg-mist-soft p-4 ring-1 ring-border transition hover:ring-logo-blue/40"
-                    >
-                      <p className="font-display text-lg leading-tight text-ink">{a.titre}</p>
-                      <p className="mt-1 line-clamp-2 text-sm text-ink/70">{a.chapo}</p>
-                      <p className="mt-2 text-xs font-semibold text-muted-foreground">
-                        {dateCourte(a.publie_le)}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </>
+          <h3 className="mt-8 text-lg font-extrabold text-ink">{m.club_actualites()}</h3>
+          {club.actualites.length === 0 ? (
+            <p className="mt-2 font-medium text-muted-foreground">{m.club_actualites_aucune()}</p>
+          ) : (
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {club.actualites.map((a) => (
+                <li key={a.adresse}>
+                  <Link
+                    to="/articles/$adresse"
+                    params={{ adresse: a.adresse }}
+                    className="block h-full rounded-2xl bg-mist-soft p-4 ring-1 ring-border transition hover:ring-logo-blue/40"
+                  >
+                    <p className="font-display text-lg leading-tight text-ink">{a.titre}</p>
+                    <p className="mt-1 line-clamp-2 text-sm text-ink/70">{a.chapo}</p>
+                    <p className="mt-2 text-xs font-semibold text-muted-foreground">
+                      {dateCourte(a.publie_le)}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           )}
 
           <ForumsDuClub forums={club.forums} />

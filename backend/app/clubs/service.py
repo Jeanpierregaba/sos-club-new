@@ -145,7 +145,7 @@ async def club_public(db: AsyncSession, club_id: UUID) -> ClubFiche | None:
         return None
     from app.clubs import fiche
 
-    nombre_encadreurs, nombre_eleves = await activation.effectifs(db, club.id)
+    nombre_encadreurs, _ = await activation.effectifs(db, club.id)
     a_venir, passes = await fiche.evenements_du_club(db, club.id)
     return ClubFiche(
         id=club.id,
@@ -157,7 +157,7 @@ async def club_public(db: AsyncSession, club_id: UUID) -> ClubFiche | None:
         actif_le=club.actif_le,
         actualites=await actualites_du_club(db, club.id),
         points=await fiche.points_du_club(db, club.id),
-        nombre_membres=nombre_eleves,
+        nombre_membres=await fiche.nombre_de_membres(db, club.id),
         nombre_encadreurs=nombre_encadreurs,
         encadreurs=await fiche.encadreurs_publics(db, club.id),
         evenements_a_venir=a_venir,

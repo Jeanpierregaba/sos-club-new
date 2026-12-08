@@ -172,6 +172,8 @@ def test_l_etape_a_blanc_liste_sans_rien_ecrire(club_de_test: UUID, en_base: Cal
     assert all(i in IDENTIFIANTS_DE_TEST or i.startswith("figurant.preprod.") for i in identifiants)
     assert [c.id for c in bilan.clubs] == [club_de_test]
     assert bilan.lignes_de_points >= 1
+    # Le club de test se videra : l'étape à blanc l'annonce.
+    assert bilan.clubs_vides == [club_de_test]
     # Rien n'a changé.
     assert nombre_de_lignes(en_base) == lignes
     assert compte(en_base, "preprod.eleve") is not None
@@ -209,7 +211,7 @@ def test_les_points_de_test_sont_annules_sans_reecrire_le_registre(
     assert total(en_base, president.id) == 0
     assert score(en_base, club_de_test) == 0
     # Chaque gain garde sa ligne et reçoit une annulation motivée.
-    assert nombre_de_lignes(en_base) == lignes + bilan.lignes_de_points
+    assert nombre_de_lignes(en_base) == lignes + bilan.annulations
     annulations = en_base(
         lambda db: db.scalars(select(MouvementPoints).where(MouvementPoints.annule_id.is_not(None)))
     ).all()
@@ -285,6 +287,39 @@ def test_un_eleve_reel_du_club_reste_intact(club_de_test: UUID, en_base: Callabl
     club = en_base(lambda db: db.get(Club, club_de_test, populate_existing=True))
     assert club.etat is EtatClub.en_regularisation
     assert club.nom != NOM_CLUB
+
+
+def test_un_vrai_membre_parti_garde_ses_points_quand_le_club_se_vide(
+    club_de_test: UUID, en_base: Callable[..., Any]
+) -> None:
+    """Un vrai élève a gagné des points pour le club de test, puis l'a quitté : le club se vide, ses points collectifs
+    sont annulés, mais jamais les gains personnels de cet élève."""
+    reel = eleve_reel(en_base, club_de_test)
+    crediter(en_base, reel, club_de_test, 30)
+    crediter_club(en_base, club_de_test, 10)
+
+    async def quitter(db: AsyncSession) -> None:
+        adhesion = await db.scalar(select(Adhesion).where(Adhesion.eleve_id == reel))
+        assert adhesion is not None
+        adhesion.etat = EtatAdhesion.retiree
+
+    en_base(quitter)
+    total_avant = total(en_base, reel)
+    bilan_a_blanc = en_base(retrait.trouver)
+    assert bilan_a_blanc.clubs_vides == [club_de_test]
+    assert bilan_a_blanc.lignes_collectives >= 1
+
+    appliquer(en_base)
+
+    assert total(en_base, reel) == total_avant
+    annulees = en_base(
+        lambda db: db.scalars(
+            select(MouvementPoints).where(MouvementPoints.utilisateur_id == reel, MouvementPoints.montant < 0)
+        )
+    ).all()
+    assert annulees == []
+    club = en_base(lambda db: db.get(Club, club_de_test, populate_existing=True))
+    assert club.etat is EtatClub.en_constitution
 
 
 def test_relancee_elle_ne_trouve_plus_rien(club_de_test: UUID, en_base: Callable[..., Any]) -> None:

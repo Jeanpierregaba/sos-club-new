@@ -1,6 +1,7 @@
 // « Membres et bureau » sur la fiche d'un club (spec 070, ADR-0022) : prénom, nom, classe et poste de chaque élève,
 // pour le seul cercle du club. Chargé dans le navigateur une fois la session connue ; jamais rendu côté serveur ni mis
-// en cache. Pour tout autre, l'API répond 404 et la section ne montre qu'une phrase.
+// en cache. Pour tout autre, l'API répond 404 et la section ne montre qu'une phrase. Postes et classes restent en
+// français, comme dans les espaces connectés (ADR-0015).
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { LockKeyhole } from "lucide-react";
@@ -18,6 +19,21 @@ function Phrase({ children }: { children: React.ReactNode }) {
   return <p className="mt-3 font-medium text-muted-foreground">{children}</p>;
 }
 
+function ConnecteToi({ clubId }: { clubId: string }) {
+  return (
+    <>
+      <Phrase>{m.club_membres_connecte_toi()}</Phrase>
+      <Link
+        to="/connexion"
+        search={{ redirection: `/clubs/${clubId}` }}
+        className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
+      >
+        {m.club_membres_connexion()}
+      </Link>
+    </>
+  );
+}
+
 function Contenu({ clubId }: { clubId: string }) {
   const { data: moi, isPending: sessionEnCours } = useMoi();
   const vie = useQuery({
@@ -29,22 +45,13 @@ function Contenu({ clubId }: { clubId: string }) {
   });
 
   if (sessionEnCours) return <Phrase>{m.club_membres_chargement()}</Phrase>;
-  if (!moi) {
-    return (
-      <>
-        <Phrase>{m.club_membres_connecte_toi()}</Phrase>
-        <Link
-          to="/connexion"
-          className="mt-4 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
-        >
-          {m.club_membres_connexion()}
-        </Link>
-      </>
-    );
-  }
+  if (!moi) return <ConnecteToi clubId={clubId} />;
   if (vie.isPending) return <Phrase>{m.club_membres_chargement()}</Phrase>;
   if (vie.isError) {
-    const reserve = vie.error instanceof ErreurApi && vie.error.statut === 404;
+    const statut = vie.error instanceof ErreurApi ? vie.error.statut : 0;
+    // Session expirée depuis la lecture de `moi` : il suffit de se reconnecter.
+    if (statut === 401) return <ConnecteToi clubId={clubId} />;
+    const reserve = statut === 403 || statut === 404;
     return <Phrase>{reserve ? m.club_membres_reserve() : m.club_membres_indisponible()}</Phrase>;
   }
 
@@ -53,6 +60,9 @@ function Contenu({ clubId }: { clubId: string }) {
   return (
     <>
       <h4 className="mt-5 font-extrabold text-ink">{m.club_membres_bureau()}</h4>
+      {lesMembresDuBureau.length > 0 && !lesMembresDuBureau.some((x) => x.president) && (
+        <Phrase>{m.club_membres_sans_president()}</Phrase>
+      )}
       {lesMembresDuBureau.length === 0 ? (
         <Phrase>{m.club_membres_bureau_vide()}</Phrase>
       ) : (
@@ -86,7 +96,16 @@ function Contenu({ clubId }: { clubId: string }) {
               key={`${nomComplet(membre)}-${i}`}
               className="flex items-center justify-between gap-3 px-4 py-3"
             >
-              <span className="font-semibold text-ink">{nomComplet(membre)}</span>
+              <span>
+                <span className="block font-semibold text-ink">{nomComplet(membre)}</span>
+                {(membre.president || membre.poste) && (
+                  <span className="block text-xs font-bold text-primary">
+                    {membre.president
+                      ? m.club_membres_president()
+                      : membre.poste && nomPoste(membre.poste)}
+                  </span>
+                )}
+              </span>
               <span className="shrink-0 text-sm font-medium text-muted-foreground">
                 {libelleClasse(membre.classe)}
               </span>

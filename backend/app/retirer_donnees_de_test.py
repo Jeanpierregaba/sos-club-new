@@ -9,7 +9,8 @@ rien : elle montre ce qu'elle a trouvé. Avec `--appliquer`, en une transaction 
 
 - les points de ces comptes sont annulés par des lignes négatives motivées (le registre ne se réécrit jamais) ;
 - les élèves et les encadrants sont effacés comme par l'équipe (spec 063) ; le compte de l'équipe est révoqué ;
-- le club de test reprend son nom par défaut ; vidé, il redevient « en constitution », sans ses points collectifs.
+- le club de test reprend son nom par défaut ; vidé, il redevient « en constitution », sans ses points collectifs
+  (lignes sans utilisateur) : les gains personnels d'un vrai membre parti du club restent les siens.
 
 Les contenus publiés par ces comptes restent, signés « Ancien membre » : la commande les compte, l'équipe les retire
 depuis la modération si elle le souhaite. Relancée, la commande ne trouve plus rien.
@@ -43,13 +44,14 @@ from app.clubs.models import (
     Rattachement,
 )
 from app.comptes import effacement
+from app.comptes.inscription import Refus
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.comptes.service import annuler_liens, couper_sessions
 from app.config import settings
 from app.forums.models import EtatForum, Forum
 from app.moderation.models import Contenu, EtatContenu
 from app.points import service as points
-from app.points.models import MouvementPoints
+from app.points.models import MouvementPoints, Semestre
 from app.referentiel.models import Etablissement
 from app.referentiel.normalisation import normaliser
 from app.seed_preprod import COMPTES, NOM_CLUB
@@ -87,13 +89,18 @@ class ClubTouche:
 class Bilan:
     comptes: list[CompteVise] = field(default_factory=list)
     clubs: list[ClubTouche] = field(default_factory=list)
-    # Gains de ces comptes pas encore annulés (avant), ou annulations écrites (après).
+    # Gains de ces comptes pas encore annulés, et points collectifs des clubs qui se videront.
     lignes_de_points: int = 0
     points: int = 0
+    lignes_collectives: int = 0
     contenus_publies: int = 0
     forums_ouverts: int = 0
     evenements: int = 0
     clubs_vides: list[UUID] = field(default_factory=list)
+    # Semestres créés par `preparer_semestre` du seed : les classements du semestre en dépendent.
+    semestres_de_demonstration: list[str] = field(default_factory=list)
+    # Après `--appliquer` : lignes d'annulation écrites.
+    annulations: int = 0
 
 
 def autorise(environnement: str, *, forcer: bool) -> bool:
@@ -136,18 +143,30 @@ async def _clubs(db: AsyncSession, ids: list[UUID]) -> list[Club]:
     return list((await db.scalars(select(Club).where(Club.id.in_(club_ids)).order_by(Club.nom))).all())
 
 
-async def trouver(db: AsyncSession) -> Bilan:
-    """Ce que le retrait toucherait. N'écrit rien."""
+def _collectives(club_id: UUID) -> ColumnElement[bool]:
+    """Les points collectifs du club : ses lignes sans utilisateur. Jamais les gains personnels d'un membre."""
+    return (MouvementPoints.club_id == club_id) & MouvementPoints.utilisateur_id.is_(None)
+
+
+async def _trouver(db: AsyncSession) -> tuple[list[Utilisateur], list[Club], Bilan]:
     comptes = await _comptes(db)
     ids = [u.id for u in comptes]
     clubs = await _clubs(db, ids)
     scores = await points.scores_des_clubs(db, [c.id for c in clubs])
     gains = (await db.scalars(_gains_ouverts(MouvementPoints.utilisateur_id.in_(ids)))).all()
-    return Bilan(
+    vides = [c.id for c in clubs if await _est_vide(db, c.id, sauf=ids)]
+    collectives = 0
+    for club_id in vides:
+        collectives += len((await db.scalars(_gains_ouverts(_collectives(club_id)))).all())
+    semestres = await db.scalars(
+        select(Semestre.libelle).where(Semestre.libelle.like("Semestre de démonstration %")).order_by(Semestre.debut)
+    )
+    bilan = Bilan(
         comptes=[CompteVise(u.id, u.identifiant, u.role, f"{u.prenom} {u.nom}", u.statut) for u in comptes],
         clubs=[ClubTouche(c.id, c.nom, c.etat, scores.get(c.id, 0)) for c in clubs],
         lignes_de_points=len(gains),
         points=sum(g.montant for g in gains),
+        lignes_collectives=collectives,
         contenus_publies=await db.scalar(
             select(func.count()).where(Contenu.auteur_id.in_(ids), Contenu.etat == EtatContenu.publie)
         )
@@ -157,7 +176,15 @@ async def trouver(db: AsyncSession) -> Bilan:
         )
         or 0,
         evenements=await db.scalar(select(func.count()).where(Evenement.cree_par.in_(ids))) or 0,
+        clubs_vides=vides,
+        semestres_de_demonstration=list(semestres.all()),
     )
+    return comptes, clubs, bilan
+
+
+async def trouver(db: AsyncSession) -> Bilan:
+    """Ce que le retrait toucherait. N'écrit rien."""
+    return (await _trouver(db))[2]
 
 
 async def _verifier_super_admin(db: AsyncSession, ids: list[UUID]) -> None:
@@ -205,14 +232,21 @@ async def _revoquer(db: AsyncSession, compte: Utilisateur) -> None:
     )  # fmt: skip
 
 
-async def _est_vide(db: AsyncSession, club_id: UUID) -> bool:
-    """Plus aucun élève ni encadrant en cours : il ne reste que l'établissement."""
+async def _est_vide(db: AsyncSession, club_id: UUID, sauf: list[UUID] | None = None) -> bool:
+    """Plus aucun élève ni encadrant en cours (hors `sauf`, les comptes de test) : il ne reste que l'établissement."""
+    sauf = sauf or []
     adhesion = await db.scalar(
-        select(Adhesion.id).where(Adhesion.club_id == club_id, Adhesion.etat.in_(ADHESION_EN_COURS)).limit(1)
+        select(Adhesion.id)
+        .where(Adhesion.club_id == club_id, Adhesion.etat.in_(ADHESION_EN_COURS), Adhesion.eleve_id.not_in(sauf))
+        .limit(1)
     )
     rattachement = await db.scalar(
         select(Rattachement.id)
-        .where(Rattachement.club_id == club_id, Rattachement.etat.in_(RATTACHEMENT_EN_COURS))
+        .where(
+            Rattachement.club_id == club_id,
+            Rattachement.etat.in_(RATTACHEMENT_EN_COURS),
+            Rattachement.encadreur_id.not_in(sauf),
+        )
         .limit(1)
     )
     return adhesion is None and rattachement is None
@@ -220,7 +254,7 @@ async def _est_vide(db: AsyncSession, club_id: UUID) -> bool:
 
 async def _remettre_le_club(db: AsyncSession, club: Club) -> int | None:
     """Le nom et la description du seed disparaissent ; vidé, le club redevient « en constitution », sans ses points
-    collectifs, gagnés par des comptes de test. Renvoie le nombre de ses gains annulés, ou None s'il n'est pas vide."""
+    collectifs (ses lignes sans utilisateur). Renvoie le nombre de lignes annulées, ou None s'il n'est pas vide."""
     if club.nom == NOM_CLUB:
         etablissement = await db.scalar(select(Etablissement.nom).where(Etablissement.id == club.etablissement_id))
         nom = f"Club Santé — {etablissement}"[:150]
@@ -230,7 +264,7 @@ async def _remettre_le_club(db: AsyncSession, club: Club) -> int | None:
     if not await _est_vide(db, club.id):
         return None
     annulations = 0
-    for gain in (await db.scalars(_gains_ouverts(MouvementPoints.club_id == club.id))).all():
+    for gain in (await db.scalars(_gains_ouverts(_collectives(club.id)))).all():
         if await points.annuler(db, gain, motif=MOTIF) is not None:
             annulations += 1
     # Les axes du club vide étaient ceux du seed : un vrai club choisira les siens.
@@ -242,13 +276,11 @@ async def _remettre_le_club(db: AsyncSession, club: Club) -> int | None:
 
 async def retirer(db: AsyncSession) -> Bilan:
     """Retire les données de test. Ne valide pas la transaction : l'appelant le fait, ou annule tout."""
-    bilan = await trouver(db)
-    comptes = await _comptes(db)
+    comptes, clubs, bilan = await _trouver(db)
     ids = [u.id for u in comptes]
-    if not ids and not bilan.clubs:
+    if not ids and not clubs:
         return bilan
     await _verifier_super_admin(db, ids)
-    clubs = await _clubs(db, ids)
 
     # La présidence d'abord : l'effacement refuse un président (spec 063).
     for club in clubs:
@@ -271,6 +303,7 @@ async def retirer(db: AsyncSession) -> Bilan:
         else:
             await _revoquer(db, compte)
 
+    bilan.clubs_vides = []
     for club in clubs:
         await db.refresh(club)
         annulees = await _remettre_le_club(db, club)
@@ -282,7 +315,7 @@ async def retirer(db: AsyncSession) -> Bilan:
         details={"comptes": [u.identifiant for u in bilan.comptes], "clubs": [str(c.id) for c in clubs]},
     )  # fmt: skip
     await db.flush()
-    bilan.lignes_de_points = annulations
+    bilan.annulations = annulations
     return bilan
 
 
@@ -296,13 +329,24 @@ def _afficher(bilan: Bilan, applique: bool) -> None:
     print(f"Clubs touchés ({len(bilan.clubs)}) :")
     for club in bilan.clubs:
         print(f"  {club.nom} — {club.etat.value}, {club.score:g} points ({club.id})")
-    print(f"Gains de points à annuler : {bilan.lignes_de_points} lignes, {bilan.points} points.")
+    print(f"Gains de points de ces comptes : {bilan.lignes_de_points} lignes, {bilan.points} points.")
+    print(
+        f"Clubs qui se vident : {len(bilan.clubs_vides)}, avec {bilan.lignes_collectives} lignes de points collectifs."
+    )
     print(
         f"Restent en ligne, signés « Ancien membre » : {bilan.contenus_publies} contenus publiés, "
         f"{bilan.forums_ouverts} forums ouverts, {bilan.evenements} événements."
     )
+    if bilan.semestres_de_demonstration:
+        print(
+            "À vérifier dans l'admin, la commande n'y touche pas : semestre(s) créé(s) par le seed, "
+            f"{', '.join(bilan.semestres_de_demonstration)}."
+        )
     if applique:
-        print(f"Fait. {len(bilan.clubs_vides)} club(s) vidé(s), remis « en constitution ».")
+        print(
+            f"Fait. {bilan.annulations} lignes de points annulées ; "
+            f"{len(bilan.clubs_vides)} club(s) vidé(s), remis « en constitution »."
+        )
     else:
         print("Étape à blanc : rien n'a été écrit. Relance avec --appliquer pour retirer ces données.")
 
@@ -334,7 +378,7 @@ def main(arguments: list[str] | None = None) -> int:
         return 1
     try:
         bilan = asyncio.run(_principal(options.appliquer))
-    except Impossible as erreur:
+    except (Impossible, Refus) as erreur:
         print(f"Refusé : {erreur}", file=sys.stderr)
         return 1
     _afficher(bilan, options.appliquer)

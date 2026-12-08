@@ -243,6 +243,10 @@ docker compose exec -T api python -m app.retirer_donnees_de_test
 docker compose exec -T api python -m app.retirer_donnees_de_test --appliquer
 ```
 
+L'étape à blanc signale aussi un « Semestre de démonstration » créé par le seed, s'il y en a un : la commande n'y
+touche pas, vérifie-le dans l'admin. Un classement déjà clôturé (année ou semestre) reste figé et garde ces
+comptes, sous le nom « Ancien membre ».
+
 4. Vérifie la carte des clubs et le podium sur le site. Relancée, la commande doit répondre « Aucune donnée de test
    trouvée ». Les contenus publiés par ces comptes restent en ligne, signés « Ancien membre ». La commande les
    compte ; retire-les depuis la modération si besoin.

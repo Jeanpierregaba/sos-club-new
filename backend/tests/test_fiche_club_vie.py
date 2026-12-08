@@ -254,6 +254,75 @@ def test_un_membre_parti_n_apparait_plus(s: dict[str, Any], en_base: Callable[..
     assert [m["nom"] for m in membres] == ["Lawson"]
 
 
+def test_un_membre_parti_ou_ancien_eleve_perd_l_acces(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    from datetime import UTC, datetime
+
+    en_base(
+        lambda db: db.execute(
+            update(Utilisateur).where(Utilisateur.id == s["membre"].id).values(ancien_eleve_le=datetime.now(UTC))
+        )
+    )
+    assert vie(s["nav_membre"], s["club"].id).status_code == 404
+    # L'ancien élève ne figure plus parmi les membres, ni au compteur public.
+    assert [m["nom"] for m in vie(s["nav_president"], s["club"].id).json()["membres"]] == ["Lawson"]
+
+    en_base(
+        lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == s["membre"].id).values(ancien_eleve_le=None))
+    )
+    en_base(
+        lambda db: db.execute(
+            update(Adhesion).where(Adhesion.eleve_id == s["membre"].id).values(etat=EtatAdhesion.retiree)
+        )
+    )
+    assert vie(s["nav_membre"], s["club"].id).status_code == 404
+
+
+def test_le_compteur_public_compte_la_liste(client: TestClient, s: dict[str, Any]) -> None:
+    membres = vie(s["nav_president"], s["club"].id).json()["membres"]
+
+    assert fiche(client, s["club"].id).json()["nombre_membres"] == len(membres)
+
+
+def test_un_encadrant_rattache_mais_non_verifie_est_refuse(
+    client: TestClient, s: dict[str, Any], creer_encadreur: Any, en_base: Any
+) -> None:
+    from app.encadreurs.models import EtatVerification
+
+    attente = creer_encadreur(
+        "encadreur_attente", etablissement_id=s["club"].etablissement_id, etat=EtatVerification.en_attente
+    )
+    rattacher(en_base, attente, s["club"])
+
+    assert vie(connecter(client, "encadreur_attente"), s["club"].id).status_code == 404
+
+
+def test_un_collaborateur_sans_double_auth_ou_hors_delai_est_refuse(
+    client: TestClient, s: dict[str, Any], creer_collaborateur: Any, en_base: Any
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.admin.models import Collaborateur
+
+    creer_collaborateur("sans2fa", droits=LECTURE_CLUBS)
+    sans = Navigateur(client)
+    # Connecté, mais sa double authentification n'est pas activée : ses droits sensibles attendent.
+    assert connecter_admin(sans, "sans2fa").status_code == 200
+    assert vie(sans, s["club"].id).status_code == 404
+
+    lecteur = creer_collaborateur("expire", droits=LECTURE_CLUBS, double_auth=True)
+    equipe = Navigateur(client)
+    assert connecter_admin(equipe, "expire").status_code == 200
+    assert vie(equipe, s["club"].id).status_code == 200
+    en_base(
+        lambda db: db.execute(
+            update(Collaborateur)
+            .where(Collaborateur.utilisateur_id == lecteur.id)
+            .values(fin_acces=datetime.now(UTC) - timedelta(minutes=1))
+        )
+    )
+    assert vie(equipe, s["club"].id).status_code in (401, 404)
+
+
 def test_mes_forums_reste_inchange(s: dict[str, Any]) -> None:
     """La nouvelle route ne touche pas l'espace de l'encadrant."""
     assert s["nav_encadreur"].get(MES).status_code == 200

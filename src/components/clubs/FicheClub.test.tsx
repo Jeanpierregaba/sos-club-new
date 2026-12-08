@@ -216,8 +216,10 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
     api.chargerVieDuClub.mockResolvedValue(vie);
     await afficher(<MembresEtBureau clubId="club-1" />);
 
-    expect(await screen.findByText("Président")).toBeInTheDocument();
-    expect(screen.getByText("Secrétaire")).toBeInTheDocument();
+    // Au bureau, puis sur la ligne du membre.
+    expect(await screen.findAllByText("Président")).toHaveLength(2);
+    expect(screen.getAllByText("Secrétaire")).toHaveLength(2);
+    expect(screen.queryByText(/pas de président/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Kofi Amouzou")).toHaveLength(1);
     expect(screen.getAllByText("Terminale").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: /Préparer la journée/ })).toHaveAttribute(
@@ -232,6 +234,27 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
     api.chargerVieDuClub.mockRejectedValue(new ErreurApi(404, "Ce club est introuvable."));
     await afficher(<MembresEtBureau clubId="club-1" />);
     expect(await screen.findByText(/ne sont visibles que des membres du club/)).toBeInTheDocument();
+  });
+
+  it("invite à se reconnecter quand la session a expiré", async () => {
+    api.chargerMoi.mockResolvedValue(moi);
+    api.chargerVieDuClub.mockRejectedValue(new ErreurApi(401, "Connecte-toi."));
+    await afficher(<MembresEtBureau clubId="club-1" />);
+    expect(await screen.findByText(/Connecte-toi pour voir ses membres/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Me connecter" })).toHaveAttribute(
+      "href",
+      "/connexion?redirection=%2Fclubs%2Fclub-1",
+    );
+  });
+
+  it("dit quand le bureau n'a pas de président", async () => {
+    api.chargerMoi.mockResolvedValue(moi);
+    api.chargerVieDuClub.mockResolvedValue({
+      membres: [membre({ poste: "tresorier" })],
+      forums_prives: [],
+    } satisfies VieDuClub);
+    await afficher(<MembresEtBureau clubId="club-1" />);
+    expect(await screen.findByText(/pas de président/)).toBeInTheDocument();
   });
 
   it("signale une liste indisponible quand l'API ne répond pas", async () => {
