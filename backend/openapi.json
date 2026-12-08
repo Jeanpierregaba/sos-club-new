@@ -20220,6 +20220,14 @@
             "format": "uuid",
             "title": "Id"
           },
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
           "pseudonyme": {
             "type": "string",
             "title": "Pseudonyme"
@@ -20274,6 +20282,8 @@
         "type": "object",
         "required": [
           "id",
+          "prenom",
+          "nom",
           "pseudonyme",
           "classe",
           "etat",
@@ -20283,7 +20293,7 @@
           "version"
         ],
         "title": "AffiliationDuClub",
-        "description": "Un élève du club, vu par ses encadrants : pseudonyme et classe seulement (décision 4 de la spec 033)."
+        "description": "Un élève du club, vu par ses encadrants : prénom et nom de son compte, classe et pseudonyme (spec 071,\nADR-0022). Jamais sa fiche d'adhésion ni ses coordonnées."
       },
       "AffiliationsDuClub": {
         "properties": {
@@ -35964,6 +35974,28 @@
             ],
             "title": "President Pseudonyme"
           },
+          "president_prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "President Prenom"
+          },
+          "president_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "President Nom"
+          },
           "bureau": {
             "items": {
               "$ref": "#/components/schemas/PosteAttribue"
@@ -35994,6 +36026,8 @@
           "a_confirmer",
           "equipe",
           "president_pseudonyme",
+          "president_prenom",
+          "president_nom",
           "bureau",
           "mes_signalements"
         ],
@@ -37837,6 +37871,14 @@
             "type": "string",
             "title": "Pseudonyme"
           },
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
           "affiliation_id": {
             "type": "string",
             "format": "uuid",
@@ -37847,6 +37889,8 @@
         "required": [
           "poste",
           "pseudonyme",
+          "prenom",
+          "nom",
           "affiliation_id"
         ],
         "title": "PosteAttribue"

@@ -100,6 +100,10 @@ describe("FicheInscription", () => {
       .getAllByRole("option")
       .map((o) => o.getAttribute("value"));
     expect(options).not.toContain("e1");
+    // Spec 071 : chaque élève par son prénom et son nom, puis sa classe et son pseudonyme.
+    expect(
+      within(places[1]!).getByRole("option", { name: "Prenom2 Nom2 (2nde, Joueur 2)" }),
+    ).toBeInTheDocument();
     // La commune est proposée depuis le référentiel.
     expect(screen.getByLabelText("Commune")).toHaveValue("Lomé");
   });

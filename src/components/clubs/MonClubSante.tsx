@@ -24,6 +24,9 @@ import { dateCourte } from "@/lib/dates";
 import { libelleClasse } from "@/lib/classes";
 import { libelleFonction } from "@/lib/fonctions";
 
+/** Un élève, vu par ses encadrants : le prénom et le nom de son compte (spec 071, ADR-0022). */
+const nomEleve = (eleve: { prenom: string; nom: string }) => `${eleve.prenom} ${eleve.nom}`;
+
 const LIBELLES_SIGNALEMENT = {
   en_attente: "En attente de l'équipe",
   confirme: "Confirmé",
@@ -161,6 +164,10 @@ export function EspaceClubSante({
   const [erreur, setErreur] = useState<string | null>(null);
   const statut = STATUTS_CLUB[club.statut];
   const enService = club.statut === "actif" || club.statut === "en_regularisation";
+  const president =
+    club.president_prenom && club.president_nom
+      ? `${club.president_prenom} ${club.president_nom}`
+      : club.president_pseudonyme;
   const { etablissement } = club;
 
   const confirmer = async (affiliation: AffiliationDuClub) => {
@@ -231,8 +238,8 @@ export function EspaceClubSante({
 
       <Carte titre={["Élèves", "à confirmer"]}>
         <p className="text-sm font-medium text-muted-foreground">
-          Confirme seulement les élèves que tu sais inscrits dans ton établissement. Tu ne vois que
-          leur pseudonyme et leur classe.
+          Confirme seulement les élèves que tu sais inscrits dans ton établissement : tu les vois
+          par leur prénom et leur nom, avec leur classe et leur pseudonyme.
         </p>
         {affiliations.a_confirmer.length === 0 ? (
           <p className="mt-3 rounded-2xl bg-mist-soft px-4 py-3 font-medium text-muted-foreground">
@@ -243,9 +250,10 @@ export function EspaceClubSante({
             {affiliations.a_confirmer.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span>
-                  <span className="font-bold text-ink">{a.pseudonyme}</span>{" "}
+                  <span className="font-bold text-ink">{nomEleve(a)}</span>{" "}
                   <span className="text-sm font-medium text-muted-foreground">
-                    · {libelleClasse(a.classe)} · inscrit le {dateCourte(a.demande_le)}
+                    · {libelleClasse(a.classe)} · pseudo {a.pseudonyme} · inscrit le{" "}
+                    {dateCourte(a.demande_le)}
                   </span>
                 </span>
                 <span className="flex gap-2">
@@ -253,7 +261,7 @@ export function EspaceClubSante({
                     size="sm"
                     onClick={() => void confirmer(a)}
                     className="rounded-full font-bold"
-                    aria-label={`Confirmer ${a.pseudonyme}`}
+                    aria-label={`Confirmer ${nomEleve(a)}`}
                   >
                     <Check className="size-4" /> Confirmer
                   </Button>
@@ -262,7 +270,7 @@ export function EspaceClubSante({
                     variant="outline"
                     onClick={() => setARefuser(a)}
                     className="rounded-full font-bold"
-                    aria-label={`Refuser ${a.pseudonyme}`}
+                    aria-label={`Refuser ${nomEleve(a)}`}
                   >
                     <X className="size-4" /> Refuser
                   </Button>
@@ -329,7 +337,7 @@ export function EspaceClubSante({
               <Crown aria-hidden className="size-5 text-primary" />
               <span>
                 <span className="block text-xs font-semibold text-muted-foreground">Président</span>
-                {club.president_pseudonyme ?? "Pas encore désigné"}
+                {president ?? "Pas encore désigné"}
               </span>
             </p>
             {(enService || club.president_pseudonyme) && (
@@ -355,7 +363,7 @@ export function EspaceClubSante({
                   <span>
                     <span className="block text-xs font-semibold text-muted-foreground">{nom}</span>
                     <span className={titulaire ? "font-bold text-ink" : "font-medium text-ink/60"}>
-                      {titulaire?.pseudonyme ?? "Poste libre"}
+                      {titulaire ? nomEleve(titulaire) : "Poste libre"}
                     </span>
                   </span>
                   <span className="flex gap-2">
@@ -397,7 +405,7 @@ export function EspaceClubSante({
             {affiliations.confirmees.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span>
-                  <span className="font-bold text-ink">{a.pseudonyme}</span>
+                  <span className="font-bold text-ink">{nomEleve(a)}</span>
                   {a.president && (
                     <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
                       Président
@@ -409,21 +417,19 @@ export function EspaceClubSante({
                     </span>
                   )}
                   <span className="block text-sm font-medium text-muted-foreground">
-                    {libelleClasse(a.classe)}
+                    {libelleClasse(a.classe)} · pseudo {a.pseudonyme}
                     {a.depuis && ` · confirmé le ${dateCourte(a.depuis)}`}
                   </span>
                 </span>
                 <span className="flex flex-wrap gap-2">
-                  {enService && (
-                    <ReinitialiserMembre affiliationId={a.id} pseudonyme={a.pseudonyme} />
-                  )}
+                  {enService && <ReinitialiserMembre affiliationId={a.id} nom={nomEleve(a)} />}
                   {!a.president && (
                     <Button
                       size="sm"
                       variant="outline"
                       onClick={() => setARetirer(a)}
                       className="rounded-full font-bold"
-                      aria-label={`Retirer ${a.pseudonyme}`}
+                      aria-label={`Retirer ${nomEleve(a)}`}
                     >
                       <UserMinus className="size-4" /> Retirer
                     </Button>
@@ -438,7 +444,7 @@ export function EspaceClubSante({
       <DialogueMotif
         ouvert={aRefuser !== null}
         onOuvert={(o) => !o && setARefuser(null)}
-        titre={`Refuser ${aRefuser?.pseudonyme ?? ""} ?`}
+        titre={`Refuser ${aRefuser ? nomEleve(aRefuser) : ""} ?`}
         description="L'élève lira ton motif dans son espace."
         bouton="Refuser"
         danger
@@ -452,7 +458,7 @@ export function EspaceClubSante({
       <DialogueMotif
         ouvert={aRetirer !== null}
         onOuvert={(o) => !o && setARetirer(null)}
-        titre={`Retirer ${aRetirer?.pseudonyme ?? ""} du club ?`}
+        titre={`Retirer ${aRetirer ? nomEleve(aRetirer) : ""} du club ?`}
         description="L'élève ne comptera plus dans les effectifs du club. Il lira ton motif dans son espace."
         bouton="Retirer"
         danger
@@ -492,7 +498,7 @@ export function EspaceClubSante({
           aPourvoir !== "president"
             ? "Un élève a un seul poste. Le bureau n'est visible que dans l'espace du club."
             : club.president_pseudonyme
-              ? `L'élève choisi gère aussitôt l'espace du club. ${club.president_pseudonyme} redevient simple membre.`
+              ? `L'élève choisi gère aussitôt l'espace du club. ${president ?? club.president_pseudonyme} redevient simple membre.`
               : "L'élève choisi gère aussitôt l'espace du club avec son compte."
         }
         bouton={aPourvoir === "president" ? "Désigner" : "Attribuer"}
@@ -509,7 +515,7 @@ export function EspaceClubSante({
             <option value="">Choisis un élève</option>
             {candidats.map((a) => (
               <option key={a.id} value={a.id}>
-                {a.pseudonyme} ({libelleClasse(a.classe)})
+                {nomEleve(a)} ({libelleClasse(a.classe)}, {a.pseudonyme})
               </option>
             ))}
           </select>

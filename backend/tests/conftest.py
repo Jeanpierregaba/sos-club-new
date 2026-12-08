@@ -208,8 +208,10 @@ def creer_eleve(
         dre: str = "grand-lome",
         classe: Classe = Classe.seconde,
         etablissement_id: Any = None,
+        **noms: str,
     ) -> Utilisateur:
-        utilisateur = creer_utilisateur(identifiant, Role.eleve)
+        """`noms` : `prenom` et `nom` du compte, « Jean Kodjo » par défaut."""
+        utilisateur = creer_utilisateur(identifiant, Role.eleve, **noms)
         lieu = etablissement_id or etablissement_de(en_base, dre)
 
         async def inserer(db: AsyncSession) -> None:

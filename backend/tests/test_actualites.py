@@ -78,7 +78,7 @@ def test_une_actualite_approuvee_est_signee_du_club_sans_point(
     assert [a["nature"] for a in liste] == ["actualite"]
     assert [a["adresse"] for a in fiche["actualites"]] == [adresse]
     brut = client.get(f"/api/articles/{adresse}").text
-    for interdit in ("Zoé", "president", "Kodjo"):
+    for interdit in ("Zoé", "Lawson", "president", "Kodjo"):
         assert interdit not in brut
     gains = en_base(lambda db: db.scalars(select(MouvementPoints).where(MouvementPoints.cle.like("actualite:%"))))
     assert list(gains) == []

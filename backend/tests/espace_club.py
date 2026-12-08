@@ -99,9 +99,9 @@ def scene(
     creer_collaborateur: Callable[..., Any],
     en_base: Callable[..., Any],
 ) -> dict[str, Any]:
-    president = creer_eleve("president", "Zoé la Présidente")
+    president = creer_eleve("president", "Zoé la Présidente", prenom="Zoé", nom="Lawson")
     club = creer_club(president, nom="Club Santé du Lycée")
-    membre = creer_eleve("membre", "Ama du Golfe", etablissement_id=club.etablissement_id)
+    membre = creer_eleve("membre", "Ama du Golfe", etablissement_id=club.etablissement_id, prenom="Ama", nom="Mensah")
     adherer(en_base, membre, club)
     exterieur = creer_eleve("exterieur", "Kofi des Plateaux", dre="kara")
     encadreur = creer_encadreur(etablissement_id=club.etablissement_id)

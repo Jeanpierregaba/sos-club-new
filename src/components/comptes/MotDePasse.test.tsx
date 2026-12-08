@@ -29,9 +29,11 @@ beforeEach(() => vi.clearAllMocks());
 describe("ReinitialiserMembre (spec 039)", () => {
   it("demande un motif puis montre le mot de passe provisoire une seule fois", async () => {
     api.reinitialiserMembre.mockResolvedValue({ mot_de_passe: "abcd2345efgh" });
-    render(<ReinitialiserMembre affiliationId="a-1" pseudonyme="Yao" />);
+    render(<ReinitialiserMembre affiliationId="a-1" nom="Yao Akakpo" />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Réinitialiser le mot de passe de Yao" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Réinitialiser le mot de passe de Yao Akakpo" }),
+    );
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Mot de passe oublié en classe." },
     });
@@ -51,7 +53,7 @@ describe("ReinitialiserMembre (spec 039)", () => {
     api.reinitialiserMembre.mockRejectedValue(
       new ErreurApi(429, "Tu as déjà fait 10 réinitialisations en 24 heures."),
     );
-    render(<ReinitialiserMembre affiliationId="a-1" pseudonyme="Yao" />);
+    render(<ReinitialiserMembre affiliationId="a-1" nom="Yao Akakpo" />);
 
     fireEvent.click(screen.getByRole("button", { name: /Réinitialiser le mot de passe/ }));
     fireEvent.change(screen.getByRole("textbox"), {
@@ -91,7 +93,7 @@ async function afficher(contenu: ReactNode) {
 
 describe("ReinitialiserMembre, motif (spec 039)", () => {
   it("exige 10 caractères avant d'appeler l'API", async () => {
-    render(<ReinitialiserMembre affiliationId="a-1" pseudonyme="Yao" />);
+    render(<ReinitialiserMembre affiliationId="a-1" nom="Yao Akakpo" />);
     fireEvent.click(screen.getByRole("button", { name: /Réinitialiser le mot de passe/ }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "oublié" } });
     await act(async () => {

@@ -6488,7 +6488,8 @@ export interface components {
         };
         /**
          * AffiliationDuClub
-         * @description Un élève du club, vu par ses encadrants : pseudonyme et classe seulement (décision 4 de la spec 033).
+         * @description Un élève du club, vu par ses encadrants : prénom et nom de son compte, classe et pseudonyme (spec 071,
+         *     ADR-0022). Jamais sa fiche d'adhésion ni ses coordonnées.
          */
         AffiliationDuClub: {
             /**
@@ -6496,6 +6497,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
             /** Pseudonyme */
             pseudonyme: string;
             classe: components["schemas"]["Classe"];
@@ -11920,6 +11925,10 @@ export interface components {
             equipe: components["schemas"]["MembreEquipe"][];
             /** President Pseudonyme */
             president_pseudonyme: string | null;
+            /** President Prenom */
+            president_prenom: string | null;
+            /** President Nom */
+            president_nom: string | null;
             /** Bureau */
             bureau: components["schemas"]["PosteAttribue"][];
             /** Mes Signalements */
@@ -12572,6 +12581,10 @@ export interface components {
             poste: components["schemas"]["Poste"];
             /** Pseudonyme */
             pseudonyme: string;
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
             /**
              * Affiliation Id
              * Format: uuid

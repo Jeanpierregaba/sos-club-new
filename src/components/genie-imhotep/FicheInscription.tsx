@@ -144,7 +144,7 @@ export function FicheInscription({ initiale }: { initiale: VueGenieClub }) {
         .filter((m) => m.eleve_id === place.eleve_id || !choisis.has(m.eleve_id))
         .map((m) => (
           <option key={m.eleve_id} value={m.eleve_id}>
-            {m.nom} {m.prenoms} ({libelleClasse(m.classe)}, {m.pseudonyme})
+            {m.prenoms} {m.nom} ({libelleClasse(m.classe)}, {m.pseudonyme})
           </option>
         ))}
     </select>

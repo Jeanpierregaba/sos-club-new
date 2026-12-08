@@ -62,6 +62,8 @@ const club = (changements: Partial<MonClubSante> = {}): MonClubSante => ({
     },
   ],
   president_pseudonyme: null,
+  president_prenom: null,
+  president_nom: null,
   bureau: [],
   mes_signalements: [],
   ...changements,
@@ -71,7 +73,9 @@ const affiliations: AffiliationsDuClub = {
   a_confirmer: [
     {
       id: "a-1",
-      pseudonyme: "Kofi",
+      prenom: "Kofi",
+      nom: "Zinsou",
+      pseudonyme: "KofiQuiz",
       classe: "2nde",
       etat: "en_attente_validation",
       demande_le: "2026-11-10T08:00:00Z",
@@ -84,7 +88,9 @@ const affiliations: AffiliationsDuClub = {
   confirmees: [
     {
       id: "a-2",
-      pseudonyme: "Ama",
+      prenom: "Ama",
+      nom: "Mensah",
+      pseudonyme: "AmaSante",
       classe: "1re",
       etat: "active",
       demande_le: "2026-11-01T08:00:00Z",
@@ -130,7 +136,12 @@ describe("EspaceClubSante", () => {
       <EspaceClubSante club={club()} affiliations={affiliations} onRafraichir={rafraichir} />,
     );
 
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Confirmer Kofi" })));
+    // Spec 071 : l'encadrant voit le prénom et le nom, puis la classe et le pseudonyme.
+    expect(screen.getByText("Kofi Zinsou")).toBeInTheDocument();
+    expect(screen.getByText(/2nde · pseudo KofiQuiz/)).toBeInTheDocument();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Confirmer Kofi Zinsou" })),
+    );
 
     expect(api.deciderAffiliation).toHaveBeenCalledWith("a-1", "confirmer", 1);
     expect(rafraichir).toHaveBeenCalled();
@@ -182,23 +193,38 @@ describe("EspaceClubSante", () => {
       <EspaceClubSante
         club={club({
           statut: "actif",
-          president_pseudonyme: "Zoé",
-          bureau: [{ poste: "tresorier", pseudonyme: "Yao", affiliation_id: "a-3" }],
+          president_pseudonyme: "ZoéLa",
+          president_prenom: "Zoé",
+          president_nom: "Lawson",
+          bureau: [
+            {
+              poste: "tresorier",
+              pseudonyme: "YaoY",
+              prenom: "Yao",
+              nom: "Akakpo",
+              affiliation_id: "a-3",
+            },
+          ],
         })}
         affiliations={{
           a_confirmer: [],
           confirmees: [
-            { ...eleve, id: "a-1", pseudonyme: "Zoé", president: true },
+            { ...eleve, id: "a-1", prenom: "Zoé", nom: "Lawson", president: true },
             eleve,
-            { ...eleve, id: "a-3", pseudonyme: "Yao", poste: "tresorier" },
+            { ...eleve, id: "a-3", prenom: "Yao", nom: "Akakpo", poste: "tresorier" },
           ],
         }}
         onRafraichir={rafraichir}
       />,
     );
 
+    // Spec 071 : le président et le bureau sont nommés par leur prénom et leur nom.
+    expect(screen.getAllByText("Zoé Lawson").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Yao Akakpo").length).toBeGreaterThan(0);
+
     fireEvent.click(screen.getByRole("button", { name: "Attribuer : Secrétaire" }));
     expect(screen.getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "a-2"]);
+    expect(screen.getByRole("option", { name: "Ama Mensah (1re, AmaSante)" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "a-2" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Attribuer" })));
     expect(api.attribuerPoste).toHaveBeenCalledWith("secretaire", "a-2");

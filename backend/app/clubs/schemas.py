@@ -347,6 +347,9 @@ class SignalementResume(BaseModel):
 class PosteAttribue(BaseModel):
     poste: Poste
     pseudonyme: str
+    # Spec 071 : l'encadrant reconnaît l'élève par le nom de son compte.
+    prenom: str
+    nom: str
     affiliation_id: UUID
 
 
@@ -364,15 +367,20 @@ class MonClubSante(BaseModel):
     a_confirmer: int
     equipe: list[MembreEquipe]
     president_pseudonyme: str | None
+    president_prenom: str | None
+    president_nom: str | None
     # Les postes du bureau attribués (spec 053) ; les autres sont libres.
     bureau: list[PosteAttribue]
     mes_signalements: list[SignalementResume]
 
 
 class AffiliationDuClub(BaseModel):
-    """Un élève du club, vu par ses encadrants : pseudonyme et classe seulement (décision 4 de la spec 033)."""
+    """Un élève du club, vu par ses encadrants : prénom et nom de son compte, classe et pseudonyme (spec 071,
+    ADR-0022). Jamais sa fiche d'adhésion ni ses coordonnées."""
 
     id: UUID
+    prenom: str
+    nom: str
     pseudonyme: str
     classe: Classe
     etat: Literal["en_attente_validation", "active"]

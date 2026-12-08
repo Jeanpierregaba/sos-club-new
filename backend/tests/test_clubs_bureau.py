@@ -26,7 +26,7 @@ def s(
 ) -> dict[str, Any]:
     """Un club actif : Zoé (présidente), Ama et Kofi (membres), un encadrant."""
     resultat = scene(client, creer_eleve, creer_club, creer_encadreur, creer_collaborateur, en_base)
-    kofi = creer_eleve("kofi", "Kofi", etablissement_id=resultat["club"].etablissement_id)
+    kofi = creer_eleve("kofi", "Kofi", etablissement_id=resultat["club"].etablissement_id, prenom="Kofi", nom="Zinsou")
     return resultat | {
         "kofi": kofi,
         "a_kofi": adherer(en_base, kofi, resultat["club"]).id,
@@ -67,6 +67,8 @@ def test_lencadreur_designe_le_president_aussitot(s: dict[str, Any], en_base: Ca
 
     assert reponse.status_code == 200, reponse.text
     assert reponse.json()["president_pseudonyme"] == "Ama du Golfe"
+    # Spec 071 : l'encadrant reconnaît le président par son nom officiel.
+    assert (reponse.json()["president_prenom"], reponse.json()["president_nom"]) == ("Ama", "Mensah")
     assert president_id(en_base, s) == s["membre"].id
     # L'ancienne présidente perd la gestion, la nouvelle l'a ; les contenus du club suivent.
     assert s["nav_president"].post(ACTUALITES, json=champs_actualite()).status_code == 403
@@ -196,7 +198,13 @@ def test_un_poste_sattribue_se_remplace_et_se_retire(s: dict[str, Any], en_base:
     reponse = poste(s, "tresorier", s["a_ama"])
     assert reponse.status_code == 200, reponse.text
     assert reponse.json()["bureau"] == [
-        {"poste": "tresorier", "pseudonyme": "Ama du Golfe", "affiliation_id": str(s["a_ama"])}
+        {
+            "poste": "tresorier",
+            "pseudonyme": "Ama du Golfe",
+            "prenom": "Ama",
+            "nom": "Mensah",
+            "affiliation_id": str(s["a_ama"]),
+        }
     ]
     assert [p["pseudonyme"] for p in poste(s, "tresorier", s["a_kofi"]).json()["bureau"]] == ["Kofi"]
     # Ama, remplacée, peut prendre un autre poste ; l'ordre est celui du bureau.

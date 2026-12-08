@@ -87,16 +87,53 @@ def test_un_encadreur_verifie_sans_rattachement_recoit_404(
 # Affiliations -----------------------------------------------------------------------------------------------
 
 
-def test_l_encadreur_voit_le_pseudonyme_et_la_classe_jamais_le_nom(
+def test_l_encadreur_voit_le_nom_officiel_la_classe_et_le_pseudonyme(
     client: Any, en_base: Callable[..., Any], creer_eleve: Callable[..., Any], equipe: list[Any], etab: UUID
 ) -> None:
-    eleve_a_confirmer(en_base, creer_eleve, etab)
+    """Spec 071 : l'encadrant reconnaît ses élèves par le prénom et le nom de leur compte (ADR-0022)."""
+    attente = creer_eleve("eleve1", "Pseudo eleve1", etablissement_id=etab, prenom="Afi", nom="Mensah")
+    affilier(en_base, attente.id, etab)
+    navigateur = connecter(client, "encadreur1")
+    for identifiant, prenom, nom in (("eleve2", "Kofi", "Zinsou"), ("eleve3", "Yawa", "Agbeko")):
+        eleve = creer_eleve(identifiant, f"Pseudo {identifiant}", etablissement_id=etab, prenom=prenom, nom=nom)
+        affiliation_id = affilier(en_base, eleve.id, etab)
+        version = affiliation(en_base, affiliation_id).version
+        confirmation = navigateur.post(f"{MON_CLUB}/affiliations/{affiliation_id}/confirmer", json={"version": version})
+        assert confirmation.status_code == 200, confirmation.text
 
-    corps = connecter(client, "encadreur1").get(f"{MON_CLUB}/affiliations").json()
+    corps = navigateur.get(f"{MON_CLUB}/affiliations").json()
 
-    assert [(a["pseudonyme"], a["classe"]) for a in corps["a_confirmer"]] == [("Pseudo eleve1", "2nde")]
-    texte = str(corps)
-    assert "Kodjo" not in texte and "Jean" not in texte
+    assert [(a["prenom"], a["nom"], a["classe"], a["pseudonyme"]) for a in corps["a_confirmer"]] == [
+        ("Afi", "Mensah", "2nde", "Pseudo eleve1")
+    ]
+    # Les confirmés, rangés par nom puis prénom.
+    assert [(a["prenom"], a["nom"]) for a in corps["confirmees"]] == [("Yawa", "Agbeko"), ("Kofi", "Zinsou")]
+    assert "fiche" not in str(corps) and "telephone" not in str(corps)
+
+
+@pytest.mark.parametrize("route", [MON_CLUB, f"{MON_CLUB}/affiliations"])
+def test_aucun_nom_d_eleve_hors_des_encadrants_du_club(
+    client: Any,
+    en_base: Callable[..., Any],
+    creer_eleve: Callable[..., Any],
+    creer_encadreur: Callable[..., Any],
+    equipe: list[Any],
+    etab: UUID,
+    route: str,
+) -> None:
+    eleve = creer_eleve("eleve1", "Pseudo eleve1", etablissement_id=etab, prenom="Afi", nom="Mensah")
+    affilier(en_base, eleve.id, etab)
+    ailleurs = etablissement_de(en_base, "kara")
+    creer_encadreur("ailleurs", etablissement_id=ailleurs)
+    rattacher(en_base, (creer_encadreur("autre_club", etablissement_id=ailleurs)).id, ailleurs)
+    creer_encadreur("nouveau", etablissement_id=etab, etat=EtatVerification.en_attente)
+
+    for identifiant, statut in (("eleve1", 403), ("nouveau", 403), ("ailleurs", 404)):
+        reponse = connecter(client, identifiant).get(route)
+        assert reponse.status_code == statut, identifiant
+        assert "Mensah" not in reponse.text
+    # L'encadrant d'un autre club ne voit que les siens.
+    assert "Mensah" not in connecter(client, "autre_club").get(route).text
 
 
 def test_confirmer_le_21e_eleve_active_le_club(

@@ -16,10 +16,11 @@ import { reinitialiserMembre } from "@/lib/api/client";
 // une seule fois, à donner à l'élève en main propre. L'API vérifie le club, l'affiliation et le plafond du jour.
 export function ReinitialiserMembre({
   affiliationId,
-  pseudonyme,
+  nom,
 }: {
   affiliationId: string;
-  pseudonyme: string;
+  /** Le prénom et le nom de l'élève (spec 071). */
+  nom: string;
 }) {
   const [motif, setMotif] = useState(false);
   const [provisoire, setProvisoire] = useState<string | null>(null);
@@ -42,14 +43,14 @@ export function ReinitialiserMembre({
         variant="outline"
         onClick={() => setMotif(true)}
         className="rounded-full font-bold"
-        aria-label={`Réinitialiser le mot de passe de ${pseudonyme}`}
+        aria-label={`Réinitialiser le mot de passe de ${nom}`}
       >
         <KeyRound className="size-4" /> Mot de passe
       </Button>
       <DialogueMotif
         ouvert={motif}
         onOuvert={setMotif}
-        titre={`Réinitialiser le mot de passe de ${pseudonyme} ?`}
+        titre={`Réinitialiser le mot de passe de ${nom} ?`}
         description="Son ancien mot de passe ne marchera plus et ses connexions seront fermées. L'élève sera prévenu que c'est toi. Indique pourquoi (10 caractères au moins) : 10 réinitialisations par jour au plus."
         bouton="Réinitialiser"
         longueurMin={10}
@@ -70,7 +71,7 @@ export function ReinitialiserMembre({
           <DialogHeader>
             <DialogTitle className="text-2xl text-logo-blue">Mot de passe provisoire</DialogTitle>
             <DialogDescription>
-              Donne-le à {pseudonyme} en main propre. Il ne s'affichera plus : note-le maintenant.
+              Donne-le à {nom} en main propre. Il ne s'affichera plus : note-le maintenant.
               Conseille-lui de choisir son propre mot de passe dès sa connexion.
             </DialogDescription>
           </DialogHeader>

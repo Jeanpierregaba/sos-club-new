@@ -3,7 +3,8 @@
 Un encadreur vérifié, rattaché au club de son établissement, y suit le statut et les effectifs, confirme ou refuse
 les affiliations des élèves, retire un élève, signale le désistement d'un autre encadrant, désigne le président
 et attribue les postes du bureau (spec 053).
-Il ne voit des élèves que le pseudonyme et la classe (décision 4). Pour tout autre compte, le club n'existe pas.
+Il voit chaque élève par le prénom et le nom de son compte, sa classe et son pseudonyme (spec 071, ADR-0022), jamais
+sa fiche d'adhésion ni ses coordonnées. Pour tout autre compte, le club n'existe pas.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -130,21 +131,33 @@ def resume_signalement(signalement: SignalementDesistement, vise: Utilisateur) -
     )
 
 
-async def _pseudonyme(db: AsyncSession, utilisateur_id: UUID | None) -> str | None:
+async def _president(db: AsyncSession, utilisateur_id: UUID | None) -> tuple[str | None, str | None, str | None]:
+    """Pseudonyme, prénom et nom du président ; rien sans président."""
     if utilisateur_id is None:
-        return None
-    return await db.scalar(select(Eleve.pseudonyme).where(Eleve.utilisateur_id == utilisateur_id))
+        return None, None, None
+    ligne = (
+        await db.execute(
+            select(Eleve.pseudonyme, Utilisateur.prenom, Utilisateur.nom)
+            .join(Utilisateur, Utilisateur.id == Eleve.utilisateur_id)
+            .where(Eleve.utilisateur_id == utilisateur_id)
+        )
+    ).one_or_none()
+    return (ligne[0], ligne[1], ligne[2]) if ligne else (None, None, None)
 
 
 async def _bureau(db: AsyncSession, club: Club) -> list[PosteAttribue]:
     """Les postes attribués, dans l'ordre du bureau."""
     lignes = await db.execute(
-        select(PosteBureau.poste, Eleve.pseudonyme, PosteBureau.adhesion_id)
+        select(PosteBureau.poste, Eleve.pseudonyme, Utilisateur.prenom, Utilisateur.nom, PosteBureau.adhesion_id)
         .join(Adhesion, Adhesion.id == PosteBureau.adhesion_id)
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
+        .join(Utilisateur, Utilisateur.id == Adhesion.eleve_id)
         .where(PosteBureau.club_id == club.id, PosteBureau.retire_le.is_(None))
     )
-    postes = [PosteAttribue(poste=p, pseudonyme=nom, affiliation_id=a) for p, nom, a in lignes.all()]
+    postes = [
+        PosteAttribue(poste=p, pseudonyme=pseudo, prenom=prenom, nom=nom, affiliation_id=a)
+        for p, pseudo, prenom, nom, a in lignes.all()
+    ]
     ordre = list(Poste)
     return sorted(postes, key=lambda ligne: ordre.index(ligne.poste))
 
@@ -154,6 +167,7 @@ async def fiche(db: AsyncSession, utilisateur: Utilisateur) -> MonClubSante:
     statut = activation.statut_effectif(club, activation.maintenant())
     nb_encadreurs, nb_eleves = await activation.effectifs(db, club.id)
     a_confirmer = await db.scalar(activation.a_confirmer_sql(club.id))
+    president = await _president(db, club.president_id)
     return MonClubSante(
         id=club.id,
         nom=club.nom,
@@ -171,7 +185,9 @@ async def fiche(db: AsyncSession, utilisateur: Utilisateur) -> MonClubSante:
         nb_eleves=nb_eleves,
         a_confirmer=a_confirmer or 0,
         equipe=await _equipe(db, club, utilisateur),
-        president_pseudonyme=await _pseudonyme(db, club.president_id),
+        president_pseudonyme=president[0],
+        president_prenom=president[1],
+        president_nom=president[2],
         bureau=await _bureau(db, club),
         mes_signalements=await _signalements(db, club, utilisateur),
     )
@@ -180,7 +196,7 @@ async def fiche(db: AsyncSession, utilisateur: Utilisateur) -> MonClubSante:
 async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> AffiliationsDuClub:
     club = await club_de_l_encadreur(db, utilisateur)
     lignes = await db.execute(
-        select(Adhesion, Eleve)
+        select(Adhesion, Eleve, Utilisateur)
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
         .join(Utilisateur, Utilisateur.id == Adhesion.eleve_id)
         .where(
@@ -192,9 +208,11 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
     )
     postes = await postes_du_club(db, club.id)
     a_confirmer, confirmees = [], []
-    for adhesion, eleve in lignes.all():
+    for adhesion, eleve, compte in lignes.all():
         ligne = AffiliationDuClub(
             id=adhesion.id,
+            prenom=compte.prenom,
+            nom=compte.nom,
             pseudonyme=eleve.pseudonyme,
             classe=eleve.classe.value,
             etat=adhesion.etat.value,
@@ -205,7 +223,7 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
             version=adhesion.version,
         )
         (confirmees if adhesion.etat is EtatAdhesion.active else a_confirmer).append(ligne)
-    confirmees.sort(key=lambda a: (not a.president, a.pseudonyme.casefold()))
+    confirmees.sort(key=lambda a: (not a.president, a.nom.casefold(), a.prenom.casefold(), a.pseudonyme.casefold()))
     return AffiliationsDuClub(a_confirmer=a_confirmer, confirmees=confirmees)
 
 
