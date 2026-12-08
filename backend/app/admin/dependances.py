@@ -70,6 +70,10 @@ async def collaborateur_courant(
         await db.commit()
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Ton accès à l'espace admin a pris fin.")
 
+    return await _acces(db, utilisateur, collaborateur)
+
+
+async def _acces(db: AsyncSession, utilisateur: Utilisateur, collaborateur: Collaborateur) -> Acces:
     lignes = await db.execute(
         select(Permission.module, Permission.action).where(Permission.collaborateur_id == collaborateur.id)
     )
@@ -79,6 +83,17 @@ async def collaborateur_courant(
         droits={(module, Action(action)) for module, action in lignes},
         double_auth_active=await double_auth_active(db, utilisateur.id),
     )
+
+
+async def acces_eventuel(db: AsyncSession, utilisateur: Utilisateur) -> Acces | None:
+    """Les droits d'un collaborateur hors de l'admin (spec 070), sans refus ni journal : None pour tout autre compte,
+    ou si son accès a pris fin. La double authentification se vérifie avec `Acces.double_auth_requise`."""
+    if utilisateur.role is not Role.admin:
+        return None
+    collaborateur = await db.scalar(select(Collaborateur).where(Collaborateur.utilisateur_id == utilisateur.id))
+    if collaborateur is None or (collaborateur.fin_acces and collaborateur.fin_acces <= datetime.now(UTC)):
+        return None
+    return await _acces(db, utilisateur, collaborateur)
 
 
 Collaborateur_ = Annotated[Acces, Depends(collaborateur_courant)]

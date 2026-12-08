@@ -13,13 +13,13 @@
 
 ## B. Fiche du club
 
-- [ ] 5. ADR-0022 : les noms, prénoms et classes des membres sont visibles dans le club. Amender `docs/RULES.md` et
+- [x] 5. ADR-0022 : les noms, prénoms et classes des membres sont visibles dans le club. Amender `docs/RULES.md` et
       PRD Q20.
-- [ ] 6. API publique : enrichir `ClubFiche` avec points, comptes, encadrants, événements et forums publics. Tests,
+- [x] 6. API publique : enrichir `ClubFiche` avec points, comptes, encadrants, événements et forums publics. Tests,
       dont l'absence de toute donnée d'élève.
-- [ ] 7. API connectée : `GET /api/clubs/{id}/vie`, avec bureau, membres et forums privés. Tests de la matrice
+- [x] 7. API connectée : `GET /api/clubs/{id}/vie`, avec bureau, membres et forums privés. Tests de la matrice
       d'accès.
-- [ ] 8. Régénérer les types (`export_openapi` puis `npm run api:types`).
+- [x] 8. Régénérer les types (`export_openapi` puis `npm run api:types`).
 - [ ] 9. Site : blocs publics de `clubs.$id.tsx` (chiffres, encadrants, activités, forums), textes dans les trois
       langues, test de rendu.
 - [ ] 10. Site : bloc « Membres et bureau » chargé une fois connecté, avec la phrase pour les non-membres et l'erreur

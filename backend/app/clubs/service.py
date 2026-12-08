@@ -143,6 +143,10 @@ async def club_public(db: AsyncSession, club_id: UUID) -> ClubFiche | None:
     club = await db.scalar(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)))
     if club is None:
         return None
+    from app.clubs import fiche
+
+    nombre_encadreurs, nombre_eleves = await activation.effectifs(db, club.id)
+    a_venir, passes = await fiche.evenements_du_club(db, club.id)
     return ClubFiche(
         id=club.id,
         nom=club.nom,
@@ -152,6 +156,13 @@ async def club_public(db: AsyncSession, club_id: UUID) -> ClubFiche | None:
         statut=_statut_public(club),
         actif_le=club.actif_le,
         actualites=await actualites_du_club(db, club.id),
+        points=await fiche.points_du_club(db, club.id),
+        nombre_membres=nombre_eleves,
+        nombre_encadreurs=nombre_encadreurs,
+        encadreurs=await fiche.encadreurs_publics(db, club.id),
+        evenements_a_venir=a_venir,
+        evenements_passes=passes,
+        forums=await fiche.forums_publics(db, club.id),
     )
 
 

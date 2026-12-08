@@ -6,10 +6,12 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.agenda.schemas import EvenementPublic
 from app.articles.schemas import ResumeArticle, ResumeArticleAuteur
 from app.clubs.models import Poste
 from app.eleves.models import Classe
 from app.encadreurs.models import Fonction
+from app.forums.schemas import ForumResume
 from app.moderation.models import EtatContenu
 from app.referentiel.schemas import EtablissementRattache
 
@@ -65,6 +67,42 @@ class ClubFiche(BaseModel):
     actif_le: datetime | None
     # Les dernières actualités publiées du club (spec 026).
     actualites: list[ResumeArticle] = []
+    # Spec 070 : la vie du club, en public. Aucune donnée d'élève, pas même un pseudonyme (docs/RULES.md).
+    points: float = 0
+    nombre_membres: int = 0
+    nombre_encadreurs: int = 0
+    encadreurs: list[EncadreurPublic] = []
+    evenements_a_venir: list[EvenementPublic] = []
+    evenements_passes: list[EvenementPublic] = []
+    forums: list[ForumResume] = []
+
+
+class EncadreurPublic(BaseModel):
+    """Un encadrant du club sur sa fiche publique : un adulte, sous son nom et sa fonction (spec 070), sans coordonnées
+    ni identifiant de rattachement."""
+
+    prenom: str
+    nom: str
+    fonction: str
+
+
+class MembreFiche(BaseModel):
+    """Un élève dans la section « Membres et bureau » de la fiche : réservée au cercle du club (ADR-0022), jamais
+    publique. Ni coordonnées, ni identifiant."""
+
+    prenom: str
+    nom: str
+    classe: Classe
+    president: bool
+    poste: Poste | None = None
+
+
+class VieDuClub(BaseModel):
+    """Ce que voient de plus les membres, les encadrants du club et l'équipe habilitée (spec 070)."""
+
+    membres: list[MembreFiche]
+    # Les forums privés du club : pour ses membres et ses encadrants ; l'équipe les lit depuis l'admin.
+    forums_prives: list[ForumResume] = []
 
 
 class MonClub(BaseModel):

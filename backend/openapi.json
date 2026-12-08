@@ -10673,6 +10673,50 @@
         }
       }
     },
+    "/api/clubs/{club_id}/vie": {
+      "get": {
+        "tags": [
+          "clubs"
+        ],
+        "summary": "Vie Du Club",
+        "description": "Les membres du club, sous leur nom et leur classe, et ses forums privés : pour son seul cercle (ADR-0022).",
+        "operationId": "vie_du_club_api_clubs__club_id__vie_get",
+        "parameters": [
+          {
+            "name": "club_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Club Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VieDuClub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clubs": {
       "get": {
         "tags": [
@@ -24687,6 +24731,53 @@
             "type": "array",
             "title": "Actualites",
             "default": []
+          },
+          "points": {
+            "type": "number",
+            "title": "Points",
+            "default": 0
+          },
+          "nombre_membres": {
+            "type": "integer",
+            "title": "Nombre Membres",
+            "default": 0
+          },
+          "nombre_encadreurs": {
+            "type": "integer",
+            "title": "Nombre Encadreurs",
+            "default": 0
+          },
+          "encadreurs": {
+            "items": {
+              "$ref": "#/components/schemas/EncadreurPublic"
+            },
+            "type": "array",
+            "title": "Encadreurs",
+            "default": []
+          },
+          "evenements_a_venir": {
+            "items": {
+              "$ref": "#/components/schemas/EvenementPublic"
+            },
+            "type": "array",
+            "title": "Evenements A Venir",
+            "default": []
+          },
+          "evenements_passes": {
+            "items": {
+              "$ref": "#/components/schemas/EvenementPublic"
+            },
+            "type": "array",
+            "title": "Evenements Passes",
+            "default": []
+          },
+          "forums": {
+            "items": {
+              "$ref": "#/components/schemas/ForumResume"
+            },
+            "type": "array",
+            "title": "Forums",
+            "default": []
           }
         },
         "type": "object",
@@ -28074,6 +28165,30 @@
         ],
         "title": "EncadreurDuClub",
         "description": "Un encadrant rattaché au club : un adulte, identifié par son nom et sa fonction."
+      },
+      "EncadreurPublic": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "fonction": {
+            "type": "string",
+            "title": "Fonction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "nom",
+          "fonction"
+        ],
+        "title": "EncadreurPublic",
+        "description": "Un encadrant du club sur sa fiche publique : un adulte, sous son nom et sa fonction (spec 070), sans coordonnées\nni identifiant de rattachement."
       },
       "EncadreurSuivi": {
         "properties": {
@@ -34933,6 +35048,44 @@
         ],
         "title": "MembreEquipe",
         "description": "Un encadrant du club, vu par les autres encadrants : un adulte identifié par son nom."
+      },
+      "MembreFiche": {
+        "properties": {
+          "prenom": {
+            "type": "string",
+            "title": "Prenom"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          },
+          "classe": {
+            "$ref": "#/components/schemas/Classe"
+          },
+          "president": {
+            "type": "boolean",
+            "title": "President"
+          },
+          "poste": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Poste"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "prenom",
+          "nom",
+          "classe",
+          "president"
+        ],
+        "title": "MembreFiche",
+        "description": "Un élève dans la section « Membres et bureau » de la fiche : réservée au cercle du club (ADR-0022), jamais\npublique. Ni coordonnées, ni identifiant."
       },
       "MembreGenieChoix": {
         "properties": {
@@ -43670,6 +43823,31 @@
         ],
         "title": "VerificationCarte",
         "description": "La page publique du QR (Q30) : le type, le numéro, le club et le statut. Rien d'autre, jamais."
+      },
+      "VieDuClub": {
+        "properties": {
+          "membres": {
+            "items": {
+              "$ref": "#/components/schemas/MembreFiche"
+            },
+            "type": "array",
+            "title": "Membres"
+          },
+          "forums_prives": {
+            "items": {
+              "$ref": "#/components/schemas/ForumResume"
+            },
+            "type": "array",
+            "title": "Forums Prives",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "membres"
+        ],
+        "title": "VieDuClub",
+        "description": "Ce que voient de plus les membres, les encadrants du club et l'équipe habilitée (spec 070)."
       },
       "Vies": {
         "properties": {

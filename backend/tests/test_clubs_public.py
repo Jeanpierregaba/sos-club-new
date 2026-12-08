@@ -64,7 +64,11 @@ def test_la_fiche_publique_est_minimale_et_sans_nominatif(
 
     assert reponse.status_code == 200
     fiche = reponse.json()
-    assert set(fiche) == {"id", "nom", "description", "etablissement", "axes", "statut", "actif_le", "actualites"}
+    # Spec 070 : la vie du club s'y ajoute (points, effectifs, encadrants, événements, forums publics), sans élève.
+    assert set(fiche) == {
+        "id", "nom", "description", "etablissement", "axes", "statut", "actif_le", "actualites", "points",
+        "nombre_membres", "nombre_encadreurs", "encadreurs", "evenements_a_venir", "evenements_passes", "forums",
+    }  # fmt: skip
     assert fiche["nom"] == "Club Santé de Tokoin"
     assert fiche["axes"] == ["sante-environnement"]
     texte = reponse.text

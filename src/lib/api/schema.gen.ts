@@ -3421,6 +3421,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clubs/{club_id}/vie": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vie Du Club
+         * @description Les membres du club, sous leur nom et leur classe, et ses forums privés : pour son seul cercle (ADR-0022).
+         */
+        get: operations["vie_du_club_api_clubs__club_id__vie_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clubs": {
         parameters: {
             query?: never;
@@ -8148,6 +8168,41 @@ export interface components {
              * @default []
              */
             actualites: components["schemas"]["ResumeArticle"][];
+            /**
+             * Points
+             * @default 0
+             */
+            points: number;
+            /**
+             * Nombre Membres
+             * @default 0
+             */
+            nombre_membres: number;
+            /**
+             * Nombre Encadreurs
+             * @default 0
+             */
+            nombre_encadreurs: number;
+            /**
+             * Encadreurs
+             * @default []
+             */
+            encadreurs: components["schemas"]["EncadreurPublic"][];
+            /**
+             * Evenements A Venir
+             * @default []
+             */
+            evenements_a_venir: components["schemas"]["EvenementPublic"][];
+            /**
+             * Evenements Passes
+             * @default []
+             */
+            evenements_passes: components["schemas"]["EvenementPublic"][];
+            /**
+             * Forums
+             * @default []
+             */
+            forums: components["schemas"]["ForumResume"][];
         };
         /** ClubGenie */
         ClubGenie: {
@@ -9352,6 +9407,19 @@ export interface components {
             fonction: string;
             /** Version */
             version: number;
+        };
+        /**
+         * EncadreurPublic
+         * @description Un encadrant du club sur sa fiche publique : un adulte, sous son nom et sa fonction (spec 070), sans coordonnées
+         *     ni identifiant de rattachement.
+         */
+        EncadreurPublic: {
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            /** Fonction */
+            fonction: string;
         };
         /** EncadreurSuivi */
         EncadreurSuivi: {
@@ -11538,6 +11606,21 @@ export interface components {
             moi: boolean;
             /** Signalement En Attente */
             signalement_en_attente: boolean;
+        };
+        /**
+         * MembreFiche
+         * @description Un élève dans la section « Membres et bureau » de la fiche : réservée au cercle du club (ADR-0022), jamais
+         *     publique. Ni coordonnées, ni identifiant.
+         */
+        MembreFiche: {
+            /** Prenom */
+            prenom: string;
+            /** Nom */
+            nom: string;
+            classe: components["schemas"]["Classe"];
+            /** President */
+            president: boolean;
+            poste?: components["schemas"]["Poste"] | null;
         };
         /** MembreGenieChoix */
         MembreGenieChoix: {
@@ -14511,6 +14594,19 @@ export interface components {
              * Format: date-time
              */
             verifiee_le: string;
+        };
+        /**
+         * VieDuClub
+         * @description Ce que voient de plus les membres, les encadrants du club et l'équipe habilitée (spec 070).
+         */
+        VieDuClub: {
+            /** Membres */
+            membres: components["schemas"]["MembreFiche"][];
+            /**
+             * Forums Prives
+             * @default []
+             */
+            forums_prives: components["schemas"]["ForumResume"][];
         };
         /**
          * Vies
@@ -21615,6 +21711,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembresDuClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vie_du_club_api_clubs__club_id__vie_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VieDuClub"];
                 };
             };
             /** @description Validation Error */

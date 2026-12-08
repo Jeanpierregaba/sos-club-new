@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.catalogue import Action
 from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.articles.router import routes_de_redaction
-from app.clubs import adhesions, bureau, espace, membres_admin, service, suivi
+from app.clubs import adhesions, bureau, espace, fiche, membres_admin, service, suivi
 from app.clubs import affiliations as affiliations_
 from app.clubs import carte as carte_
 from app.clubs import mon_club_sante as mon_club_sante_
@@ -51,6 +51,7 @@ from app.clubs.schemas import (
     Seuils,
     SignalementResume,
     TerrainEntree,
+    VieDuClub,
 )
 from app.comptes.dependances import utilisateur_courant
 from app.comptes.inscription import Refus
@@ -222,6 +223,13 @@ async def membres(club_id: UUID, utilisateur: Connecte, db: Base) -> MembresDuCl
     """Les membres du club : visibles du président, des membres et des encadrants rattachés seulement."""
     with _traduire_refus():
         return await adhesions.membres_du_club(db, utilisateur, club_id)
+
+
+@router.get("/{club_id}/vie")
+async def vie_du_club(club_id: UUID, utilisateur: Connecte, db: Base) -> VieDuClub:
+    """Les membres du club, sous leur nom et leur classe, et ses forums privés : pour son seul cercle (ADR-0022)."""
+    with _traduire_refus():
+        return await fiche.vie_du_club(db, utilisateur, club_id)
 
 
 # Public -----------------------------------------------------------------------------------------------------

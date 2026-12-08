@@ -57,7 +57,7 @@ club_id)` qui contrôle l'accès puis lit membres, bureau et forums privés.
   reprend le filtre public existant (événements publiés seulement).
 - `backend/app/forums/vues.py` : une fonction `forums_du_club(db, club_id, prives: bool)` pour les forums ouverts,
   avec leur nombre de messages visibles.
-- `backend/tests/test_fiche_club.py` (créé).
+- `backend/tests/test_fiche_club_vie.py` (créé ; `test_fiche_club.py` existe déjà, spec 026).
 - `src/routes/clubs.$id.tsx` : nouveaux blocs Chiffres, Encadrants, Activités, Forums, Membres et bureau.
 - `src/components/clubs/` : `MembresDuClub.tsx` (bloc connecté), plus de petits composants de liste si la page
   grossit.
