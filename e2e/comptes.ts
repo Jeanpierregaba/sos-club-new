@@ -49,6 +49,8 @@ export async function saisirCode(page: Page, info: TestInfo) {
 export async function lienDeCompte(page: Page, nom: "Se connecter" | "Mon espace") {
   const menu = page.getByRole("button", { name: "Ouvrir le menu" });
   const barre = page.getByRole("banner").getByRole("link", { name: nom, exact: true });
+  // L'en-tête montre le lien une fois la session lue : on attend le lien ou le bouton du menu, pas un instant précis.
+  await expect(barre.first().or(menu)).toBeVisible();
   if (await barre.first().isVisible()) return barre.first();
   await menu.click();
   return page.getByRole("dialog").getByRole("link", { name: nom, exact: true });
