@@ -13,6 +13,7 @@ import {
   adminFileEncadreurs,
   adminRefuserEncadreur,
   type DemandeEncadreur,
+  ErreurApi,
 } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
 import { libelleFonction } from "@/lib/fonctions";
@@ -45,6 +46,17 @@ function Encadreurs() {
   const [activation, setActivation] = useState<DemandeEncadreur | null>(null);
   const [refus, setRefus] = useState<DemandeEncadreur | null>(null);
   const router = useRouter();
+  // Une décision refusée par l'API (409 : déjà traitée par un autre collaborateur, compte en cours de suppression)
+  // recharge aussi la file : le message reste dans le dialogue, la ligne périmée disparaît derrière.
+  const decider = async (envoyer: () => Promise<unknown>) => {
+    try {
+      await envoyer();
+    } catch (err) {
+      if (err instanceof ErreurApi && err.statut === 409) await router.invalidate();
+      throw err;
+    }
+    await router.invalidate();
+  };
 
   return (
     <div className="space-y-6">
@@ -185,8 +197,7 @@ function Encadreurs() {
         bouton="Activer"
         onEnvoie={async () => {
           if (!activation) return;
-          await adminActiverEncadreur(activation.id, activation.version);
-          await router.invalidate();
+          await decider(() => adminActiverEncadreur(activation.id, activation.version));
         }}
       />
       <DialogueMotif
@@ -201,8 +212,7 @@ function Encadreurs() {
         danger
         onConfirme={async (motif) => {
           if (!refus) return;
-          await adminRefuserEncadreur(refus.id, refus.version, motif);
-          await router.invalidate();
+          await decider(() => adminRefuserEncadreur(refus.id, refus.version, motif));
         }}
       />
     </div>

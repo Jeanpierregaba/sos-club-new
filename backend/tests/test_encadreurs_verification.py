@@ -102,6 +102,10 @@ def journal(en_base: Callable[..., Any], action: str) -> list[JournalAudit]:
     return en_base(lambda db: db.scalars(select(JournalAudit).where(JournalAudit.action == action))).all()
 
 
+def mettre_statut(en_base: Callable[..., Any], utilisateur_id: UUID, statut: StatutCompte) -> None:
+    en_base(lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == utilisateur_id).values(statut=statut)))
+
+
 # File ----------------------------------------------------------------------------------------------------------
 
 
@@ -328,17 +332,47 @@ def test_un_compte_suspendu_ne_sactive_pas(
     verificateur: TestClient, demande: Callable[..., Utilisateur], en_base: Callable[..., Any]
 ) -> None:
     encadreur = demande()
-    en_base(
-        lambda db: db.execute(
-            update(Utilisateur).where(Utilisateur.id == encadreur.id).values(statut=StatutCompte.suspendu)
-        )
-    )
+    mettre_statut(en_base, encadreur.id, StatutCompte.suspendu)
 
+    # Une suspension se lève : la demande reste dans la file et le compteur, mais ne s'active pas.
+    assert verificateur.get(FILE).json()["total"] == 1
+    assert verificateur.get("/api/admin/moi").json()["encadreurs_a_verifier"] == 1
     reponse = verificateur.post(f"{FILE}/{encadreur.id}/activer")
 
     assert reponse.status_code == 409
     assert profil(en_base, encadreur.id).etat is EtatVerification.en_attente
     assert lignes(en_base, encadreur.id) == []
+
+
+def test_une_demande_dont_le_compte_se_supprime_sort_de_la_file_et_du_compteur(
+    verificateur: TestClient, demande: Callable[..., Utilisateur], en_base: Callable[..., Any]
+) -> None:
+    """Spec 063 : la demande ne se décide plus, l'équipe ne doit donc plus la voir (sinon « Activer » répond 409)."""
+    en_suppression = demande("prof.part", il_y_a=3)
+    efface = demande("prof.efface", il_y_a=2)
+    refuse_efface = demande("prof.refuse")
+    refus = verificateur.post(f"{FILE}/{refuse_efface.id}/refuser", json={"motif": "Inconnu de l'établissement"})
+    assert refus.status_code == 200
+    assert verificateur.get(FILE, params={"etat": "refuse"}).json()["total"] == 1
+    demande("prof.reste")
+    mettre_statut(en_base, en_suppression.id, StatutCompte.effacement)
+    mettre_statut(en_base, efface.id, StatutCompte.efface)
+    mettre_statut(en_base, refuse_efface.id, StatutCompte.efface)
+
+    file = verificateur.get(FILE).json()
+    assert (file["total"], [d["identifiant"] for d in file["demandes"]]) == (1, ["prof.reste"])
+    assert verificateur.get(FILE, params={"etat": "refuse"}).json() == {"total": 0, "demandes": []}
+    assert verificateur.get("/api/admin/moi").json()["encadreurs_a_verifier"] == 1
+    assert verificateur.get("/api/admin/tableau-de-bord").json()["encadreurs_a_verifier"] == 1
+    # Ouverte avant la demande de suppression, la fiche ne se décide toujours pas.
+    reponse = verificateur.post(f"{FILE}/{en_suppression.id}/activer")
+    assert reponse.status_code == 409
+    assert "en cours de suppression" in reponse.json()["detail"]
+    assert profil(en_base, en_suppression.id).etat is EtatVerification.en_attente
+
+    # « Garder mon compte » : la demande revient à sa place dans la file.
+    mettre_statut(en_base, en_suppression.id, StatutCompte.actif)
+    assert [d["identifiant"] for d in verificateur.get(FILE).json()["demandes"]] == ["prof.part", "prof.reste"]
 
 
 def test_un_compte_qui_nest_pas_une_demande_dencadreur_est_introuvable(

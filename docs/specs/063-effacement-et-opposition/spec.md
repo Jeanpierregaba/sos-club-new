@@ -78,6 +78,9 @@ Décisions du porteur du projet (2026-12-02) :
 
 - Demande deux fois : la seconde renvoie la demande en cours, sans repousser l'échéance.
 - Encadreur dernier encadreur de son club : l'effacement est permis ; le club est recalculé comme à un départ.
+- Encadreur dont la demande de vérification attend ou a été refusée : elle sort de la file de l'admin et de son
+  compteur pendant les 30 jours et après l'effacement (elle ne se décide plus), et y revient à sa place s'il garde son
+  compte.
 - Élève suspendu par l'équipe : il ne peut pas se connecter, donc pas demander lui-même ; l'équipe peut effacer.
 - Contenu en attente de modération au moment de l'effacement : il est retiré (jamais publié sans auteur connu).
   Si c'est la modification d'un contenu déjà publié, seule la modification est abandonnée : la version publiée

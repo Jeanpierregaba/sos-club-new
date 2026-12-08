@@ -54,6 +54,11 @@ def _requete(acces: Acces) -> Select[tuple[Encadreur, Utilisateur, Etablissement
     return requete
 
 
+# Spec 063 : la demande d'un compte en cours de suppression ou effacé ne se décide plus (`_a_decider`). Elle sort
+# donc de la file et du compteur ; elle y revient si la personne garde son compte.
+SANS_SUPPRESSION = Utilisateur.statut.not_in((StatutCompte.effacement, StatutCompte.efface))
+
+
 def _demande(
     encadreur: Encadreur, utilisateur: Utilisateur, etablissement: Etablissement, iesg: Iesg, dre: Dre
 ) -> DemandeEncadreur:
@@ -89,7 +94,7 @@ async def file_attente(db: AsyncSession, acces: Acces, etat: EtatVerification) -
     """Seulement les demandes en attente ou refusées : la file n'est pas un annuaire des encadrants actifs, que
     seul le niveau national consulte, par les inscrits (ADR-0008)."""
     assert etat is not EtatVerification.actif
-    requete = _requete(acces).where(Encadreur.etat == etat)
+    requete = _requete(acces).where(Encadreur.etat == etat, SANS_SUPPRESSION)
     total = await db.scalar(
         select(func.count()).select_from(requete.with_only_columns(Encadreur.utilisateur_id).subquery())
     )
@@ -100,7 +105,7 @@ async def file_attente(db: AsyncSession, acces: Acces, etat: EtatVerification) -
 
 
 async def compter_en_attente(db: AsyncSession, acces: Acces) -> int:
-    requete = _requete(acces).where(Encadreur.etat == EtatVerification.en_attente)
+    requete = _requete(acces).where(Encadreur.etat == EtatVerification.en_attente, SANS_SUPPRESSION)
     return (
         await db.scalar(
             select(func.count()).select_from(requete.with_only_columns(Encadreur.utilisateur_id).subquery())
