@@ -162,7 +162,7 @@ function Espace({
           params={{ id: club.id }}
           className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-logo-blue hover:underline"
         >
-          Voir la fiche publique <ExternalLink className="size-3.5" />
+          Voir la fiche du club <ExternalLink className="size-3.5" />
         </Link>
       </header>
 

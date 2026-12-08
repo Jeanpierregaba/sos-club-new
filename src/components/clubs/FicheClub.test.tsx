@@ -103,7 +103,7 @@ const club = (changements: Partial<ClubFiche> = {}): ClubFiche => ({
   points: 1234.5,
   nombre_membres: 22,
   nombre_encadreurs: 3,
-  encadreurs: [{ prenom: "Kossi", nom: "Agbeko", fonction: "Professeur de SVT" }],
+  encadreurs: [{ prenom: "Kossi", nom: "Agbeko", fonction: "enseignant" }],
   evenements_a_venir: [evenement()],
   evenements_passes: [evenement({ id: "ev-2", titre: "Causerie", annule: true })],
   forums: [forum()],
@@ -146,7 +146,7 @@ describe("Fiche publique du club (spec 070)", () => {
     expect(screen.getByText(/^1\s234,5$/)).toBeInTheDocument();
     expect(screen.getByText("22")).toBeInTheDocument();
     expect(screen.getByText("Kossi Agbeko")).toBeInTheDocument();
-    expect(screen.getByText("Professeur de SVT")).toBeInTheDocument();
+    expect(screen.getByText("Enseignant ou enseignante")).toBeInTheDocument();
   });
 
   it("compte les demi-points d'un club", () => {

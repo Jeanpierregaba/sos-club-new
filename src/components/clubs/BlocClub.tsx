@@ -97,7 +97,7 @@ export function BlocClub({
               params={{ id: club.id }}
               className="inline-flex items-center gap-1 font-bold text-logo-blue hover:underline"
             >
-              Voir la fiche publique <ArrowRight aria-hidden className="size-4" />
+              Voir la fiche du club <ArrowRight aria-hidden className="size-4" />
             </Link>
           </div>
 

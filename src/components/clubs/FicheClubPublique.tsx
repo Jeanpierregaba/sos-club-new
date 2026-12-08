@@ -3,8 +3,9 @@
 import { Link } from "@tanstack/react-router";
 import { CalendarDays, MessagesSquare, UserRound } from "lucide-react";
 
-import type { ClubFiche, EvenementPublic, ForumResume } from "@/lib/api/client";
+import type { ClubFiche, EvenementPublic, Fonction, ForumResume } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
+import { nomFonction } from "@/lib/fonctions";
 import { nombreMessages } from "@/lib/forums";
 import { pointsDuClub } from "@/lib/clubs";
 import { m } from "@/paraglide/messages.js";
@@ -55,7 +56,7 @@ export function EncadrantsDuClub({ encadreurs }: { encadreurs: ClubFiche["encadr
                   {e.prenom} {e.nom}
                 </span>
                 <span className="block text-sm font-medium text-muted-foreground">
-                  {e.fonction}
+                  {nomFonction(e.fonction as Fonction)}
                 </span>
               </span>
             </li>

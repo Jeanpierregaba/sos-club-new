@@ -24,8 +24,8 @@
       langues, test de rendu.
 - [x] 10. Site : bloc « Membres et bureau » chargé une fois connecté, avec la phrase pour les non-membres et l'erreur
       réseau. Test de rendu.
-- [ ] 11. Parcours e2e : un visiteur voit la fiche sans membres ; un élève voit la liste de son club.
-- [ ] 12. Vérification au navigateur : un club en constitution et un club actif, en visiteur, en élève et en
+- [x] 11. Parcours e2e : un visiteur voit la fiche sans membres ; un élève voit la liste de son club.
+- [x] 12. Vérification au navigateur : un club en constitution et un club actif, en visiteur, en élève et en
       encadrant, sur téléphone et ordinateur.
 
 ## Clôture
