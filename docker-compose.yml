@@ -5,6 +5,9 @@ name: sos-club-new
 services:
   db:
     image: postgres:18-alpine
+    # Les tests préparent une base par processus (pytest -n auto) en rejouant toutes les migrations dans une seule
+    # transaction : à 16 processus, les 64 verrous par défaut ne suffisent plus (« out of shared memory »).
+    command: ["postgres", "-c", "max_locks_per_transaction=256"]
     environment:
       POSTGRES_USER: sosclub
       POSTGRES_DB: sosclub
