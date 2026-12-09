@@ -28,11 +28,8 @@ def test_publie_les_4_livres_telechargeables(
     publiques = {r["titre"]: r for r in client.get("/api/bibliotheque?categorie=fascicule").json()["ressources"]}
     assert sorted(publiques) == sorted(TITRES)
     for r in publiques.values():
-        assert (r["axe_code"], r["validateur_nom"], r["contenu_de_test"]) == (
-            "genie-imhotep",
-            livres_officiels.VALIDATEUR,
-            False,
-        )
+        assert (r["axe_code"], r["contenu_de_test"]) == ("genie-imhotep", False)
+        assert "validateur_nom" not in r
         assert r["pages"] > 50 and r["couverture"]
     assert {r["pages"] for r in publiques.values()} == {148, 177, 80, 115}
 

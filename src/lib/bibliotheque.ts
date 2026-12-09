@@ -7,7 +7,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { CategorieRessource, RessourceEntree } from "@/lib/api/client";
+import type { CategorieRessource, RessourceEntree, RessourceGestion } from "@/lib/api/client";
 import { auSingulier, formatDeLaLangue } from "@/lib/langues";
 import { m } from "@/paraglide/messages.js";
 
@@ -79,3 +79,20 @@ export const entreeVide: RessourceEntree = {
   axe_code: null,
   parution: null,
 };
+
+// Les actions offertes sur la fiche d'une ressource (spec 073) : plus de file de validation ; « Publier » suit le
+// droit « approuver » que l'API renvoie dans `peut_publier`, « Reprendre » ne vaut que pour une ressource dépubliée.
+export type ActionRessource = "infos" | "publier" | "reprendre" | "depublier" | "supprimer";
+export function actionsRessource(
+  ressource: Pick<RessourceGestion, "etat" | "peut_publier" | "deja_publiee">,
+  droits: { modifier: boolean; depublier: boolean },
+): ActionRessource[] {
+  const brouillon = ressource.etat === "brouillon";
+  const actions: ActionRessource[] = [];
+  if (brouillon && droits.modifier) actions.push("infos");
+  if (brouillon && ressource.peut_publier) actions.push("publier");
+  if (ressource.etat === "depublie" && droits.modifier) actions.push("reprendre");
+  if (ressource.etat === "publie" && droits.depublier) actions.push("depublier");
+  if (brouillon && droits.modifier && !ressource.deja_publiee) actions.push("supprimer");
+  return actions;
+}

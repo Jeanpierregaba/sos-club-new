@@ -27,7 +27,7 @@ def _couverture(ressource: Ressource, taille: Literal["grande", "vignette"]) -> 
 
 
 def _publique(ressource: Ressource, taille: Literal["grande", "vignette"]) -> RessourcePublique:
-    assert ressource.publie_le and ressource.validateur_nom and ressource.validateur_qualite
+    assert ressource.publie_le
     return RessourcePublique(
         id=ressource.id,
         titre=ressource.titre,
@@ -39,8 +39,6 @@ def _publique(ressource: Ressource, taille: Literal["grande", "vignette"]) -> Re
         pages=ressource.pages,
         telechargements=ressource.telechargements,
         publie_le=ressource.publie_le,
-        validateur_nom=ressource.validateur_nom,
-        validateur_qualite=ressource.validateur_qualite,
         contenu_de_test=ressource.contenu_de_test,
         couverture=_couverture(ressource, taille),
     )

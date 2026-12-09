@@ -1,6 +1,6 @@
 """Routes de gestion de la bibliothèque (spec 028), dans l'espace admin. Chaque route exige son droit
-`bibliotheque` ; approuver et dépublier sont des droits sensibles (double authentification). La publication directe
-est réservée au super administrateur (spec 069)."""
+`bibliotheque` ; publier (droit « approuver ») et dépublier sont des droits sensibles (double authentification).
+Depuis la spec 073, publier met un brouillon prêt en ligne aussitôt."""
 
 from collections.abc import Awaitable
 from typing import Annotated
@@ -11,10 +11,10 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
-from app.admin.dependances import Acces, adresse_ip, exiger_permission, exiger_super_admin_pour
+from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.bibliotheque import gestion, lecture
 from app.bibliotheque.models import EtatRessource
-from app.bibliotheque.schemas import Approbation, ListeGestion, Motif, RessourceEntree, RessourceGestion
+from app.bibliotheque.schemas import ListeGestion, Motif, RessourceEntree, RessourceGestion
 from app.config import settings
 from app.db import get_session
 from app.fichiers import images, pdf
@@ -25,22 +25,16 @@ Db = Annotated[AsyncSession, Depends(get_session)]
 Lecteur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.consulter))]
 Createur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.creer))]
 Redacteur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.modifier))]
-Soumetteur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.soumettre))]
-Decideur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.approuver))]
-SuperAdmin = Annotated[Acces, Depends(exiger_super_admin_pour("bibliotheque:publier"))]
+Publieur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.approuver))]
 Depublieur = Annotated[Acces, Depends(exiger_permission("bibliotheque", Action.depublier))]
 Fichier = Annotated[UploadFile, File()]
 
-ERREURS = (gestion.Introuvable, gestion.Refuse, gestion.Invalide, gestion.EtatInvalide, gestion.Indisponible)
+ERREURS = (gestion.Introuvable, gestion.Invalide, gestion.EtatInvalide, gestion.Indisponible)
 
 
 def _erreur(e: Exception) -> HTTPException:
     if isinstance(e, gestion.Introuvable):
         return HTTPException(status.HTTP_404_NOT_FOUND, "Cette ressource est introuvable.")
-    if isinstance(e, gestion.Refuse):
-        return HTTPException(
-            status.HTTP_403_FORBIDDEN, "Tu as préparé cette ressource : un autre membre de l'équipe doit la publier."
-        )
     if isinstance(e, gestion.Invalide):
         return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, e.message)
     if isinstance(e, gestion.Indisponible):
@@ -174,40 +168,15 @@ async def relire_couverture(ressource_id: UUID, taille: str, db: Db, _: Lecteur)
 # Transitions ------------------------------------------------------------------------------------------------------
 
 
-@router_gestion.post("/{ressource_id}/soumettre")
-async def soumettre(ressource_id: UUID, request: Request, db: Db, acces: Soumetteur) -> RessourceGestion:
-    return await _executer(db, acces, ressource_id, gestion.soumettre(db, acces, ressource_id, adresse_ip(request)))
-
-
 @router_gestion.post("/{ressource_id}/reprendre")
-async def reprendre(ressource_id: UUID, request: Request, db: Db, acces: Soumetteur) -> RessourceGestion:
+async def reprendre(ressource_id: UUID, request: Request, db: Db, acces: Redacteur) -> RessourceGestion:
     return await _executer(db, acces, ressource_id, gestion.reprendre(db, acces, ressource_id, adresse_ip(request)))
 
 
-@router_gestion.post("/{ressource_id}/approuver")
-async def approuver(
-    ressource_id: UUID, entree: Approbation, request: Request, db: Db, acces: Decideur
-) -> RessourceGestion:
-    return await _executer(
-        db, acces, ressource_id, gestion.approuver(db, acces, ressource_id, entree, adresse_ip(request))
-    )
-
-
 @router_gestion.post("/{ressource_id}/publier")
-async def publier(
-    ressource_id: UUID, entree: Approbation, request: Request, db: Db, acces: SuperAdmin
-) -> RessourceGestion:
-    """Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur."""
-    return await _executer(
-        db, acces, ressource_id, gestion.publier_directement(db, acces, ressource_id, entree, adresse_ip(request))
-    )
-
-
-@router_gestion.post("/{ressource_id}/refuser")
-async def refuser(ressource_id: UUID, entree: Motif, request: Request, db: Db, acces: Decideur) -> RessourceGestion:
-    return await _executer(
-        db, acces, ressource_id, gestion.refuser(db, acces, ressource_id, entree.motif, adresse_ip(request))
-    )
+async def publier(ressource_id: UUID, request: Request, db: Db, acces: Publieur) -> RessourceGestion:
+    """Spec 073 : le brouillon prêt part en ligne aussitôt."""
+    return await _executer(db, acces, ressource_id, gestion.publier(db, acces, ressource_id, adresse_ip(request)))
 
 
 @router_gestion.post("/{ressource_id}/depublier")

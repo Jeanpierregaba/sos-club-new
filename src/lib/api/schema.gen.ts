@@ -5116,23 +5116,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/bibliotheque/{ressource_id}/soumettre": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Soumettre */
-        post: operations["soumettre_api_admin_bibliotheque__ressource_id__soumettre_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/bibliotheque/{ressource_id}/reprendre": {
         parameters: {
             query?: never;
@@ -5150,23 +5133,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/bibliotheque/{ressource_id}/approuver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Approuver */
-        post: operations["approuver_api_admin_bibliotheque__ressource_id__approuver_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/admin/bibliotheque/{ressource_id}/publier": {
         parameters: {
             query?: never;
@@ -5178,26 +5144,9 @@ export interface paths {
         put?: never;
         /**
          * Publier
-         * @description Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur.
+         * @description Spec 073 : le brouillon prêt part en ligne aussitôt.
          */
         post: operations["publier_api_admin_bibliotheque__ressource_id__publier_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/admin/bibliotheque/{ressource_id}/refuser": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Refuser */
-        post: operations["refuser_api_admin_bibliotheque__ressource_id__refuser_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9898,7 +9847,7 @@ export interface components {
          * EtatRessource
          * @enum {string}
          */
-        EtatRessource: "brouillon" | "soumis" | "publie" | "depublie";
+        EtatRessource: "brouillon" | "publie" | "depublie";
         /**
          * EtatSitePublic
          * @description État visible par le client, sans détail sensible.
@@ -13623,16 +13572,10 @@ export interface components {
             a_couverture: boolean;
             /** Telechargements */
             telechargements: number;
-            /** Soumis Le */
-            soumis_le: string | null;
             /** Decide Le */
             decide_le: string | null;
             /** Motif */
             motif: string | null;
-            /** Validateur Nom */
-            validateur_nom: string | null;
-            /** Validateur Qualite */
-            validateur_qualite: string | null;
             /** Publie Le */
             publie_le: string | null;
             /** Deja Publiee */
@@ -13642,10 +13585,8 @@ export interface components {
              * Format: date-time
              */
             modifie_le: string;
-            /** Contributeur */
-            contributeur: boolean;
-            /** Publication Directe */
-            publication_directe: boolean;
+            /** Peut Publier */
+            peut_publier: boolean;
         };
         /** RessourcePublique */
         RessourcePublique: {
@@ -13674,10 +13615,6 @@ export interface components {
              * Format: date-time
              */
             publie_le: string;
-            /** Validateur Nom */
-            validateur_nom: string;
-            /** Validateur Qualite */
-            validateur_qualite: string;
             /** Contenu De Test */
             contenu_de_test: boolean;
             /** Couverture */
@@ -25367,37 +25304,6 @@ export interface operations {
             };
         };
     };
-    soumettre_api_admin_bibliotheque__ressource_id__soumettre_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ressource_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RessourceGestion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     reprendre_api_admin_bibliotheque__ressource_id__reprendre_post: {
         parameters: {
             query?: never;
@@ -25429,41 +25335,6 @@ export interface operations {
             };
         };
     };
-    approuver_api_admin_bibliotheque__ressource_id__approuver_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ressource_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Approbation"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RessourceGestion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     publier_api_admin_bibliotheque__ressource_id__publier_post: {
         parameters: {
             query?: never;
@@ -25473,46 +25344,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Approbation"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RessourceGestion"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    refuser_api_admin_bibliotheque__ressource_id__refuser_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                ressource_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Motif"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

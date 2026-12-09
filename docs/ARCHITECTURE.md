@@ -119,8 +119,9 @@ Champs structurants :
   `dre_code`, `club_id` facultatif.
 - `video` : `titre`, `youtube_id`, `axe_id`.
 - `ressource` (spec 028) : la bibliothèque. `titre`, `description`, `categorie` (magazine, guide, fiche,
-  affiche, fascicule), `axe_code` facultatif, `parution` (magazine), `etat` (brouillon, soumis, publie,
-  depublie), `contributeurs`, `validateur_nom` et `validateur_qualite`, `fichier_cle`, `fichier_octets`, `pages`,
+  affiche, fascicule), `axe_code` facultatif, `parution` (magazine), `etat` (brouillon, publie, depublie ;
+  « soumis » retiré par la spec 073), `contributeurs`, `validateur_nom` et `validateur_qualite` (jamais renvoyés
+  par l'API depuis la spec 073 ; une publication y écrit une valeur neutre pour l'API précédente), `fichier_cle`, `fichier_octets`, `pages`,
   `couverture_grande` et `couverture_vignette` (clés du stockage, ADR-0010), `telechargements` (simple
   compteur, sans donnée sur la personne), `deja_publiee` (interdit la suppression).
 - `quiz` (spec 027) : `titre`, `description`, `axe_code`, `etat` (brouillon, soumis, publie, depublie),
@@ -242,8 +243,8 @@ pour la ressource demandée.
 | Vérifier un certificat par son numéro (spec 029)                          | Oui                                       | Oui                       | Oui                       | Oui                                                         |
 | Régler les badges, révoquer ou réémettre un certificat (spec 029)         | Non                                       | Non                       | Non                       | Droits `quiz` approuver (règles), dépublier (certificats)   |
 | Lire et télécharger une ressource publiée (spec 028)                      | Oui                                       | Oui                       | Oui                       | Oui (et relire avant publication)                           |
-| Préparer, soumettre une ressource (spec 028)                              | Non                                       | Non                       | Non                       | Droits `bibliotheque` créer, modifier, soumettre            |
-| Publier, refuser, dépublier une ressource (spec 028)                      | Non                                       | Non                       | Non                       | Droits `bibliotheque` approuver, dépublier ; pas la sienne  |
+| Préparer une ressource, reprendre une dépubliée (specs 028, 073)          | Non                                       | Non                       | Non                       | Droits `bibliotheque` créer, modifier                       |
+| Publier, dépublier une ressource (specs 028, 073)                         | Non                                       | Non                       | Non                       | Droits `bibliotheque` approuver, dépublier ; même la sienne |
 | Répondre au défi du jour, voir le podium des clubs (spec 021)             | Oui                                       | Oui                       | Oui                       | Oui                                                         |
 | Gagner des points au défi du jour (spec 022)                              | Non                                       | Élève actif, 1 fois/jour  | Non                       | Non                                                         |
 | Modérer, publier vidéos et documents, valider un club, attribuer un badge | Non                                       | Non                       | Non                       | Oui                                                         |

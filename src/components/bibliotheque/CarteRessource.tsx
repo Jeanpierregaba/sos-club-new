@@ -1,4 +1,4 @@
-import { BadgeCheck, BookOpenText, Download } from "lucide-react";
+import { BookOpenText, Download } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { urlRessource, type RessourcePublique } from "@/lib/api/client";
@@ -6,7 +6,7 @@ import { CATEGORIES, pages, tailleLisible, telechargements } from "@/lib/bibliot
 import { dateCourte } from "@/lib/dates";
 import { m } from "@/paraglide/messages.js";
 
-// Une ressource publiée (spec 028) : sa couverture ou le visuel de sa catégorie, son validateur, et les deux
+// Une ressource publiée (spec 028) : sa couverture ou le visuel de sa catégorie, et les deux
 // façons de l'ouvrir. Les liens vont droit à l'API : le PDF part en flux, sans passer par le site.
 export function CarteRessource({
   ressource,
@@ -65,16 +65,8 @@ export function CarteRessource({
         {ressource.description && (
           <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{ressource.description}</p>
         )}
-        <p className="mt-3 flex items-start gap-1.5 text-xs font-semibold text-ink/70">
-          <BadgeCheck aria-hidden className="mt-px size-4 shrink-0 text-primary" />
-          <span>
-            {m.biblio_valide_par({
-              nom: ressource.validateur_nom,
-              qualite: ressource.validateur_qualite,
-            })}
-          </span>
-        </p>
-        <p className="mt-1 text-xs text-muted-foreground">
+        {/* Spec 073 : la personne qui a validé le document n'est plus mentionnée. */}
+        <p className="mt-3 text-xs text-muted-foreground">
           {dateCourte(ressource.publie_le)}
           {ressource.pages ? ` · ${pages(ressource.pages)}` : ""} ·{" "}
           {telechargements(ressource.telechargements)}

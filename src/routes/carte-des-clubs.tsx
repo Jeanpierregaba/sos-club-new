@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteMotion } from "@/components/SiteMotion";
 import { DecorAnime } from "@/components/DecorAnime";
+import { FiltreEtatClub, type EtatFiltre } from "@/components/clubs/FiltreEtatClub";
 import {
   chargerAnnuaire,
   chargerCarteClubs,
@@ -64,13 +65,6 @@ const types: Record<
 const ORDRE_TYPES = Object.keys(types) as TypeEtablissement[];
 
 const APERCU = 30;
-
-type EtatFiltre = "tous" | "actif" | "en_constitution";
-const etats = (): { v: EtatFiltre; t: string }[] => [
-  { v: "tous", t: m.carte_clubs_etat_tous() },
-  { v: "actif", t: m.carte_clubs_etat_actif() },
-  { v: "en_constitution", t: m.carte_clubs_etat_constitution() },
-];
 
 // Les statuts des établissements et les clubs actifs de chaque DRE, lus dans la carte de l'API.
 function lireCarte(carte: Carte | null) {
@@ -160,9 +154,14 @@ function CarteDesClubs() {
       rechercheDansDre && dre ? chercher(index, qDre).filter((e) => e.dre.code === dre.code) : [],
     [index, qDre, rechercheDansDre, dre],
   );
-  const liste = (rechercheDansDre ? trouvesDansDre : (iesg?.etablissements ?? [])).filter(
-    (e) => etat === "tous" || statuts.get(e.id)?.statut === etat,
-  );
+  const avantEtat = rechercheDansDre ? trouvesDansDre : (iesg?.etablissements ?? []);
+  const compteursEtat = {
+    tous: avantEtat.length,
+    actif: avantEtat.filter((e) => statuts.get(e.id)?.statut === "actif").length,
+    en_constitution: avantEtat.filter((e) => statuts.get(e.id)?.statut === "en_constitution")
+      .length,
+  };
+  const liste = avantEtat.filter((e) => etat === "tous" || statuts.get(e.id)?.statut === etat);
   const filtres = compterParType(liste, ORDRE_TYPES);
   const affiches = liste.filter((e) => !type || e.type === type);
   const visibles = toutVoir ? affiches : affiches.slice(0, APERCU);
@@ -497,7 +496,19 @@ function CarteDesClubs() {
                 </p>
               )}
 
-              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-bold">
+              <div className="mt-8">
+                <FiltreEtatClub
+                  etat={etat}
+                  compteurs={compteursEtat}
+                  onChange={(e) => {
+                    setEtat(e);
+                    setType(null);
+                    setToutVoir(false);
+                  }}
+                />
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-bold">
                 {[{ t: null, n: liste.length }, ...filtres].map((f) => {
                   const on = type === f.t;
                   return (
@@ -520,24 +531,6 @@ function CarteDesClubs() {
                     </button>
                   );
                 })}
-                <label className="ml-auto flex items-center gap-2 text-muted-foreground">
-                  <span className="sr-only">{m.carte_clubs_etat_club()}</span>
-                  <select
-                    value={etat}
-                    onChange={(e) => {
-                      setEtat(e.target.value as EtatFiltre);
-                      setType(null);
-                      setToutVoir(false);
-                    }}
-                    className="h-10 rounded-full border-2 border-border bg-white px-4 text-sm font-bold text-ink outline-none transition focus:border-logo-blue"
-                  >
-                    {etats().map((o) => (
-                      <option key={o.v} value={o.v}>
-                        {o.t}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               </div>
 
               <ol className="mt-4 grid border-t sm:grid-cols-2 sm:gap-x-8 xl:grid-cols-3">

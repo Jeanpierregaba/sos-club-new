@@ -1340,21 +1340,11 @@ export const supprimerRessource = (id: string) =>
   envoyerJson<void>(`${GESTION_BIBLIOTHEQUE}/${id}`, undefined, "DELETE");
 export const retirerCouvertureRessource = (id: string) =>
   envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/couverture`, undefined, "DELETE");
-export const soumettreRessource = (id: string) =>
-  envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/soumettre`);
 export const reprendreRessource = (id: string) =>
   envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/reprendre`);
-export const approuverRessource = (
-  id: string,
-  entree: { validateur_nom: string; validateur_qualite: string },
-) => envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/approuver`, entree);
-// Spec 069 : réservé au super administrateur, depuis un brouillon.
-export const publierRessourceDirectement = (
-  id: string,
-  entree: { validateur_nom: string; validateur_qualite: string },
-) => envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/publier`, entree);
-export const refuserRessource = (id: string, motif: string) =>
-  envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/refuser`, { motif });
+// Spec 073 : depuis un brouillon, par qui a le droit « approuver » ; la ressource part en ligne aussitôt.
+export const publierRessource = (id: string) =>
+  envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/publier`);
 export const depublierRessource = (id: string, motif: string) =>
   envoyerJson<RessourceGestion>(`${GESTION_BIBLIOTHEQUE}/${id}/depublier`, { motif });
 // Relecture par l'équipe, quel que soit l'état ; `v` change avec le fichier, pour ne pas revoir l'ancien.

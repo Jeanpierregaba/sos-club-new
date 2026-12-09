@@ -6,14 +6,12 @@ import {
   EyeOff,
   Pencil,
   Send,
-  ShieldCheck,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { Champ, CHAMP_ADMIN, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
+import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { ChampsRessource } from "@/components/bibliotheque/ChampsRessource";
 import { DepotFichier } from "@/components/bibliotheque/DepotFichier";
@@ -23,8 +21,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { peut } from "@/lib/admin";
 import {
-  approuverRessource,
-  publierRessourceDirectement,
   chargerAxes,
   chargerRessource,
   deposerFichierRessource,
@@ -32,17 +28,22 @@ import {
   ErreurApi,
   MESSAGE_INDISPONIBLE,
   modifierRessource,
-  refuserRessource,
+  publierRessource,
   reprendreRessource,
   retirerCouvertureRessource,
-  soumettreRessource,
   supprimerRessource,
   urlCouvertureGestion,
   urlRelectureRessource,
   type AxePublic,
   type RessourceEntree,
 } from "@/lib/api/client";
-import { CATEGORIES, pages, tailleLisible, telechargements } from "@/lib/bibliotheque";
+import {
+  actionsRessource,
+  CATEGORIES,
+  pages,
+  tailleLisible,
+  telechargements,
+} from "@/lib/bibliotheque";
 import { dateCourte } from "@/lib/dates";
 
 export const Route = createFileRoute("/_connecte/admin/bibliotheque/$id")({
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/_connecte/admin/bibliotheque/$id")({
   component: FicheRessource,
 });
 
-type Dialogue = null | "infos" | "approuver" | "refuser" | "depublier";
+type Dialogue = null | "infos" | "publier" | "depublier";
 
 function FicheRessource() {
   const { ressource, axes } = Route.useLoaderData();
@@ -69,17 +70,17 @@ function FicheRessource() {
   const [enCours, setEnCours] = useState(false);
   const [dialogue, setDialogue] = useState<Dialogue>(null);
   const [entree, setEntree] = useState<RessourceEntree>(ressource);
-  const [validateurNom, setValidateurNom] = useState("");
-  const [validateurQualite, setValidateurQualite] = useState("");
-  // Gardé à part du dialogue : le titre ne doit pas changer pendant que la fenêtre se ferme.
-  const [direct, setDirect] = useState(false);
 
   const rafraichir = () => router.invalidate();
   const brouillon = ressource.etat === "brouillon";
   const redaction = brouillon && peut(admin, "bibliotheque", "modifier");
+  const possibles = actionsRessource(ressource, {
+    modifier: peut(admin, "bibliotheque", "modifier"),
+    depublier: peut(admin, "bibliotheque", "depublier"),
+  });
   const axe = axes.find((a) => a.code === ressource.axe_code)?.libelle;
   const magazineSansCouverture = ressource.categorie === "magazine" && !ressource.a_couverture;
-  const pretPourSoumission = ressource.fichier_octets !== null && !magazineSansCouverture;
+  const pretAPublier = ressource.fichier_octets !== null && !magazineSansCouverture;
 
   async function agir(action: () => Promise<unknown>) {
     setErreur(null);
@@ -106,7 +107,7 @@ function FicheRessource() {
   }
 
   const actions: ReactNode[] = [];
-  if (redaction)
+  if (possibles.includes("infos"))
     actions.push(
       <Button
         key="infos"
@@ -120,36 +121,19 @@ function FicheRessource() {
         <Pencil className="size-4" /> Informations
       </Button>,
     );
-  if (brouillon && peut(admin, "bibliotheque", "soumettre"))
-    actions.push(
-      <Button
-        key="soumettre"
-        className="rounded-full font-bold"
-        disabled={enCours || !pretPourSoumission}
-        onClick={() => void agir(() => soumettreRessource(ressource.id))}
-      >
-        <Send className="size-4" /> Soumettre pour publication
-      </Button>,
-    );
-  // Spec 069 : le super administrateur publie sans attendre un autre membre de l'équipe.
-  if (brouillon && ressource.publication_directe)
+  // Spec 073 : plus de file de validation ; qui a le droit « approuver » publie le brouillon en un clic.
+  if (possibles.includes("publier"))
     actions.push(
       <Button
         key="publier"
         className="rounded-full font-bold"
-        disabled={enCours || !pretPourSoumission}
-        onClick={() => {
-          setDirect(true);
-          setDialogue("approuver");
-        }}
+        disabled={enCours || !pretAPublier}
+        onClick={() => setDialogue("publier")}
       >
-        <ShieldCheck className="size-4" /> Publier directement
+        <Send className="size-4" /> Publier
       </Button>,
     );
-  if (
-    (ressource.etat === "soumis" || ressource.etat === "depublie") &&
-    peut(admin, "bibliotheque", "soumettre")
-  )
+  if (possibles.includes("reprendre"))
     actions.push(
       <Button
         key="reprendre"
@@ -161,29 +145,7 @@ function FicheRessource() {
         <Undo2 className="size-4" /> Reprendre en brouillon
       </Button>,
     );
-  if (ressource.etat === "soumis" && peut(admin, "bibliotheque", "approuver"))
-    actions.push(
-      <Button
-        key="approuver"
-        className="rounded-full font-bold"
-        disabled={ressource.contributeur && !ressource.publication_directe}
-        onClick={() => {
-          setDirect(false);
-          setDialogue("approuver");
-        }}
-      >
-        <ShieldCheck className="size-4" /> Publier
-      </Button>,
-      <Button
-        key="refuser"
-        variant="outline"
-        className="rounded-full font-bold"
-        onClick={() => setDialogue("refuser")}
-      >
-        <X className="size-4" /> Refuser
-      </Button>,
-    );
-  if (ressource.etat === "publie" && peut(admin, "bibliotheque", "depublier"))
+  if (possibles.includes("depublier"))
     actions.push(
       <Button
         key="depublier"
@@ -194,7 +156,7 @@ function FicheRessource() {
         <EyeOff className="size-4" /> Dépublier
       </Button>,
     );
-  if (redaction && !ressource.deja_publiee)
+  if (possibles.includes("supprimer"))
     actions.push(
       <Button
         key="supprimer"
@@ -231,12 +193,13 @@ function FicheRessource() {
         </div>
         <h2 className="font-display text-2xl text-ink">{ressource.titre}</h2>
         {ressource.description && <p className="text-muted-foreground">{ressource.description}</p>}
-        {ressource.etat === "publie" && ressource.validateur_nom && (
+        {ressource.etat === "publie" && (
           <p className="flex items-center gap-2 text-sm">
-            <CheckCircle2 className="size-4 text-primary" /> Validé par {ressource.validateur_nom} (
-            {ressource.validateur_qualite})
-            {ressource.publie_le && `, en ligne depuis le ${dateCourte(ressource.publie_le)}`} ·{" "}
-            {telechargements(ressource.telechargements)}
+            <CheckCircle2 className="size-4 text-primary" />
+            {ressource.publie_le
+              ? `En ligne depuis le ${dateCourte(ressource.publie_le)}`
+              : "En ligne"}{" "}
+            · {telechargements(ressource.telechargements)}
           </p>
         )}
         {ressource.motif && ressource.etat !== "publie" && (
@@ -244,19 +207,17 @@ function FicheRessource() {
             <strong>Motif :</strong> {ressource.motif}
           </p>
         )}
-        {ressource.etat === "soumis" &&
-          ressource.contributeur &&
-          !ressource.publication_directe &&
-          peut(admin, "bibliotheque", "approuver") && (
-            <p className="text-sm text-muted-foreground">
-              Tu as préparé cette ressource : un autre membre de l'équipe doit la publier.
-            </p>
-          )}
-        {brouillon && !pretPourSoumission && (
+        {brouillon && !pretAPublier && (
           <p className="text-sm text-muted-foreground">
             {ressource.fichier_octets === null
-              ? "Dépose le PDF avant de soumettre."
-              : "Un magazine a besoin d'une couverture avant d'être soumis."}
+              ? "Dépose le PDF avant de publier."
+              : "Un magazine a besoin d'une couverture avant d'être publié."}
+          </p>
+        )}
+        {brouillon && pretAPublier && !ressource.peut_publier && (
+          <p className="text-sm text-muted-foreground">
+            Le brouillon est prêt : un membre de l'équipe qui a le droit de publier le mettra en
+            ligne.
           </p>
         )}
         <div className="flex flex-wrap gap-2 pt-2">{actions}</div>
@@ -364,55 +325,17 @@ function FicheRessource() {
       </DialogueFormulaire>
 
       <DialogueFormulaire
-        ouvert={dialogue === "approuver"}
-        onOuvert={(o) => setDialogue(o ? "approuver" : null)}
-        titre={direct ? "Publier directement cette ressource" : "Publier cette ressource"}
-        description={
-          direct
-            ? "Elle sera en ligne tout de suite, sans relecture par un autre membre de l'équipe. Nomme la personne qui a validé le contenu : son nom s'affiche avec la ressource."
-            : "Nomme la personne qui a validé le contenu : son nom s'affiche avec la ressource."
-        }
+        ouvert={dialogue === "publier"}
+        onOuvert={(o) => setDialogue(o ? "publier" : null)}
+        titre="Publier cette ressource"
+        description="Elle sera en ligne tout de suite dans la bibliothèque, à lire et à télécharger."
         bouton="Publier"
         onEnvoie={async () => {
-          const validateur = {
-            validateur_nom: validateurNom,
-            validateur_qualite: validateurQualite,
-          };
-          if (direct) await publierRessourceDirectement(ressource.id, validateur);
-          else await approuverRessource(ressource.id, validateur);
-          await rafraichir();
-        }}
-      >
-        <Champ libelle="Nom du validateur">
-          <input
-            className={CHAMP_ADMIN}
-            value={validateurNom}
-            maxLength={120}
-            onChange={(e) => setValidateurNom(e.target.value)}
-          />
-        </Champ>
-        <Champ libelle="Qualité (ex. médecin de santé publique)">
-          <input
-            className={CHAMP_ADMIN}
-            value={validateurQualite}
-            maxLength={120}
-            onChange={(e) => setValidateurQualite(e.target.value)}
-          />
-        </Champ>
-      </DialogueFormulaire>
-
-      <DialogueMotif
-        ouvert={dialogue === "refuser"}
-        onOuvert={(o) => setDialogue(o ? "refuser" : null)}
-        titre="Refuser cette ressource"
-        description="Elle revient en brouillon ; la personne qui l'a soumise reçoit ton motif."
-        bouton="Refuser"
-        danger
-        onConfirme={async (motif) => {
-          await refuserRessource(ressource.id, motif);
+          await publierRessource(ressource.id);
           await rafraichir();
         }}
       />
+
       <DialogueMotif
         ouvert={dialogue === "depublier"}
         onOuvert={(o) => setDialogue(o ? "depublier" : null)}

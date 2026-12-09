@@ -230,8 +230,9 @@ def test_le_seed_prepare_quatre_ressources_de_test_une_seule_fois(
     en_base(semer)
 
     ressources = en_base(lambda db: db.scalars(select(Ressource))).all()
-    # Les quatre de la bibliothèque, et le fascicule du parcours de certification (spec 029).
-    assert sorted(r.etat.value for r in ressources) == ["publie", "publie", "publie", "publie", "soumis"]
+    # Les quatre de la bibliothèque (dont un brouillon à publier, spec 073), et le fascicule du parcours de
+    # certification (spec 029).
+    assert sorted(r.etat.value for r in ressources) == ["brouillon", "publie", "publie", "publie", "publie"]
     assert all(r.contenu_de_test and r.titre.startswith("[Test]") for r in ressources)
     # Les PDF générés passent le contrôle des dépôts, et les magazines ont leur couverture.
     for r in ressources:

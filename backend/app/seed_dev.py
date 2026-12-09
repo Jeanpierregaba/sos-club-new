@@ -30,7 +30,7 @@ from app.agenda.schemas import ChampsEvenement
 from app.agenda.service import copier as copier_evenement
 from app.articles.models import ArticleALaUne
 from app.bibliotheque import livres_officiels
-from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
+from app.bibliotheque.models import VALIDATEUR_NEUTRE, CategorieRessource, EtatRessource, Ressource
 from app.clubs import activation
 from app.clubs.models import CLUB_EN_SERVICE, Adhesion, Club, ClubAxe, EtatAdhesion, EtatClub
 from app.clubs.requetes import encadreurs_actifs
@@ -627,7 +627,7 @@ async def _preparer_bibliotheque(db: AsyncSession) -> None:
         ("[Test] Magazine de démonstration n° 2", CategorieRessource.magazine, EtatRessource.publie, (46, 140, 90)),
         ("[Test] Magazine de démonstration n° 1", CategorieRessource.magazine, EtatRessource.publie, (40, 90, 170)),
         ("[Test] Guide d'action de démonstration", CategorieRessource.guide, EtatRessource.publie, None),
-        ("[Test] Fiche pratique à publier", CategorieRessource.fiche, EtatRessource.soumis, None),
+        ("[Test] Fiche pratique à publier", CategorieRessource.fiche, EtatRessource.brouillon, None),
     )
     for rang, (titre, categorie, etat, couleur) in enumerate(ressources):
         identifiant = uuid7()
@@ -649,9 +649,7 @@ async def _preparer_bibliotheque(db: AsyncSession) -> None:
                 categorie=categorie, axe_code="sante-environnement" if categorie is CategorieRessource.guide else None,
                 parution=f"N° {2 - rang}" if categorie is CategorieRessource.magazine else None, etat=etat,
                 contenu_de_test=True, contributeurs=[pedagogie], fichier_cle=cle, fichier_octets=len(octets), pages=1,
-                couverture_grande=grande, couverture_vignette=vignette, soumis_par=pedagogie, soumis_le=maintenant,
-                validateur_nom="Compte de test" if publiee else None,
-                validateur_qualite="Contenu de démonstration" if publiee else None,
+                couverture_grande=grande, couverture_vignette=vignette, **(VALIDATEUR_NEUTRE if publiee else {}),
                 # Le premier magazine est le plus récent.
                 publie_le=maintenant.replace(microsecond=0) - timedelta(days=rang) if publiee else None,
                 deja_publiee=publiee,
@@ -688,9 +686,8 @@ async def _preparer_certification(db: AsyncSession) -> None:
         Ressource(
             id=identifiant, titre=titre, description="Fascicule de démonstration pour essayer le parcours.",
             categorie=CategorieRessource.fascicule, etat=EtatRessource.publie, contenu_de_test=True,
-            contributeurs=[pedagogie], fichier_cle=cle, fichier_octets=len(octets), pages=1, soumis_par=pedagogie,
-            soumis_le=maintenant, validateur_nom="Compte de test", validateur_qualite="Contenu de démonstration",
-            publie_le=maintenant.replace(microsecond=0), deja_publiee=True,
+            contributeurs=[pedagogie], fichier_cle=cle, fichier_octets=len(octets), pages=1, decide_par=pedagogie,
+            decide_le=maintenant, **VALIDATEUR_NEUTRE, publie_le=maintenant.replace(microsecond=0), deja_publiee=True,
         )
     )  # fmt: skip
     await db.flush()

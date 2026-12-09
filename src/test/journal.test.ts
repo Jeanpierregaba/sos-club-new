@@ -95,7 +95,7 @@ describe("libellés du journal d'audit", () => {
     );
     expect(APPELS_INDIRECTS["quiz/banque.py"]).toContain("quiz_approuve");
     expect(APPELS_INDIRECTS["certification/gestion.py"]).toContain("certificat_revoque");
-    expect(APPELS_INDIRECTS["bibliotheque/gestion.py"]).toContain("bibliotheque_approuvee");
+    expect(APPELS_INDIRECTS["bibliotheque/gestion.py"]).toContain("bibliotheque_publiee");
   });
 
   it("aucun appel ne construit son action hors des fichiers connus", () => {

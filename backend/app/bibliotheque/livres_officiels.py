@@ -1,6 +1,6 @@
 """Les 4 livres de l'Académie Génie Imhotep (spec 050), publiés dans la bibliothèque au déploiement.
 
-Documents officiels fournis par AIMES-AFRIQUE : ils sont publiés avec leur validateur, comme la banque de questions.
+Documents officiels fournis par AIMES-AFRIQUE, publiés d'office (sans validateur nommé depuis la spec 073).
 Le PDF passe par le même contrôle qu'un dépôt du back office (`fichiers.pdf`) et c'est sa version réécrite qui est
 stockée ; la couverture (la première page) est préparée comme une couverture déposée.
 
@@ -25,14 +25,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 # Les tables que `ressource` référence (axe, utilisateur), pour un lancement hors de l'API.
 import app.comptes.models
 import app.referentiel.models  # noqa: F401
-from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
+from app.bibliotheque.models import VALIDATEUR_NEUTRE, CategorieRessource, EtatRessource, Ressource
 from app.db import SessionLocal
 from app.fichiers import images, pdf
 from app.fichiers.stockage import Stockage, StockageIndisponible, stockage
 
 DOSSIER = Path(__file__).resolve().parent / "livres"
-VALIDATEUR = "AIMES-AFRIQUE — Clubs Santé SOS Docteur TV"
-QUALITE = "Document officiel de l'Académie Génie Imhotep"
 AXE = "genie-imhotep"
 
 
@@ -95,7 +93,7 @@ async def _publier(db: AsyncSession, disque: Stockage, livre: Livre, maintenant:
                 categorie=CategorieRessource.fascicule, axe_code=AXE, parution=livre.parution,
                 etat=EtatRessource.publie, contenu_de_test=False, fichier_cle=document,
                 fichier_octets=len(infos.octets), pages=infos.pages, couverture_grande=grande,
-                couverture_vignette=vignette, validateur_nom=VALIDATEUR, validateur_qualite=QUALITE,
+                couverture_vignette=vignette, **VALIDATEUR_NEUTRE,
                 publie_le=maintenant, deja_publiee=True,
             )
         )  # fmt: skip

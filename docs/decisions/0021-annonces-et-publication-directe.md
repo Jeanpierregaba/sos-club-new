@@ -1,6 +1,6 @@
 # 0021 — Publication directe par le super administrateur et annonces en popup
 
-- **Statut** : Accepté (spec 069)
+- **Statut** : Accepté (spec 069), amendé le 2026-12-09 (spec 073)
 - **Date** : 2026-12-08
 
 ## Contexte
@@ -53,3 +53,19 @@ Pour les annonces :
 - Une annonce publiée par erreur est visible par tous les visiteurs jusqu'à son arrêt. Elle s'arrête en un clic
   (« Arrêter maintenant ») et disparaît aussitôt de l'API publique.
 - Un nouveau type d'image publique, à suivre dans `docs/SECURITY.md`.
+
+## Amendement du 2026-12-09 (spec 073)
+
+Le porteur du projet retire la file de validation de la bibliothèque. Un collaborateur qui a le droit « Bibliothèque :
+approuver » (sensible, double authentification) publie un brouillon prêt en un clic, y compris un document qu'il a
+préparé ; l'option 3 écartée plus haut devient donc la règle. L'état « soumis » et le droit « soumettre »
+disparaissent ; les documents en attente reviennent en brouillon. Aucun validateur n'est plus demandé ni affiché :
+les noms déjà saisis restent en base, comme historique, et ne sortent plus de l'API. La publication est journalisée
+(`bibliotheque_publiee`). Les quiz et les articles de l'équipe gardent leur règle à deux personnes.
+
+Pour que la version précédente de l'API reste utilisable en cas de retour arrière du déploiement, chaque publication
+écrit un validateur neutre (« Équipe nationale »), que l'API ne renvoie pas, et la contrainte « publiée complète » ne
+change pas. Pendant un tel retour arrière, seule l'action « Soumettre » de l'ancienne version échoue.
+
+Risque accepté : un document peut partir en ligne sans second regard. Il se dépublie en un clic, et seuls les
+collaborateurs à qui le super administrateur a donné « approuver » peuvent publier.

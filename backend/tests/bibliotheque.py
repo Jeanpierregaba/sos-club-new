@@ -20,10 +20,10 @@ PREPARATION = {
     ("bibliotheque", "consulter"),
     ("bibliotheque", "creer"),
     ("bibliotheque", "modifier"),
-    ("bibliotheque", "soumettre"),
 }
 PUBLICATION = {("bibliotheque", "consulter"), ("bibliotheque", "approuver"), ("bibliotheque", "depublier")}
-APPROBATION = {"validateur_nom": "Dr Afi Mensah", "validateur_qualite": "Médecin de santé publique"}
+# Historique de la spec 028 : une ressource publiée avant la spec 073 garde son validateur en base.
+VALIDATEUR = {"validateur_nom": "Dr Afi Mensah", "validateur_qualite": "Médecin de santé publique"}
 
 
 def pdf(pages: int = 1, *, javascript: bool = False) -> bytes:
@@ -93,8 +93,8 @@ def creer_ressource(
             couverture_grande=grande,
             couverture_vignette=vignette,
             telechargements=telechargements,
-            validateur_nom=APPROBATION["validateur_nom"] if publiee else None,
-            validateur_qualite=APPROBATION["validateur_qualite"] if publiee else None,
+            validateur_nom=VALIDATEUR["validateur_nom"] if publiee else None,
+            validateur_qualite=VALIDATEUR["validateur_qualite"] if publiee else None,
             publie_le=(publie_le or datetime.now(UTC)) if publiee else None,
             deja_publiee=publiee,
         )

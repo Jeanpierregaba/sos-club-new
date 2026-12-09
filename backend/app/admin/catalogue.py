@@ -57,8 +57,8 @@ MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
     # Archive des rapports (spec 038) : les décisions passent par la modération ; ici, lire et exporter.
     "rapports": ("Rapports d'activités", (C, E)),
     "quiz": ("Quiz et certification", (C, CR, M, S, A, D)),
-    # Bibliothèque (spec 028) : publiée à deux personnes, comme les quiz.
-    "bibliotheque": ("Bibliothèque", (C, CR, M, S, A, D)),
+    # Bibliothèque (spec 028) : depuis la spec 073, « Approuver » publie un brouillon aussitôt, sans file.
+    "bibliotheque": ("Bibliothèque", (C, CR, M, A, D)),
     "points": ("Points et classements", (C, M)),
     # Vérification des encadreurs (spec 018) : un collaborateur de DRE ne voit que les demandes de sa DRE.
     "encadreurs": ("Encadrants à vérifier", (C, A)),
@@ -147,6 +147,7 @@ NOTES: dict[str, str] = {
     "referentiel": "Les DRE, IESG, axes et types d'activité. Les lire demande « Clubs et DRE : consulter ».",
     "genie_imhotep": "« Créer », la clôture et les joueurs primés : niveau national seulement. Une DRE ne saisit que"
     " les 4 premières phases, entre ses clubs.",
+    "bibliotheque": "« Approuver » publie un document aussitôt, sans relecture ; sans lui, on prépare des brouillons.",
     "annonces": "Niveau national seulement. « Créer » et « Modifier » publient sur tout le site, sans relecture.",
 }
 
@@ -190,8 +191,8 @@ LIBELLES_ROLES: dict[RoleDepart, str] = {
 }
 
 _TABLEAU = {("tableau_de_bord", C)}
-# Préparer une ressource ; la publier reste à un autre collaborateur.
-_PREPARER_BIBLIOTHEQUE = {("bibliotheque", C), ("bibliotheque", CR), ("bibliotheque", M), ("bibliotheque", S)}
+# Préparer une ressource ; la publier demande « approuver » (spec 073).
+_PREPARER_BIBLIOTHEQUE = {("bibliotheque", C), ("bibliotheque", CR), ("bibliotheque", M)}
 
 # Modules ajoutés par la spec 060, puis le championnat (spec 068) et les annonces (spec 069) : aucun rôle ne les reçoit
 # d'office, comme dans leur migration ; le super-administrateur les attribue.

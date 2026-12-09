@@ -28,14 +28,13 @@ def test_un_visiteur_voit_les_ressources_publiees_des_plus_recentes_aux_plus_anc
 ) -> None:
     creer_ressource(en_base, titre="Ancienne", publie_le=il_y_a(10))
     creer_ressource(en_base, titre="Récente", publie_le=il_y_a(1))
-    for etat in (EtatRessource.brouillon, EtatRessource.soumis, EtatRessource.depublie):
+    for etat in (EtatRessource.brouillon, EtatRessource.depublie):
         creer_ressource(en_base, etat=etat, titre=f"Cachée {etat}")
 
     corps = client.get(PUBLIC).json()
 
     assert [r["titre"] for r in corps["ressources"]] == ["Récente", "Ancienne"]
     premiere = corps["ressources"][0]
-    assert premiere["validateur_nom"] == "Dr Afi Mensah"
     assert premiere["pages"] == 2
     assert premiere["fichier_octets"] > 0
     assert premiere["couverture"] is None
@@ -47,6 +46,8 @@ def test_la_liste_ne_montre_rien_de_la_preparation(client: TestClient, en_base: 
     [ressource] = client.get(PUBLIC).json()["ressources"]
 
     assert not {"contributeurs", "soumis_par", "decide_par", "motif", "fichier_cle", "etat"} & ressource.keys()
+    # Spec 073 : la personne qui avait validé le document n'apparaît plus, même quand la base la garde.
+    assert not {"validateur_nom", "validateur_qualite"} & ressource.keys()
 
 
 def test_la_liste_se_filtre_par_categorie_et_par_axe(client: TestClient, en_base: Callable[..., Any]) -> None:
@@ -124,7 +125,7 @@ def test_lire_ouvre_le_pdf_dans_le_navigateur_et_compte_aussi(client: TestClient
     assert compteur(en_base, ressource) == 1
 
 
-@pytest.mark.parametrize("etat", [EtatRessource.brouillon, EtatRessource.soumis, EtatRessource.depublie])
+@pytest.mark.parametrize("etat", [EtatRessource.brouillon, EtatRessource.depublie])
 def test_le_fichier_dune_ressource_hors_ligne_repond_404(
     client: TestClient, en_base: Callable[..., Any], etat: EtatRessource
 ) -> None:

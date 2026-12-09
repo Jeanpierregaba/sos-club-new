@@ -46,7 +46,8 @@ ne doit JAMAIS enfreindre, quelle que soit la demande. Les règles déjà impos�
 - Ne jamais écrire de points ailleurs que dans le journal `mouvement_points`, via le domaine `points`
   (ADR-0004), ni calculer un résultat de quiz ou de score dans le navigateur.
 - Ne jamais inventer un contenu médical présenté comme réel : quiz, article et fiche de test sont
-  signalés comme tels, et rien n'est publié sans validation de l'équipe nationale.
+  signalés comme tels, et rien n'est publié sans validation de l'équipe nationale. Pour la bibliothèque, la
+  publication par un collaborateur qui a le droit « Bibliothèque : approuver » vaut cette validation (spec 073).
 - Tous les textes du site tutoient, sans exception.
 - On ne supprime pas un élément du référentiel (DRE, IESG, établissement, axe) : on le désactive, pour
   qu'il reste attaché à tout ce qui le référence (spec 016).

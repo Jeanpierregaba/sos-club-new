@@ -16130,49 +16130,6 @@
         }
       }
     },
-    "/api/admin/bibliotheque/{ressource_id}/soumettre": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Soumettre",
-        "operationId": "soumettre_api_admin_bibliotheque__ressource_id__soumettre_post",
-        "parameters": [
-          {
-            "name": "ressource_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Ressource Id"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RessourceGestion"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/bibliotheque/{ressource_id}/reprendre": {
       "post": {
         "tags": [
@@ -16216,66 +16173,13 @@
         }
       }
     },
-    "/api/admin/bibliotheque/{ressource_id}/approuver": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Approuver",
-        "operationId": "approuver_api_admin_bibliotheque__ressource_id__approuver_post",
-        "parameters": [
-          {
-            "name": "ressource_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Ressource Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Approbation"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RessourceGestion"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/admin/bibliotheque/{ressource_id}/publier": {
       "post": {
         "tags": [
           "admin"
         ],
         "summary": "Publier",
-        "description": "Spec 069 : le super administrateur publie un brouillon directement, en nommant le validateur.",
+        "description": "Spec 073 : le brouillon prêt part en ligne aussitôt.",
         "operationId": "publier_api_admin_bibliotheque__ressource_id__publier_post",
         "parameters": [
           {
@@ -16289,69 +16193,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Approbation"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RessourceGestion"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/admin/bibliotheque/{ressource_id}/refuser": {
-      "post": {
-        "tags": [
-          "admin"
-        ],
-        "summary": "Refuser",
-        "operationId": "refuser_api_admin_bibliotheque__ressource_id__refuser_post",
-        "parameters": [
-          {
-            "name": "ressource_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Ressource Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Motif"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -29585,7 +29426,6 @@
         "type": "string",
         "enum": [
           "brouillon",
-          "soumis",
           "publie",
           "depublie"
         ],
@@ -41209,18 +41049,6 @@
             "type": "integer",
             "title": "Telechargements"
           },
-          "soumis_le": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Soumis Le"
-          },
           "decide_le": {
             "anyOf": [
               {
@@ -41244,28 +41072,6 @@
             ],
             "title": "Motif"
           },
-          "validateur_nom": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Validateur Nom"
-          },
-          "validateur_qualite": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Validateur Qualite"
-          },
           "publie_le": {
             "anyOf": [
               {
@@ -41287,13 +41093,9 @@
             "format": "date-time",
             "title": "Modifie Le"
           },
-          "contributeur": {
+          "peut_publier": {
             "type": "boolean",
-            "title": "Contributeur"
-          },
-          "publication_directe": {
-            "type": "boolean",
-            "title": "Publication Directe"
+            "title": "Peut Publier"
           }
         },
         "type": "object",
@@ -41310,16 +41112,12 @@
           "pages",
           "a_couverture",
           "telechargements",
-          "soumis_le",
           "decide_le",
           "motif",
-          "validateur_nom",
-          "validateur_qualite",
           "publie_le",
           "deja_publiee",
           "modifie_le",
-          "contributeur",
-          "publication_directe"
+          "peut_publier"
         ],
         "title": "RessourceGestion"
       },
@@ -41387,14 +41185,6 @@
             "format": "date-time",
             "title": "Publie Le"
           },
-          "validateur_nom": {
-            "type": "string",
-            "title": "Validateur Nom"
-          },
-          "validateur_qualite": {
-            "type": "string",
-            "title": "Validateur Qualite"
-          },
           "contenu_de_test": {
             "type": "boolean",
             "title": "Contenu De Test"
@@ -41423,8 +41213,6 @@
           "pages",
           "telechargements",
           "publie_le",
-          "validateur_nom",
-          "validateur_qualite",
           "contenu_de_test",
           "couverture"
         ],

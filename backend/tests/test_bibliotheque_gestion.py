@@ -1,5 +1,6 @@
-"""La gestion de la bibliothèque (spec 028) : préparée par un collaborateur, publiée par un autre qui nomme le
-validateur ; aucun accès pour les élèves, encadreurs, présidents et visiteurs."""
+"""La gestion de la bibliothèque (spec 028, puis 073) : un collaborateur prépare un brouillon ; celui qui a le droit
+« approuver » le publie en un clic, sans validateur nommé ; aucun accès pour les élèves, encadreurs, présidents et
+visiteurs."""
 
 import asyncio
 from collections.abc import Callable
@@ -14,14 +15,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.dependances import Acces
 from app.admin.models import JournalAudit
 from app.bibliotheque import gestion
-from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
-from app.bibliotheque.schemas import Approbation
+from app.bibliotheque.models import VALIDATEUR_NEUTRE, CategorieRessource, EtatRessource, Ressource
 from app.comptes.models import Utilisateur
 from app.config import settings
 from app.fichiers.stockage import Disque, StockageIndisponible
 from app.notifications.models import Notification
 from tests.bibliotheque import (
-    APPROBATION,
     GESTION,
     PREPARATION,
     PUBLICATION,
@@ -76,6 +75,14 @@ def brouillon(client: Any, infos: dict[str, Any] | None = None) -> dict[str, Any
     return reponse.json()
 
 
+@pytest.fixture
+def editeur(client: TestClient, creer_collaborateur: Callable[..., Utilisateur]) -> Utilisateur:
+    """Prépare et publie : la spec 073 n'exige plus un second collaborateur."""
+    utilisateur = creer_collaborateur("editeur", droits=PREPARATION | PUBLICATION, double_auth=True)
+    connecter_admin(client, "editeur")
+    return utilisateur
+
+
 def pret(client: Any, infos: dict[str, Any] | None = None, *, couverture: bool = False) -> dict[str, Any]:
     corps = brouillon(client, infos)
     corps = client.put(f"{GESTION}/{corps['id']}/fichier", **envoi_pdf()).json()
@@ -84,22 +91,15 @@ def pret(client: Any, infos: dict[str, Any] | None = None, *, couverture: bool =
     return corps
 
 
-def soumise(client: Any, infos: dict[str, Any] | None = None, *, couverture: bool = False) -> dict[str, Any]:
-    corps = pret(client, infos, couverture=couverture)
-    reponse = client.post(f"{GESTION}/{corps['id']}/soumettre")
-    assert reponse.status_code == 200, reponse.text
-    return reponse.json()
-
-
 # Préparer ---------------------------------------------------------------------------------------------------------
 
 
-def test_le_gestionnaire_cree_depose_et_soumet_une_ressource(
+def test_le_gestionnaire_cree_et_depose_un_brouillon(
     client: TestClient, gestionnaire: Utilisateur, en_base: Callable[..., Any], dossier_fichiers: Path
 ) -> None:
     corps = brouillon(client)
     assert corps["etat"] == "brouillon"
-    assert corps["contributeur"] is True
+    assert corps["peut_publier"] is False
     assert corps["fichier_octets"] is None
 
     corps = client.put(f"{GESTION}/{corps['id']}/fichier", **envoi_pdf(pdf(3))).json()
@@ -108,12 +108,8 @@ def test_le_gestionnaire_cree_depose_et_soumet_une_ressource(
     # Le PDF gardé est celui que le contrôle a réécrit ; sa taille est celle du fichier stocké.
     [stocke] = fichiers(dossier_fichiers)
     assert corps["fichier_octets"] == (dossier_fichiers / "ressources" / stocke).stat().st_size
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/soumettre")
-
-    assert reponse.status_code == 200
-    assert reponse.json()["etat"] == "soumis"
-    assert journal(en_base) == ["bibliotheque_creee", "bibliotheque_fichier_depose", "bibliotheque_soumise"]
+    assert journal(en_base) == ["bibliotheque_creee", "bibliotheque_fichier_depose"]
+    assert not {"validateur_nom", "validateur_qualite", "soumis_le"} & corps.keys()
 
 
 @pytest.mark.parametrize(
@@ -214,45 +210,6 @@ def test_une_couverture_illisible_est_refusee(client: TestClient, gestionnaire: 
     assert client.put(f"{GESTION}/{corps['id']}/couverture", **envoi_image(b"pas une image")).status_code == 422
 
 
-def test_une_ressource_sans_fichier_ne_se_soumet_pas(client: TestClient, gestionnaire: Utilisateur) -> None:
-    corps = brouillon(client)
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/soumettre")
-
-    assert reponse.status_code == 422
-    assert "PDF" in reponse.json()["detail"]
-
-
-def test_un_magazine_sans_couverture_ne_se_soumet_pas(client: TestClient, gestionnaire: Utilisateur) -> None:
-    corps = pret(client, {**INFOS, "categorie": "magazine"})
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/soumettre")
-
-    assert reponse.status_code == 422
-    assert "couverture" in reponse.json()["detail"]
-    corps = client.put(f"{GESTION}/{corps['id']}/couverture", **envoi_image()).json()
-    assert client.post(f"{GESTION}/{corps['id']}/soumettre").status_code == 200
-
-
-def test_une_ressource_soumise_ne_se_modifie_plus(client: TestClient, gestionnaire: Utilisateur) -> None:
-    corps = soumise(client, couverture=True)
-    rid = corps["id"]
-
-    assert client.put(f"{GESTION}/{rid}", json={**INFOS, "titre": "Autre"}).status_code == 409
-    assert client.put(f"{GESTION}/{rid}/fichier", **envoi_pdf()).status_code == 409
-    assert client.put(f"{GESTION}/{rid}/couverture", **envoi_image()).status_code == 409
-    assert client.delete(f"{GESTION}/{rid}/couverture").status_code == 409
-
-
-def test_le_gestionnaire_reprend_une_ressource_soumise(client: TestClient, gestionnaire: Utilisateur) -> None:
-    corps = soumise(client)
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/reprendre")
-
-    assert reponse.json()["etat"] == "brouillon"
-    assert client.put(f"{GESTION}/{corps['id']}", json={**INFOS, "titre": "Autre"}).status_code == 200
-
-
 def test_le_stockage_indisponible_repond_503_sans_rien_changer(
     client: TestClient, gestionnaire: Utilisateur, monkeypatch: pytest.MonkeyPatch, en_base: Callable[..., Any]
 ) -> None:
@@ -273,99 +230,122 @@ def test_le_stockage_indisponible_repond_503_sans_rien_changer(
 # Publier ----------------------------------------------------------------------------------------------------------
 
 
-def test_un_autre_collaborateur_publie_en_nommant_le_validateur(
+def test_qui_a_le_droit_publie_aussitot_sans_validateur(
     client: TestClient, gestionnaire: Utilisateur, publieur: Navigateur, en_base: Callable[..., Any]
 ) -> None:
-    corps = soumise(client)
+    corps = pret(client)
+    assert publieur.get(f"{GESTION}/{corps['id']}").json()["peut_publier"] is True
 
-    reponse = publieur.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION)
+    reponse = publieur.post(f"{GESTION}/{corps['id']}/publier")
+
+    assert reponse.status_code == 200, reponse.text
+    publiee = reponse.json()
+    assert (publiee["etat"], publiee["deja_publiee"]) == ("publie", True)
+    assert publiee["publie_le"] is not None
+    assert journal(en_base)[-1] == "bibliotheque_publiee"
+    [avis] = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
+    assert (avis.type, avis.lien) == ("bibliotheque_decision", f"/admin/bibliotheque/{corps['id']}")
+    publique = next(r for r in client.get("/api/bibliotheque").json()["ressources"] if r["id"] == corps["id"])
+    assert not {"validateur_nom", "validateur_qualite"} & publique.keys()
+    ressource = en_base(lambda db: db.get(Ressource, corps["id"]))
+    # Un validateur neutre, jamais renvoyé, pour que l'API d'avant la spec 073 lise encore la ligne (retour arrière).
+    assert (ressource.validateur_nom, ressource.validateur_qualite) == tuple(VALIDATEUR_NEUTRE.values())
+
+
+def test_on_publie_ce_quon_a_prepare(client: TestClient, editeur: Utilisateur, en_base: Callable[..., Any]) -> None:
+    corps = pret(client)
+    assert corps["peut_publier"] is True
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier")
 
     assert reponse.status_code == 200, reponse.text
     assert reponse.json()["etat"] == "publie"
-    assert reponse.json()["validateur_nom"] == "Dr Afi Mensah"
-    assert reponse.json()["deja_publiee"] is True
-    [avis] = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
-    assert avis.type == "bibliotheque_decision"
-    assert avis.lien == f"/admin/bibliotheque/{corps['id']}"
-    assert journal(en_base)[-1] == "bibliotheque_approuvee"
+    # Personne d'autre n'a préparé la ressource : aucune notification.
+    assert en_base(lambda db: db.scalars(select(Notification))).all() == []
 
 
-def test_qui_a_prepare_la_ressource_ne_la_publie_pas(
-    client: TestClient, creer_collaborateur: Callable[..., Utilisateur]
+def test_le_super_administrateur_publie(client: TestClient, creer_collaborateur: Callable[..., Utilisateur]) -> None:
+    creer_collaborateur("chef", super_admin=True, double_auth=True)
+    connecter_admin(client, "chef")
+    corps = pret(client)
+
+    assert client.post(f"{GESTION}/{corps['id']}/publier").json()["etat"] == "publie"
+
+
+def test_une_ressource_sans_fichier_ne_se_publie_pas(client: TestClient, editeur: Utilisateur) -> None:
+    corps = brouillon(client)
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier")
+
+    assert reponse.status_code == 422
+    assert reponse.json()["detail"] == "Dépose d'abord le PDF de la ressource."
+    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
+
+
+def test_un_magazine_sans_couverture_ne_se_publie_pas(client: TestClient, editeur: Utilisateur) -> None:
+    corps = pret(client, {**INFOS, "categorie": "magazine"})
+
+    reponse = client.post(f"{GESTION}/{corps['id']}/publier")
+
+    assert reponse.status_code == 422
+    assert "couverture" in reponse.json()["detail"]
+    corps = client.put(f"{GESTION}/{corps['id']}/couverture", **envoi_image()).json()
+    assert client.post(f"{GESTION}/{corps['id']}/publier").status_code == 200
+
+
+@pytest.mark.parametrize("etat", [EtatRessource.publie, EtatRessource.depublie])
+def test_seul_un_brouillon_se_publie(
+    client: TestClient, editeur: Utilisateur, en_base: Callable[..., Any], etat: EtatRessource
 ) -> None:
-    creer_collaborateur("tout", droits=PREPARATION | PUBLICATION, double_auth=True)
-    connecter_admin(client, "tout")
-    corps = soumise(client)
+    ressource = creer_ressource(en_base, etat=etat)
 
-    reponse = client.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION)
-
-    assert reponse.status_code == 403
-    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "soumis"
+    assert client.post(f"{GESTION}/{ressource.id}/publier").status_code == 409
 
 
-@pytest.mark.parametrize(
-    "approbation",
-    [
-        {},
-        {"validateur_nom": "Dr Afi Mensah"},
-        {"validateur_qualite": "Médecin"},
-        {**APPROBATION, "validateur_nom": " "},
-    ],
-)
-def test_lapprobation_exige_le_validateur(
-    client: TestClient, gestionnaire: Utilisateur, publieur: Navigateur, approbation: dict[str, str]
-) -> None:
-    corps = soumise(client)
+@pytest.mark.parametrize("chemin", ["soumettre", "approuver", "refuser"])
+def test_lancienne_file_de_validation_nexiste_plus(client: TestClient, editeur: Utilisateur, chemin: str) -> None:
+    corps = pret(client)
 
-    assert publieur.post(f"{GESTION}/{corps['id']}/approuver", json=approbation).status_code == 422
-
-
-def test_un_refus_renvoie_la_ressource_en_brouillon_avec_son_motif(
-    client: TestClient, gestionnaire: Utilisateur, publieur: Navigateur, en_base: Callable[..., Any]
-) -> None:
-    corps = soumise(client)
-
-    reponse = publieur.post(f"{GESTION}/{corps['id']}/refuser", json={"motif": "La source n'est pas citée."})
-
-    assert reponse.json()["etat"] == "brouillon"
-    assert reponse.json()["motif"] == "La source n'est pas citée."
-    [avis] = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
-    assert avis.message == "La source n'est pas citée."
+    assert client.post(f"{GESTION}/{corps['id']}/{chemin}", json={}).status_code in (404, 405)
 
 
 def test_depublier_puis_reprendre_et_republier(
     client: TestClient, gestionnaire: Utilisateur, publieur: Navigateur, en_base: Callable[..., Any]
 ) -> None:
-    corps = soumise(client)
-    publieur.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION)
+    corps = pret(client)
+    publieur.post(f"{GESTION}/{corps['id']}/publier")
 
     reponse = publieur.post(f"{GESTION}/{corps['id']}/depublier", json={"motif": "Chiffres à mettre à jour."})
 
     assert reponse.json()["etat"] == "depublie"
+    avis = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
+    assert [a.message for a in avis.all()][-1] == "Chiffres à mettre à jour."
     assert client.post(f"{GESTION}/{corps['id']}/reprendre").json()["etat"] == "brouillon"
     assert client.put(f"{GESTION}/{corps['id']}/fichier", **envoi_pdf(pdf(4))).status_code == 200
-    assert client.post(f"{GESTION}/{corps['id']}/soumettre").status_code == 200
-    # Le gestionnaire a de nouveau contribué ; le publieur, qui n'a rien préparé, peut republier.
-    assert publieur.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION).json()["pages"] == 4
+    assert publieur.post(f"{GESTION}/{corps['id']}/publier").json()["pages"] == 4
 
 
-def test_deux_approbations_simultanees_une_seule_passe(
+def test_seule_une_ressource_depubliee_se_reprend(
+    client: TestClient, gestionnaire: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    for etat in (EtatRessource.brouillon, EtatRessource.publie):
+        ressource = creer_ressource(en_base, etat=etat)
+        assert client.post(f"{GESTION}/{ressource.id}/reprendre").status_code == 409
+
+
+def test_deux_publications_simultanees_une_seule_passe(
     client: TestClient,
     gestionnaire: Utilisateur,
     creer_collaborateur: Callable[..., Utilisateur],
 ) -> None:
-    corps = soumise(client)
+    corps = pret(client)
     premier = creer_collaborateur("pub1", droits=PUBLICATION, double_auth=True)
     second = creer_collaborateur("pub2", droits=PUBLICATION, double_auth=True)
 
     async def decider(qui: Utilisateur) -> str:
-        from app.admin.models import Collaborateur
-
         async with AsyncSession(moteur_test, expire_on_commit=False) as db:
-            collaborateur = await db.scalar(select(Collaborateur).where(Collaborateur.utilisateur_id == qui.id))
-            acces = Acces(utilisateur=qui, collaborateur=collaborateur)  # type: ignore[arg-type]
             try:
-                await gestion.approuver(db, acces, corps["id"], Approbation(**APPROBATION), "test")
+                await gestion.publier(db, await acces_de(qui)(db), corps["id"], "test")
                 await asyncio.sleep(0.2)
                 await db.commit()
                 return "ok"
@@ -401,36 +381,6 @@ def acces_de(qui: Utilisateur) -> Any:
     return construire
 
 
-def test_une_approbation_pendant_une_reprise_en_brouillon_recoit_409(
-    client: TestClient, gestionnaire: Utilisateur, creer_collaborateur: Callable[..., Utilisateur]
-) -> None:
-    corps = soumise(client)
-    publieur = creer_collaborateur("pub1", droits=PUBLICATION, double_auth=True)
-
-    async def reprendre() -> str:
-        async with AsyncSession(moteur_test, expire_on_commit=False) as db:
-            await gestion.reprendre(db, await acces_de(gestionnaire)(db), corps["id"], "test")
-            await asyncio.sleep(0.2)
-            await db.commit()
-            return "reprise"
-
-    async def approuver() -> str:
-        await asyncio.sleep(0.05)
-        async with AsyncSession(moteur_test, expire_on_commit=False) as db:
-            try:
-                await gestion.approuver(db, await acces_de(publieur)(db), corps["id"], Approbation(**APPROBATION), "t")
-            except gestion.EtatInvalide:
-                return "conflit"
-            await db.commit()
-            return "approuvee"
-
-    async def scenario() -> list[str]:
-        return await asyncio.gather(reprendre(), approuver())
-
-    assert asyncio.run(scenario()) == ["reprise", "conflit"]
-    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
-
-
 def test_deux_depots_simultanes_ne_gardent_quun_fichier(
     client: TestClient, gestionnaire: Utilisateur, en_base: Callable[..., Any], dossier_fichiers: Path
 ) -> None:
@@ -457,10 +407,10 @@ def test_deux_depots_simultanes_ne_gardent_quun_fichier(
 # Relire et supprimer ------------------------------------------------------------------------------------------------
 
 
-def test_le_publieur_relit_le_pdf_soumis_sans_le_compter(
+def test_le_publieur_relit_le_pdf_dun_brouillon_sans_le_compter(
     client: TestClient, gestionnaire: Utilisateur, publieur: Navigateur, en_base: Callable[..., Any]
 ) -> None:
-    corps = soumise(client)
+    corps = pret(client)
 
     reponse = publieur.get(f"{GESTION}/{corps['id']}/fichier")
 
@@ -468,6 +418,20 @@ def test_le_publieur_relit_le_pdf_soumis_sans_le_compter(
     assert reponse.headers["content-type"] == "application/pdf"
     assert reponse.content.startswith(b"%PDF-")
     assert en_base(lambda db: db.get(Ressource, corps["id"])).telechargements == 0
+
+
+def test_la_liste_se_filtre_par_etat(
+    client: TestClient, gestionnaire: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    creer_ressource(en_base, etat=EtatRessource.brouillon, titre="En préparation")
+    creer_ressource(en_base, etat=EtatRessource.publie, titre="En ligne", categorie=CategorieRessource.fiche)
+
+    tout = client.get(GESTION).json()["ressources"]
+    brouillons = client.get(GESTION, params={"etat": "brouillon"}).json()["ressources"]
+
+    assert {r["titre"] for r in tout} == {"En préparation", "En ligne"}
+    assert [r["titre"] for r in brouillons] == ["En préparation"]
+    assert client.get(GESTION, params={"etat": "soumis"}).status_code == 422
 
 
 def test_supprimer_un_brouillon_jamais_publie_efface_ses_fichiers(
@@ -496,19 +460,6 @@ def test_une_ressource_deja_publiee_ne_se_supprime_pas(
     assert len(fichiers(dossier_fichiers)) == 1
 
 
-def test_la_liste_se_filtre_par_etat(
-    client: TestClient, gestionnaire: Utilisateur, en_base: Callable[..., Any]
-) -> None:
-    creer_ressource(en_base, etat=EtatRessource.soumis, titre="En attente")
-    creer_ressource(en_base, etat=EtatRessource.publie, titre="En ligne", categorie=CategorieRessource.fiche)
-
-    tout = client.get(GESTION).json()["ressources"]
-    file = client.get(GESTION, params={"etat": "soumis"}).json()["ressources"]
-
-    assert {r["titre"] for r in tout} == {"En attente", "En ligne"}
-    assert [r["titre"] for r in file] == ["En attente"]
-
-
 # Droits -----------------------------------------------------------------------------------------------------------
 
 ROUTES = [
@@ -522,10 +473,8 @@ ROUTES = [
     ("delete", f"{GESTION}/{{id}}/couverture", None),
     ("get", f"{GESTION}/{{id}}/fichier", None),
     ("get", f"{GESTION}/{{id}}/couverture/grande", None),
-    ("post", f"{GESTION}/{{id}}/soumettre", None),
     ("post", f"{GESTION}/{{id}}/reprendre", None),
-    ("post", f"{GESTION}/{{id}}/approuver", {"json": APPROBATION}),
-    ("post", f"{GESTION}/{{id}}/refuser", {"json": {"motif": "Pour voir."}}),
+    ("post", f"{GESTION}/{{id}}/publier", None),
     ("post", f"{GESTION}/{{id}}/depublier", {"json": {"motif": "Pour voir."}}),
 ]
 
@@ -543,7 +492,7 @@ def test_les_comptes_hors_equipe_ny_ont_pas_acces(
     chemin: str,
     options: dict[str, Any] | None,
 ) -> None:
-    ressource = creer_ressource(en_base, etat=EtatRessource.soumis, couverture=True)
+    ressource = creer_ressource(en_base, etat=EtatRessource.brouillon, couverture=True)
     if role == "encadreur":
         creer_encadreur("kodjo")
         connecter(client, "kodjo")
@@ -557,7 +506,7 @@ def test_les_comptes_hors_equipe_ny_ont_pas_acces(
 
     assert reponse.status_code == (401 if role == "visiteur" else 403)
     apres = en_base(lambda db: db.get(Ressource, ressource.id))
-    assert (apres.etat, apres.version) == (EtatRessource.soumis, ressource.version)
+    assert (apres.etat, apres.version) == (EtatRessource.brouillon, ressource.version)
 
 
 @pytest.mark.parametrize(
@@ -565,8 +514,8 @@ def test_les_comptes_hors_equipe_ny_ont_pas_acces(
     [
         ({("bibliotheque", "consulter")}, "post", GESTION, {"json": INFOS}),
         ({("bibliotheque", "consulter")}, "put", f"{GESTION}/{{id}}/fichier", envoi_pdf()),
-        ({("bibliotheque", "consulter"), ("bibliotheque", "creer")}, "post", f"{GESTION}/{{id}}/soumettre", None),
-        (PREPARATION, "post", f"{GESTION}/{{id}}/approuver", {"json": APPROBATION}),
+        ({("bibliotheque", "consulter"), ("bibliotheque", "creer")}, "post", f"{GESTION}/{{id}}/reprendre", None),
+        (PREPARATION, "post", f"{GESTION}/{{id}}/publier", None),
         (PREPARATION, "post", f"{GESTION}/{{id}}/depublier", {"json": {"motif": "Pour voir."}}),
         ({("quiz", "consulter")}, "get", GESTION, None),
     ],
@@ -592,133 +541,97 @@ def test_un_collaborateur_sans_le_droit_est_refuse(
 def test_publier_exige_la_double_authentification(
     client: TestClient, creer_collaborateur: Callable[..., Utilisateur], en_base: Callable[..., Any]
 ) -> None:
-    ressource = creer_ressource(en_base, etat=EtatRessource.soumis)
+    ressource = creer_ressource(en_base, etat=EtatRessource.brouillon)
     creer_collaborateur("sans2fa", droits=PUBLICATION)
     connecter_admin(client, "sans2fa")
 
-    reponse = client.post(f"{GESTION}/{ressource.id}/approuver", json=APPROBATION)
+    reponse = client.post(f"{GESTION}/{ressource.id}/publier")
 
     assert reponse.status_code == 403
     assert "double authentification" in reponse.json()["detail"]
 
 
-# Publication directe par le super administrateur (spec 069) -------------------------------------------------------
+# Migration (spec 073) ---------------------------------------------------------------------------------------------
 
 
-@pytest.fixture
-def chef(client: TestClient, creer_collaborateur: Callable[..., Utilisateur]) -> Utilisateur:
-    utilisateur = creer_collaborateur("chef", super_admin=True, double_auth=True)
-    connecter_admin(client, "chef")
-    return utilisateur
-
-
-def test_le_super_administrateur_publie_directement_un_brouillon(
-    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any]
+def test_la_migration_remet_les_soumis_en_brouillon_et_retire_le_droit_de_soumettre(
+    creer_collaborateur: Callable[..., Utilisateur], en_base: Callable[..., Any]
 ) -> None:
-    corps = pret(client)
-    assert corps["publication_directe"] is True
+    from alembic.config import Config
+    from sqlalchemy import text
 
-    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
+    from alembic import command
+    from app.admin.models import Permission
 
-    assert reponse.status_code == 200, reponse.text
-    publiee = reponse.json()
-    assert publiee["etat"] == "publie"
-    assert publiee["validateur_nom"] == "Dr Afi Mensah"
-    assert publiee["validateur_qualite"] == "Médecin de santé publique"
-    assert publiee["deja_publiee"] is True
-    assert publiee["publie_le"] is not None
-    assert journal(en_base)[-1] == "bibliotheque_publiee_directement"
-    publique = next(r for r in client.get("/api/bibliotheque").json()["ressources"] if r["id"] == corps["id"])
-    assert (publique["validateur_nom"], publique["validateur_qualite"]) == (
-        "Dr Afi Mensah",
-        "Médecin de santé publique",
+    attente = creer_ressource(en_base, etat=EtatRessource.brouillon, titre="En attente")
+    ancienne = creer_ressource(en_base, etat=EtatRessource.publie, titre="Déjà en ligne")
+    creer_collaborateur("prep", droits={("bibliotheque", "consulter"), ("bibliotheque", "soumettre")})
+    configuration = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
+    command.downgrade(configuration, "6484608bed7a")
+    try:
+
+        async def soumettre(db: AsyncSession) -> None:
+            await db.execute(text("UPDATE ressource SET etat = 'soumis' WHERE id = :id"), {"id": attente.id})
+
+        en_base(soumettre)
+    finally:
+        command.upgrade(configuration, "head")
+
+    etats = dict(en_base(lambda db: db.execute(select(Ressource.titre, Ressource.etat))).all())
+    assert etats == {"En attente": EtatRessource.brouillon, "Déjà en ligne": EtatRessource.publie}
+    # Le validateur déjà saisi reste en base, comme historique.
+    assert en_base(lambda db: db.get(Ressource, ancienne.id)).validateur_nom == "Dr Afi Mensah"
+    droits = en_base(lambda db: db.scalars(select(Permission.action).where(Permission.module == "bibliotheque"))).all()
+    assert [str(d) for d in droits] == ["consulter"]
+
+
+def test_la_migration_donne_le_tableau_de_bord_a_un_role_qui_navait_que_soumettre(
+    creer_collaborateur: Callable[..., Utilisateur], en_base: Callable[..., Any]
+) -> None:
+    from uuid import uuid7
+
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    from alembic import command
+    from app.admin.models import Collaborateur, Permission, PermissionRole
+
+    suiveur = creer_collaborateur("suiveur", droits={("bibliotheque", "soumettre")})
+    role = uuid7()
+    configuration = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
+    command.downgrade(configuration, "6484608bed7a")
+    try:
+
+        async def role_seul(db: AsyncSession) -> None:
+            await db.execute(
+                text("INSERT INTO role_collaborateur (id, nom, nom_normalise) VALUES (:id, 'Dépôt', 'depot')"),
+                {"id": role},
+            )
+            await db.execute(
+                text("INSERT INTO permission_role (role_id, module, action) VALUES (:id, 'bibliotheque', 'soumettre')"),
+                {"id": role},
+            )
+            await db.execute(
+                text("UPDATE collaborateur SET role_id = :id, sur_mesure = false WHERE utilisateur_id = :u"),
+                {"id": role, "u": suiveur.id},
+            )
+
+        en_base(role_seul)
+    finally:
+        command.upgrade(configuration, "head")
+
+    du_role = en_base(
+        lambda db: db.execute(
+            select(PermissionRole.module, PermissionRole.action).where(PermissionRole.role_id == role)
+        )
+    ).all()
+    assert [(m, str(a)) for m, a in du_role] == [("tableau_de_bord", "consulter")]
+    collaborateur = en_base(
+        lambda db: db.scalar(select(Collaborateur.id).where(Collaborateur.utilisateur_id == suiveur.id))
     )
-
-
-def test_la_publication_directe_exige_le_pdf(client: TestClient, chef: Utilisateur) -> None:
-    corps = brouillon(client)
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
-
-    assert reponse.status_code == 422
-    assert reponse.json()["detail"] == "Dépose d'abord le PDF de la ressource."
-    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
-
-
-def test_la_publication_directe_dun_magazine_exige_sa_couverture(client: TestClient, chef: Utilisateur) -> None:
-    corps = pret(client, {**INFOS, "categorie": "magazine"})
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
-
-    assert reponse.status_code == 422
-    assert "couverture" in reponse.json()["detail"]
-
-
-@pytest.mark.parametrize(
-    "approbation", [{}, {"validateur_nom": "Dr Afi Mensah"}, {**APPROBATION, "validateur_qualite": " "}]
-)
-def test_la_publication_directe_exige_le_validateur(
-    client: TestClient, chef: Utilisateur, approbation: dict[str, str]
-) -> None:
-    corps = pret(client)
-
-    assert client.post(f"{GESTION}/{corps['id']}/publier", json=approbation).status_code == 422
-    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
-
-
-@pytest.mark.parametrize("etat", [EtatRessource.soumis, EtatRessource.publie, EtatRessource.depublie])
-def test_seul_un_brouillon_se_publie_directement(
-    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any], etat: EtatRessource
-) -> None:
-    ressource = creer_ressource(en_base, etat=etat)
-
-    reponse = client.post(f"{GESTION}/{ressource.id}/publier", json=APPROBATION)
-
-    assert reponse.status_code == 409
-
-
-def test_un_collaborateur_qui_a_tous_les_droits_ne_publie_pas_directement(
-    client: TestClient, creer_collaborateur: Callable[..., Utilisateur]
-) -> None:
-    creer_collaborateur("tout", droits=PREPARATION | PUBLICATION, double_auth=True)
-    connecter_admin(client, "tout")
-    corps = pret(client)
-    assert corps["publication_directe"] is False
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
-
-    assert reponse.status_code == 403
-    assert client.get(f"{GESTION}/{corps['id']}").json()["etat"] == "brouillon"
-
-
-def test_le_super_administrateur_approuve_une_ressource_quil_a_preparee(
-    client: TestClient, chef: Utilisateur, en_base: Callable[..., Any]
-) -> None:
-    corps = soumise(client)
-    assert corps["contributeur"] is True
-
-    reponse = client.post(f"{GESTION}/{corps['id']}/approuver", json=APPROBATION)
-
-    assert reponse.status_code == 200, reponse.text
-    assert reponse.json()["etat"] == "publie"
-    assert journal(en_base)[-1] == "bibliotheque_approuvee"
-
-
-def test_la_publication_directe_previent_celui_qui_avait_soumis(
-    client: TestClient,
-    gestionnaire: Utilisateur,
-    creer_collaborateur: Callable[..., Utilisateur],
-    en_base: Callable[..., Any],
-) -> None:
-    corps = soumise(client)
-    client.post(f"{GESTION}/{corps['id']}/reprendre")
-    creer_collaborateur("chef", super_admin=True, double_auth=True)
-    chef = Navigateur(client)
-    jeton = chef.post("/api/comptes/connexion", json={"identifiant": "chef", "mot_de_passe": MOT_DE_PASSE}).json()
-    chef.post("/api/comptes/connexion/code", json={"jeton": jeton["jeton"], "code": code_totp()})
-
-    reponse = chef.post(f"{GESTION}/{corps['id']}/publier", json=APPROBATION)
-
-    assert reponse.status_code == 200, reponse.text
-    [avis] = en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == gestionnaire.id)))
-    assert avis.type == "bibliotheque_decision"
+    droits = en_base(
+        lambda db: db.execute(
+            select(Permission.module, Permission.action).where(Permission.collaborateur_id == collaborateur)
+        )
+    ).all()
+    assert [(m, str(a)) for m, a in droits] == [("tableau_de_bord", "consulter")]

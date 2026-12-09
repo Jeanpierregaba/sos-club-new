@@ -22,7 +22,8 @@ import { CATEGORIES, entreeVide, tailleLisible, telechargements } from "@/lib/bi
 import { dateCourte } from "@/lib/dates";
 
 type Recherche = { etat?: EtatRessource | undefined };
-const ETATS = Object.keys(ETATS_LIBELLES) as EtatRessource[];
+// Spec 073 : la bibliothèque n'a plus d'état « soumis », contrairement aux quiz dont elle reprend les libellés.
+const ETATS: EtatRessource[] = ["brouillon", "publie", "depublie"];
 
 export const Route = createFileRoute("/_connecte/admin/bibliotheque/")({
   gcTime: 0,

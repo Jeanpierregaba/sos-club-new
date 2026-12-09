@@ -46,29 +46,17 @@ class RessourceGestion(BaseModel):
     pages: int | None
     a_couverture: bool
     telechargements: int
-    soumis_le: datetime | None
     decide_le: datetime | None
     motif: str | None
-    validateur_nom: str | None
-    validateur_qualite: str | None
     publie_le: datetime | None
     deja_publiee: bool
     modifie_le: datetime
-    # Le collaborateur connecté a préparé cette ressource : il ne peut pas la publier.
-    contributeur: bool
-    # Spec 069 : le super administrateur publie un brouillon sans le soumettre à un autre collaborateur.
-    publication_directe: bool
+    # Spec 073 : le collaborateur connecté a le droit de publier (« approuver »).
+    peut_publier: bool
 
 
 class ListeGestion(BaseModel):
     ressources: list[RessourceGestion]
-
-
-class Approbation(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    validateur_nom: Annotated[Texte, StringConstraints(min_length=2, max_length=120)]
-    validateur_qualite: Annotated[Texte, StringConstraints(min_length=2, max_length=120)]
 
 
 class Motif(BaseModel):
@@ -91,8 +79,6 @@ class RessourcePublique(BaseModel):
     pages: int | None
     telechargements: int
     publie_le: datetime
-    validateur_nom: str
-    validateur_qualite: str
     contenu_de_test: bool
     # Adresse de la vignette (relative à l'API), qui change avec l'image : nulle sans couverture.
     couverture: str | None

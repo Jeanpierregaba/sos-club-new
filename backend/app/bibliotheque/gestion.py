@@ -1,5 +1,6 @@
-"""Gestion de la bibliothèque (spec 028) : un collaborateur prépare et soumet ; un autre publie en nommant la
-personne qui a validé le contenu (Q11). Seuls les droits `bibliotheque` y donnent accès, vérifiés par les routes.
+"""Gestion de la bibliothèque (spec 028, puis 073) : un collaborateur prépare un brouillon ; celui qui a le droit
+« approuver » le publie en un clic, il est aussitôt en ligne. Seuls les droits `bibliotheque` y donnent accès,
+vérifiés par les routes.
 
 Chaque opération verrouille la ressource et vérifie son état : de deux décisions simultanées, la seconde reçoit
 409. Chaque écriture entre au journal d'audit, dans la même transaction.
@@ -17,10 +18,11 @@ from uuid import UUID, uuid7
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.catalogue import Action
 from app.admin.dependances import Acces
 from app.admin.journal import journaliser
-from app.bibliotheque.models import CategorieRessource, EtatRessource, Ressource
-from app.bibliotheque.schemas import Approbation, ListeGestion, RessourceEntree, RessourceGestion
+from app.bibliotheque.models import VALIDATEUR_NEUTRE, CategorieRessource, EtatRessource, Ressource
+from app.bibliotheque.schemas import ListeGestion, RessourceEntree, RessourceGestion
 from app.fichiers import images
 from app.fichiers.pdf import InfosPdf
 from app.fichiers.stockage import StockageIndisponible, stockage
@@ -36,10 +38,6 @@ class Introuvable(Exception):
 
 class EtatInvalide(Exception):
     """L'opération ne vaut pas dans l'état actuel de la ressource (409)."""
-
-
-class Refuse(Exception):
-    """Publication à deux personnes : un contributeur ne publie pas sa propre ressource (403)."""
 
 
 class Invalide(Exception):
@@ -71,16 +69,12 @@ def vue(ressource: Ressource, acces: Acces) -> RessourceGestion:
         pages=ressource.pages,
         a_couverture=ressource.couverture_grande is not None,
         telechargements=ressource.telechargements,
-        soumis_le=ressource.soumis_le,
         decide_le=ressource.decide_le,
         motif=ressource.motif,
-        validateur_nom=ressource.validateur_nom,
-        validateur_qualite=ressource.validateur_qualite,
         publie_le=ressource.publie_le,
         deja_publiee=ressource.deja_publiee,
         modifie_le=ressource.modifie_le,
-        contributeur=acces.utilisateur.id in (ressource.contributeurs or []),
-        publication_directe=acces.collaborateur.super_admin,
+        peut_publier=acces.a("bibliotheque", Action.approuver),
     )
 
 
@@ -259,29 +253,18 @@ async def supprimer(db: AsyncSession, acces: Acces, ressource_id: UUID, ip: str)
 
 
 def _publiable(ressource: Ressource) -> None:
-    """Ce qu'il faut avant de soumettre ou de publier directement."""
+    """Ce qu'il faut avant de publier."""
     if ressource.fichier_cle is None:
         raise Invalide("Dépose d'abord le PDF de la ressource.")
     if ressource.categorie is CategorieRessource.magazine and ressource.couverture_grande is None:
         raise Invalide("Un magazine a besoin d'une couverture : elle s'affiche dans « À la Une ».")
 
 
-async def soumettre(db: AsyncSession, acces: Acces, ressource_id: UUID, ip: str) -> None:
-    ressource = await _verrouiller(db, ressource_id)
-    _brouillon(ressource)
-    _publiable(ressource)
-    ressource.etat = EtatRessource.soumis
-    ressource.soumis_par = acces.utilisateur.id
-    ressource.soumis_le = datetime.now(UTC)
-    _contribue(ressource, acces)
-    _journal(db, "soumise", acces, ressource, ip)
-
-
 async def reprendre(db: AsyncSession, acces: Acces, ressource_id: UUID, ip: str) -> None:
-    """Une ressource soumise (retirée de la file) ou dépubliée revient en brouillon pour être modifiée."""
+    """Une ressource dépubliée revient en brouillon pour être modifiée, puis republiée."""
     ressource = await _verrouiller(db, ressource_id)
-    if ressource.etat not in (EtatRessource.soumis, EtatRessource.depublie):
-        raise EtatInvalide("Seule une ressource soumise ou dépubliée se reprend en brouillon.")
+    if ressource.etat is not EtatRessource.depublie:
+        raise EtatInvalide("Seule une ressource dépubliée se reprend en brouillon.")
     ressource.etat = EtatRessource.brouillon
     _journal(db, "reprise", acces, ressource, ip)
 
@@ -289,62 +272,31 @@ async def reprendre(db: AsyncSession, acces: Acces, ressource_id: UUID, ip: str)
 # Décider ----------------------------------------------------------------------------------------------------------
 
 
-def _prevenir(db: AsyncSession, ressource: Ressource, titre: str, message: str | None) -> None:
-    if ressource.soumis_par is not None:
-        notifier(
-            db, ressource.soumis_par, "bibliotheque_decision", titre, message, f"/admin/bibliotheque/{ressource.id}"
-        )
+def _prevenir(db: AsyncSession, acces: Acces, ressource: Ressource, titre: str, message: str | None) -> None:
+    """Ceux qui ont préparé la ressource, sauf l'auteur de la décision."""
+    for contributeur in ressource.contributeurs or []:
+        if contributeur != acces.utilisateur.id:
+            lien = f"/admin/bibliotheque/{ressource.id}"
+            notifier(db, contributeur, "bibliotheque_decision", titre, message, lien)
 
 
-async def approuver(db: AsyncSession, acces: Acces, ressource_id: UUID, entree: Approbation, ip: str) -> None:
-    ressource = await _verrouiller(db, ressource_id)
-    if ressource.etat is not EtatRessource.soumis:
-        raise EtatInvalide("Cette ressource n'est plus en attente de publication.")
-    # Règle à deux personnes (spec 028), sauf pour le super administrateur (spec 069, ADR-0021).
-    if acces.utilisateur.id in (ressource.contributeurs or []) and not acces.collaborateur.super_admin:
-        raise Refuse
-    _publier(db, acces, ressource, entree)
-    _journal(
-        db, "approuvee", acces, ressource, ip,
-        validateur_nom=entree.validateur_nom, validateur_qualite=entree.validateur_qualite,
-    )  # fmt: skip
-
-
-async def publier_directement(db: AsyncSession, acces: Acces, ressource_id: UUID, entree: Approbation, ip: str) -> None:
-    """Le super administrateur publie un brouillon sans passer par la soumission (spec 069). Seule la route
-    `POST …/publier`, réservée au super administrateur, l'appelle."""
+async def publier(db: AsyncSession, acces: Acces, ressource_id: UUID, ip: str) -> None:
+    """Spec 073 : un brouillon prêt part en ligne aussitôt, sans second regard ni validateur nommé."""
     ressource = await _verrouiller(db, ressource_id)
     if ressource.etat is not EtatRessource.brouillon:
         raise EtatInvalide("Cette ressource n'est plus en brouillon.")
     _publiable(ressource)
-    _contribue(ressource, acces)
-    _publier(db, acces, ressource, entree)
-    _journal(
-        db, "publiee_directement", acces, ressource, ip,
-        validateur_nom=entree.validateur_nom, validateur_qualite=entree.validateur_qualite,
-    )  # fmt: skip
-
-
-def _publier(db: AsyncSession, acces: Acces, ressource: Ressource, entree: Approbation) -> None:
     maintenant = datetime.now(UTC)
     ressource.etat = EtatRessource.publie
     ressource.decide_par, ressource.decide_le = acces.utilisateur.id, maintenant
-    ressource.validateur_nom, ressource.validateur_qualite = entree.validateur_nom, entree.validateur_qualite
     ressource.publie_le = maintenant
     ressource.deja_publiee = True
     ressource.motif = None
-    if ressource.soumis_par != acces.utilisateur.id:
-        _prevenir(db, ressource, f"Ta ressource « {ressource.titre} » est publiée", None)
-
-
-async def refuser(db: AsyncSession, acces: Acces, ressource_id: UUID, motif: str, ip: str) -> None:
-    ressource = await _verrouiller(db, ressource_id)
-    if ressource.etat is not EtatRessource.soumis:
-        raise EtatInvalide("Cette ressource n'est plus en attente de publication.")
-    ressource.etat = EtatRessource.brouillon
-    ressource.decide_par, ressource.decide_le, ressource.motif = acces.utilisateur.id, datetime.now(UTC), motif
-    _prevenir(db, ressource, f"Ta ressource « {ressource.titre} » n'est pas publiée", motif)
-    _journal(db, "refusee", acces, ressource, ip, motif=motif)
+    ressource.validateur_nom = VALIDATEUR_NEUTRE["validateur_nom"]
+    ressource.validateur_qualite = VALIDATEUR_NEUTRE["validateur_qualite"]
+    _prevenir(db, acces, ressource, f"Ta ressource « {ressource.titre} » est publiée", None)
+    _contribue(ressource, acces)
+    _journal(db, "publiee", acces, ressource, ip)
 
 
 async def depublier(db: AsyncSession, acces: Acces, ressource_id: UUID, motif: str, ip: str) -> None:
@@ -354,5 +306,5 @@ async def depublier(db: AsyncSession, acces: Acces, ressource_id: UUID, motif: s
         raise EtatInvalide("Cette ressource n'est pas en ligne.")
     ressource.etat = EtatRessource.depublie
     ressource.decide_par, ressource.decide_le, ressource.motif = acces.utilisateur.id, datetime.now(UTC), motif
-    _prevenir(db, ressource, f"Ta ressource « {ressource.titre} » est dépubliée", motif)
+    _prevenir(db, acces, ressource, f"Ta ressource « {ressource.titre} » est dépubliée", motif)
     _journal(db, "depubliee", acces, ressource, ip, motif=motif)

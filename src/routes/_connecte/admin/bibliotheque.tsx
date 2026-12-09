@@ -14,8 +14,8 @@ function Bibliotheque() {
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Bibliothèque" bleu="Ressources" vert="en PDF">
-        Un membre de l'équipe prépare et soumet ; un autre publie, en nommant la personne qui a
-        validé le contenu. Le super administrateur peut publier seul.
+        Un membre de l'équipe prépare un brouillon ; qui a le droit de publier le met en ligne en un
+        clic.
       </EnTeteAdmin>
       <Outlet />
     </div>

@@ -298,12 +298,14 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   bibliotheque_couverture_deposee: "Couverture de ressource déposée",
   bibliotheque_couverture_retiree: "Couverture de ressource retirée",
   bibliotheque_supprimee: "Ressource supprimée",
-  bibliotheque_soumise: "Ressource soumise pour publication",
   bibliotheque_reprise: "Ressource reprise en brouillon",
-  bibliotheque_approuvee: "Ressource publiée",
+  bibliotheque_publiee: "Ressource publiée",
+  bibliotheque_depubliee: "Ressource dépubliée",
+  // Entrées écrites avant la spec 073, qui a retiré la file de validation : gardées pour relire le journal.
+  bibliotheque_soumise: "Ressource soumise pour publication",
+  bibliotheque_approuvee: "Ressource publiée après validation",
   bibliotheque_publiee_directement: "Ressource publiée directement",
   bibliotheque_refusee: "Ressource refusée",
-  bibliotheque_depubliee: "Ressource dépubliée",
   // Années et statut des élèves (specs 034 et 053), suivi d'activité (spec 051).
   annee_creee: "Année académique créée",
   annee_cloturee: "Année académique clôturée",
