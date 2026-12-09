@@ -7,10 +7,11 @@ import { Link } from "@tanstack/react-router";
 import { LockKeyhole } from "lucide-react";
 
 import { ListeForums } from "@/components/clubs/FicheClubPublique";
+import { ContenuEnFrancais } from "@/components/ContenuEnFrancais";
 import { useMoi } from "@/hooks/use-moi";
 import { chargerVieDuClub, ErreurApi, type MembreFiche } from "@/lib/api/client";
 import { libelleClasse } from "@/lib/classes";
-import { bureau, nomPoste } from "@/lib/clubs";
+import { bureau } from "@/lib/clubs";
 import { m } from "@/paraglide/messages.js";
 
 const nomComplet = (membre: MembreFiche) => `${membre.prenom} ${membre.nom}`;
@@ -73,9 +74,7 @@ function Contenu({ clubId }: { clubId: string }) {
               className="rounded-2xl bg-white p-4 ring-1 ring-border"
             >
               <p className="text-xs font-bold uppercase tracking-wide text-primary">
-                {membre.president
-                  ? m.club_membres_president()
-                  : membre.poste && nomPoste(membre.poste)}
+                {membre.intitule}
               </p>
               <p className="mt-1 font-bold text-ink">{nomComplet(membre)}</p>
               <p className="text-sm text-muted-foreground">{libelleClasse(membre.classe)}</p>
@@ -83,6 +82,8 @@ function Contenu({ clubId }: { clubId: string }) {
           ))}
         </ul>
       )}
+      {/* Spec 072 : les intitulés du bureau, accordés par l'API, restent en français (ADR-0015). */}
+      {lesMembresDuBureau.length > 0 && <ContenuEnFrancais className="mt-2" />}
 
       <h4 className="mt-6 font-extrabold text-ink">
         {m.club_membres_liste()} <span className="text-muted-foreground">({membres.length})</span>
@@ -98,12 +99,8 @@ function Contenu({ clubId }: { clubId: string }) {
             >
               <span>
                 <span className="block font-semibold text-ink">{nomComplet(membre)}</span>
-                {(membre.president || membre.poste) && (
-                  <span className="block text-xs font-bold text-primary">
-                    {membre.president
-                      ? m.club_membres_president()
-                      : membre.poste && nomPoste(membre.poste)}
-                  </span>
+                {membre.intitule && (
+                  <span className="block text-xs font-bold text-primary">{membre.intitule}</span>
                 )}
               </span>
               <span className="shrink-0 text-sm font-medium text-muted-foreground">

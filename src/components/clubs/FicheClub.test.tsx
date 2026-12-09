@@ -208,8 +208,22 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
     const vie: VieDuClub = {
       membres: [
         membre(),
-        membre({ prenom: "Yawa", nom: "Mensah", classe: "1re", poste: "secretaire" }),
-        membre({ prenom: "Zoé", nom: "Lawson", classe: "tle", president: true }),
+        membre({
+          prenom: "Yawa",
+          nom: "Mensah",
+          classe: "1re",
+          poste: "secretaire_general",
+          intitule: "Secrétaire générale",
+          rang: 2,
+        }),
+        membre({
+          prenom: "Zoé",
+          nom: "Lawson",
+          classe: "tle",
+          president: true,
+          intitule: "Présidente",
+          rang: 0,
+        }),
       ],
       forums_prives: [forum({ id: "f-9", visibilite: "prive", titre: "Préparer la journée" })],
     };
@@ -217,8 +231,8 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
     await afficher(<MembresEtBureau clubId="club-1" />);
 
     // Au bureau, puis sur la ligne du membre.
-    expect(await screen.findAllByText("Président")).toHaveLength(2);
-    expect(screen.getAllByText("Secrétaire")).toHaveLength(2);
+    expect(await screen.findAllByText("Présidente")).toHaveLength(2);
+    expect(screen.getAllByText("Secrétaire générale")).toHaveLength(2);
     expect(screen.queryByText(/pas de président/)).not.toBeInTheDocument();
     expect(screen.getAllByText("Kofi Amouzou")).toHaveLength(1);
     expect(screen.getAllByText("Terminale").length).toBeGreaterThan(0);
@@ -250,7 +264,7 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
   it("dit quand le bureau n'a pas de président", async () => {
     api.chargerMoi.mockResolvedValue(moi);
     api.chargerVieDuClub.mockResolvedValue({
-      membres: [membre({ poste: "tresorier" })],
+      membres: [membre({ poste: "tresorier_general", intitule: "Trésorier général", rang: 4 })],
       forums_prives: [],
     } satisfies VieDuClub);
     await afficher(<MembresEtBureau clubId="club-1" />);
@@ -266,10 +280,10 @@ describe("Membres et bureau (spec 070, ADR-0022)", () => {
 
   it("range le bureau : président d'abord, puis l'ordre des postes", () => {
     const rangs = bureau([
-      membre({ prenom: "A", poste: "tresorier" }),
+      membre({ prenom: "A", poste: "tresorier_general", rang: 4 }),
       membre({ prenom: "B" }),
-      membre({ prenom: "C", president: true }),
-      membre({ prenom: "D", poste: "vice_president" }),
+      membre({ prenom: "C", president: true, rang: 0 }),
+      membre({ prenom: "D", poste: "vice_president", rang: 1 }),
     ]).map((x) => x.prenom);
     expect(rangs).toEqual(["C", "D", "A"]);
   });

@@ -19,7 +19,7 @@ import {
   type MonClubSante,
   type Poste,
 } from "@/lib/api/client";
-import { nomPoste, POSTES, STATUTS_CLUB } from "@/lib/clubs";
+import { GROUPES_DU_BUREAU, STATUTS_CLUB } from "@/lib/clubs";
 import { dateCourte } from "@/lib/dates";
 import { libelleClasse } from "@/lib/classes";
 import { libelleFonction } from "@/lib/fonctions";
@@ -281,7 +281,8 @@ export function EspaceClubSante({
         )}
       </Carte>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* Spec 072 : le bureau compte 21 postes, il prend toute la largeur sous l'équipe. */}
+      <div className="grid gap-6">
         <Carte titre={["Équipe", "d'encadrement"]}>
           <ul className="divide-y">
             {club.equipe.map((m) => (
@@ -336,7 +337,9 @@ export function EspaceClubSante({
             <p className="flex items-center gap-2 font-bold text-ink">
               <Crown aria-hidden className="size-5 text-primary" />
               <span>
-                <span className="block text-xs font-semibold text-muted-foreground">Président</span>
+                <span className="block text-xs font-semibold text-muted-foreground">
+                  {club.president_intitule}
+                </span>
                 {president ?? "Pas encore désigné"}
               </span>
             </p>
@@ -355,43 +358,62 @@ export function EspaceClubSante({
               Tu pourras désigner un président dès que le club sera actif.
             </p>
           )}
-          <ul className="mt-3 divide-y">
-            {POSTES.map(({ code, nom }) => {
-              const titulaire = club.bureau.find((p) => p.poste === code);
-              return (
-                <li key={code} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                  <span>
-                    <span className="block text-xs font-semibold text-muted-foreground">{nom}</span>
-                    <span className={titulaire ? "font-bold text-ink" : "font-medium text-ink/60"}>
-                      {titulaire ? nomEleve(titulaire) : "Poste libre"}
-                    </span>
-                  </span>
-                  <span className="flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => choisir(code)}
-                      className="rounded-full font-bold"
-                      aria-label={`${titulaire ? "Changer" : "Attribuer"} : ${nom}`}
-                    >
-                      {titulaire ? "Changer" : "Attribuer"}
-                    </Button>
-                    {titulaire && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => void liberer(code)}
-                        className="rounded-full font-bold"
-                        aria-label={`Retirer : ${nom}`}
+          {GROUPES_DU_BUREAU.map((groupe) => (
+            <section key={groupe.code} aria-label={groupe.nom} className="mt-4">
+              <h4 className="text-sm font-extrabold uppercase tracking-wide text-logo-blue">
+                {groupe.nom}
+              </h4>
+              {/* Deux colonnes : chaque titulaire à gauche, son adjoint à droite. */}
+              <ul className="mt-1 grid gap-x-8 sm:grid-cols-2">
+                {club.postes
+                  .filter((p) => p.groupe === groupe.code)
+                  .map(({ poste: code, intitule: libre }) => {
+                    const titulaire = club.bureau.find((p) => p.poste === code);
+                    const nom = titulaire?.intitule ?? libre;
+                    return (
+                      <li
+                        key={code}
+                        // Vice-président et conseiller seuls sur leur ligne ; chaque autre titulaire a son adjoint à côté.
+                        className={`flex flex-wrap items-center justify-between gap-2 border-b border-border py-2.5 ${code === "vice_president" || code === "conseiller" ? "sm:col-span-2" : ""}`}
                       >
-                        <X className="size-4" />
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+                        <span>
+                          <span className="block text-xs font-semibold text-muted-foreground">
+                            {nom}
+                          </span>
+                          <span
+                            className={titulaire ? "font-bold text-ink" : "font-medium text-ink/60"}
+                          >
+                            {titulaire ? nomEleve(titulaire) : "Poste libre"}
+                          </span>
+                        </span>
+                        <span className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => choisir(code)}
+                            className="rounded-full font-bold"
+                            aria-label={`${titulaire ? "Changer" : "Attribuer"} : ${libre}`}
+                          >
+                            {titulaire ? "Changer" : "Attribuer"}
+                          </Button>
+                          {titulaire && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => void liberer(code)}
+                              className="rounded-full font-bold"
+                              aria-label={`Retirer : ${libre}`}
+                            >
+                              <X className="size-4" />
+                            </Button>
+                          )}
+                        </span>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          ))}
         </Carte>
       </div>
 
@@ -408,12 +430,12 @@ export function EspaceClubSante({
                   <span className="font-bold text-ink">{nomEleve(a)}</span>
                   {a.president && (
                     <span className="ml-2 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-extrabold text-primary">
-                      Président
+                      {a.intitule}
                     </span>
                   )}
                   {a.poste && (
                     <span className="ml-2 rounded-full bg-mist px-2 py-0.5 text-xs font-extrabold text-logo-blue">
-                      {nomPoste(a.poste)}
+                      {a.intitule}
                     </span>
                   )}
                   <span className="block text-sm font-medium text-muted-foreground">
@@ -490,9 +512,7 @@ export function EspaceClubSante({
             ? club.president_pseudonyme
               ? "Changer de président"
               : "Désigner un président"
-            : aPourvoir
-              ? nomPoste(aPourvoir)
-              : ""
+            : (club.postes.find((p) => p.poste === aPourvoir)?.intitule ?? "")
         }
         description={
           aPourvoir !== "president"

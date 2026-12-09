@@ -11,8 +11,8 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub, Poste, PosteBureau
-from app.comptes.models import Utilisateur
-from app.eleves.models import Classe, Eleve
+from app.comptes.models import Sexe, Utilisateur
+from app.eleves.models import Classe, Eleve, FicheEleve
 from app.points.models import MouvementPoints
 from tests.agenda import publie
 from tests.conftest import Navigateur, connecter_admin
@@ -54,7 +54,7 @@ def s(
     async def preparer(db: AsyncSession) -> None:
         adhesion = await db.scalar(select(Adhesion).where(Adhesion.eleve_id == s["membre"].id))
         assert adhesion is not None
-        db.add(PosteBureau(club_id=s["club"].id, adhesion_id=adhesion.id, poste=Poste.secretaire))
+        db.add(PosteBureau(club_id=s["club"].id, adhesion_id=adhesion.id, poste=Poste.secretaire_general))
         # 40 points gagnés par la membre : 20 pour le club.
         db.add(
             MouvementPoints(
@@ -172,9 +172,30 @@ def test_le_cercle_du_club_voit_les_membres(s: dict[str, Any], qui: str) -> None
     membres = reponse.json()["membres"]
     # Par nom, avec prénom, classe et poste ; ni identifiant, ni coordonnées, ni pseudonyme.
     assert membres == [
-        {"prenom": "Zoé", "nom": "Lawson", "classe": "tle", "president": True, "poste": None},
-        {"prenom": "Yawa", "nom": "Mensah", "classe": "1re", "president": False, "poste": "secretaire"},
-    ]
+        {
+            "prenom": "Zoé", "nom": "Lawson", "classe": "tle", "president": True, "poste": None,
+            "intitule": "Président/e", "rang": 0,
+        },
+        {
+            "prenom": "Yawa", "nom": "Mensah", "classe": "1re", "president": False, "poste": "secretaire_general",
+            "intitule": "Secrétaire général/e", "rang": 2,
+        },
+    ]  # fmt: skip
+
+
+def test_les_intitules_du_bureau_saccordent_au_sexe(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+    async def renseigner(db: AsyncSession) -> None:
+        db.add(FicheEleve(utilisateur_id=s["president"].id, annee_scolaire="2026-2027", sexe=Sexe.feminin))
+        db.add(FicheEleve(utilisateur_id=s["membre"].id, annee_scolaire="2026-2027", sexe=Sexe.feminin))
+
+    en_base(renseigner)
+    reponse = vie(s["nav_encadreur"], s["club"].id)
+
+    assert reponse.status_code == 200, reponse.text
+    membres = reponse.json()["membres"]
+    assert [(m["intitule"], m["rang"]) for m in membres] == [("Présidente", 0), ("Secrétaire générale", 2)]
+    # Le sexe accorde l'intitulé sans être transmis.
+    assert "sexe" not in reponse.text and "feminin" not in reponse.text
 
 
 def test_les_membres_et_encadrants_voient_les_forums_prives(s: dict[str, Any]) -> None:

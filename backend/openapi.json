@@ -20274,6 +20274,17 @@
               }
             ]
           },
+          "intitule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intitule"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -35004,6 +35015,17 @@
               }
             ]
           },
+          "intitule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intitule"
+          },
           "version": {
             "type": "integer",
             "title": "Version"
@@ -35085,6 +35107,28 @@
                 "type": "null"
               }
             ]
+          },
+          "intitule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intitule"
+          },
+          "rang": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rang"
           }
         },
         "type": "object",
@@ -35996,6 +36040,17 @@
             ],
             "title": "President Nom"
           },
+          "president_intitule": {
+            "type": "string",
+            "title": "President Intitule"
+          },
+          "postes": {
+            "items": {
+              "$ref": "#/components/schemas/PosteDuBureau"
+            },
+            "type": "array",
+            "title": "Postes"
+          },
           "bureau": {
             "items": {
               "$ref": "#/components/schemas/PosteAttribue"
@@ -36028,6 +36083,8 @@
           "president_pseudonyme",
           "president_prenom",
           "president_nom",
+          "president_intitule",
+          "postes",
           "bureau",
           "mes_signalements"
         ],
@@ -37853,19 +37910,39 @@
         "type": "string",
         "enum": [
           "vice_president",
-          "secretaire",
-          "secretaire_adjoint",
-          "tresorier",
-          "tresorier_adjoint",
+          "secretaire_general",
+          "secretaire_general_adjoint",
+          "tresorier_general",
+          "tresorier_general_adjoint",
+          "coordonnateur_axe_1",
+          "coordonnateur_adjoint_axe_1",
+          "coordonnateur_axe_2",
+          "coordonnateur_adjoint_axe_2",
+          "coordonnateur_axe_3",
+          "coordonnateur_adjoint_axe_3",
+          "coordonnateur_axe_4",
+          "coordonnateur_adjoint_axe_4",
+          "coordonnateur_axe_5",
+          "coordonnateur_adjoint_axe_5",
+          "coordonnateur_axe_6",
+          "coordonnateur_adjoint_axe_6",
+          "coordonnateur_axe_7",
+          "coordonnateur_adjoint_axe_7",
+          "conseiller",
           "communication",
           "organisation"
         ],
-        "title": "Poste"
+        "title": "Poste",
+        "description": "Les postes du bureau hors présidence (spec 072) : ordre, groupes et intitulés dans `clubs/postes.py`."
       },
       "PosteAttribue": {
         "properties": {
           "poste": {
             "$ref": "#/components/schemas/Poste"
+          },
+          "intitule": {
+            "type": "string",
+            "title": "Intitule"
           },
           "pseudonyme": {
             "type": "string",
@@ -37888,12 +37965,41 @@
         "type": "object",
         "required": [
           "poste",
+          "intitule",
           "pseudonyme",
           "prenom",
           "nom",
           "affiliation_id"
         ],
         "title": "PosteAttribue"
+      },
+      "PosteDuBureau": {
+        "properties": {
+          "poste": {
+            "$ref": "#/components/schemas/Poste"
+          },
+          "groupe": {
+            "type": "string",
+            "enum": [
+              "direction",
+              "coordination",
+              "conseil"
+            ],
+            "title": "Groupe"
+          },
+          "intitule": {
+            "type": "string",
+            "title": "Intitule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "poste",
+          "groupe",
+          "intitule"
+        ],
+        "title": "PosteDuBureau",
+        "description": "Un poste à pourvoir, sous sa forme « Président/e » (spec 072)."
       },
       "PresencesEntree": {
         "properties": {

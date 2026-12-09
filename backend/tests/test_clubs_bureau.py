@@ -1,4 +1,5 @@
-"""Présidence et bureau du club (spec 053) : décidés par un encadrant du club, ou par l'équipe s'il n'y en a pas."""
+"""Présidence et bureau du club (specs 053 et 072) : décidés par un encadrant du club, ou par l'équipe s'il n'y en a
+pas. Le bureau compte le président et 20 postes, aux intitulés accordés au sexe de l'élève."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
@@ -10,8 +11,8 @@ from sqlalchemy import select, update
 
 from app.admin.models import JournalAudit
 from app.clubs.models import Club, ClubPassation, EtatClub, EtatPassation, PosteBureau, Rattachement
-from app.comptes.models import Utilisateur
-from app.eleves.models import Eleve
+from app.comptes.models import Sexe, Utilisateur
+from app.eleves.models import Eleve, FicheEleve
 from app.moderation.models import Contenu
 from app.notifications.models import Notification
 from tests.conftest import etablissement_de
@@ -99,7 +100,7 @@ def test_le_choix_doit_etre_un_membre_actif_et_a_jour(
     s: dict[str, Any], en_base: Callable[..., Any], creer_eleve: Callable[..., Utilisateur], cible: str
 ) -> None:
     def choisir(affiliation: Any) -> int:
-        reponse = president(s, affiliation) if cible == "president" else poste(s, "tresorier", affiliation)
+        reponse = president(s, affiliation) if cible == "president" else poste(s, "tresorier_general", affiliation)
         return reponse.status_code
 
     assert choisir(uuid7()) == 404
@@ -113,7 +114,7 @@ def test_le_choix_doit_etre_un_membre_actif_et_a_jour(
     en_base(
         lambda db: db.execute(update(Eleve).where(Eleve.utilisateur_id == s["membre"].id).values(fiche_avant_le=hier))
     )
-    reponse = president(s, s["a_ama"]) if cible == "president" else poste(s, "tresorier", s["a_ama"])
+    reponse = president(s, s["a_ama"]) if cible == "president" else poste(s, "tresorier_general", s["a_ama"])
     assert reponse.status_code == 409 and "fiche" in reponse.json()["detail"]
 
 
@@ -136,12 +137,12 @@ def test_seul_un_encadreur_du_club_decide(
     s["nav_ailleurs"] = connecter(client, "prof.kara")
     for nav, code in (("nav_ailleurs", 404), ("nav_president", 403), ("nav_membre", 403)):
         assert president(s, s["a_ama"], nav).status_code == code
-        assert poste(s, "tresorier", s["a_ama"], nav).status_code == code
-    assert s["nav_president"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 403
+        assert poste(s, "tresorier_general", s["a_ama"], nav).status_code == code
+    assert s["nav_president"].delete(f"{MON_CLUB}/bureau/tresorier_general").status_code == 403
     # L'encadreur d'un autre club ne touche que le bureau du sien : le poste d'ici reste attribué.
-    assert poste(s, "tresorier", s["a_ama"]).status_code == 200
-    assert s["nav_ailleurs"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 409
-    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["tresorier"]
+    assert poste(s, "tresorier_general", s["a_ama"]).status_code == 200
+    assert s["nav_ailleurs"].delete(f"{MON_CLUB}/bureau/tresorier_general").status_code == 409
+    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["tresorier_general"]
     assert president_id(en_base, s) == s["president"].id
 
 
@@ -195,25 +196,26 @@ def test_lequipe_reste_dans_sa_dre_et_dans_ses_droits(
 
 
 def test_un_poste_sattribue_se_remplace_et_se_retire(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
-    reponse = poste(s, "tresorier", s["a_ama"])
+    reponse = poste(s, "tresorier_general", s["a_ama"])
     assert reponse.status_code == 200, reponse.text
     assert reponse.json()["bureau"] == [
         {
-            "poste": "tresorier",
+            "poste": "tresorier_general",
+            "intitule": "Trésorier/e général/e",
             "pseudonyme": "Ama du Golfe",
             "prenom": "Ama",
             "nom": "Mensah",
             "affiliation_id": str(s["a_ama"]),
         }
     ]
-    assert [p["pseudonyme"] for p in poste(s, "tresorier", s["a_kofi"]).json()["bureau"]] == ["Kofi"]
+    assert [p["pseudonyme"] for p in poste(s, "tresorier_general", s["a_kofi"]).json()["bureau"]] == ["Kofi"]
     # Ama, remplacée, peut prendre un autre poste ; l'ordre est celui du bureau.
     bureau = poste(s, "vice_president", s["a_ama"]).json()["bureau"]
-    assert [p["poste"] for p in bureau] == ["vice_president", "tresorier"]
+    assert [p["poste"] for p in bureau] == ["vice_president", "tresorier_general"]
 
-    retrait = s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier")
+    retrait = s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier_general")
     assert [p["poste"] for p in retrait.json()["bureau"]] == ["vice_president"]
-    assert s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier").status_code == 409
+    assert s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/tresorier_general").status_code == 409
     # L'historique reste, et chaque décision est journalisée.
     assert len(en_base(lambda db: db.scalars(select(PosteBureau))).all()) == 3
     actions = en_base(
@@ -223,10 +225,10 @@ def test_un_poste_sattribue_se_remplace_et_se_retire(s: dict[str, Any], en_base:
 
 
 def test_un_eleve_na_quun_poste(s: dict[str, Any]) -> None:
-    assert poste(s, "tresorier", s["a_zoe"]).status_code == 409  # la présidente
-    assert poste(s, "tresorier", s["a_ama"]).status_code == 200
-    assert poste(s, "tresorier", s["a_ama"]).status_code == 409
-    assert poste(s, "secretaire", s["a_ama"]).status_code == 409
+    assert poste(s, "tresorier_general", s["a_zoe"]).status_code == 409  # la présidente
+    assert poste(s, "tresorier_general", s["a_ama"]).status_code == 200
+    assert poste(s, "tresorier_general", s["a_ama"]).status_code == 409
+    assert poste(s, "secretaire_general", s["a_ama"]).status_code == 409
     assert poste(s, "chef", s["a_ama"]).status_code == 422
     # Devenue présidente, elle rend son poste.
     assert president(s, s["a_ama"]).json()["bureau"] == []
@@ -256,10 +258,10 @@ def test_deux_attributions_simultanees(client: Any, s: dict[str, Any], en_base: 
     def en_cours() -> list[PosteBureau]:
         return en_base(lambda db: db.scalars(select(PosteBureau).where(PosteBureau.retire_le.is_(None)))).all()
 
-    asyncio.run(ensemble((Poste.tresorier, s["a_ama"]), (Poste.tresorier, s["a_kofi"])))
+    asyncio.run(ensemble((Poste.tresorier_general, s["a_ama"]), (Poste.tresorier_general, s["a_kofi"])))
     assert len(en_cours()) == 1
     en_base(lambda db: db.execute(update(PosteBureau).values(retire_le=datetime.now(UTC))))
-    reussites = asyncio.run(ensemble((Poste.tresorier, s["a_ama"]), (Poste.secretaire, s["a_ama"])))
+    reussites = asyncio.run(ensemble((Poste.tresorier_general, s["a_ama"]), (Poste.secretaire_general, s["a_ama"])))
     assert sorted(reussites) == [False, True]
     assert len(en_cours()) == 1
 
@@ -269,7 +271,7 @@ def test_un_membre_retire_ne_se_designe_plus(s: dict[str, Any], en_base: Callabl
 
     en_base(lambda db: db.execute(update(Adhesion).where(Adhesion.id == s["a_ama"]).values(etat="retiree")))
     assert president(s, s["a_ama"]).status_code == 409
-    assert poste(s, "tresorier", s["a_ama"]).status_code == 409
+    assert poste(s, "tresorier_general", s["a_ama"]).status_code == 409
 
 
 def test_un_encadreur_parti_pendant_lattente_du_verrou_ne_decide_plus(
@@ -303,7 +305,7 @@ def test_un_encadreur_parti_pendant_lattente_du_verrou_ne_decide_plus(
 def test_une_fusion_libere_les_postes(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
     from app.clubs import activation, affiliations
 
-    poste(s, "tresorier", s["a_ama"])
+    poste(s, "tresorier_general", s["a_ama"])
     lieu = etablissement_de(en_base, "kara")
 
     async def verser(db: Any) -> None:
@@ -317,14 +319,14 @@ def test_une_fusion_libere_les_postes(s: dict[str, Any], en_base: Callable[..., 
 
 
 def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
-    poste(s, "tresorier", s["a_ama"])
-    poste(s, "secretaire", s["a_kofi"])
+    poste(s, "tresorier_general", s["a_ama"])
+    poste(s, "secretaire_general", s["a_kofi"])
     affiliations = s["nav_encadreur"].get(f"{MON_CLUB}/affiliations").json()["confirmees"]
     ama = next(a for a in affiliations if a["id"] == str(s["a_ama"]))
-    assert ama["poste"] == "tresorier"
+    assert ama["poste"] == "tresorier_general"
     corps = {"motif": "A quitté le lycée.", "version": ama["version"]}
     assert s["nav_encadreur"].post(f"{MON_CLUB}/affiliations/{ama['id']}/retirer", json=corps).status_code == 200
-    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["secretaire"]
+    assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["secretaire_general"]
 
     nav = connecter(s["nav_encadreur"].client, "kofi")
     version = nav.get("/api/eleves/moi").json()["version"]
@@ -335,11 +337,111 @@ def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..
 
 
 def test_les_postes_se_voient_dans_le_club_et_jamais_en_public(s: dict[str, Any], client: Any) -> None:
-    poste(s, "tresorier", s["a_ama"])
+    poste(s, "tresorier_general", s["a_ama"])
     adresse = f"/api/clubs/{s['club'].id}"
     membres = s["nav_membre"].get(f"{adresse}/membres").json()["membres"]
-    assert {m["pseudonyme"]: m["poste"] for m in membres}["Ama du Golfe"] == "tresorier"
+    assert {m["pseudonyme"]: m["poste"] for m in membres}["Ama du Golfe"] == "tresorier_general"
     assert s["nav_exterieur"].get(f"{adresse}/membres").status_code == 404
     for route in (adresse, "/api/clubs", "/api/clubs/carte", "/api/clubs/podium"):
         texte = client.get(route).text
         assert "tresorier" not in texte and '"poste"' not in texte and '"bureau"' not in texte
+        assert '"intitule"' not in texte and "Trésor" not in texte
+
+
+# Bureau à 21 postes (spec 072) -----------------------------------------------------------------------------------
+
+
+def donner_sexe(en_base: Callable[..., Any], eleve: Utilisateur, sexe: Sexe) -> None:
+    async def _donner(db: Any) -> None:
+        db.add(FicheEleve(utilisateur_id=eleve.id, annee_scolaire="2026-2027", sexe=sexe))
+
+    en_base(_donner)
+
+
+def titres(en_base: Callable[..., Any], eleve: Utilisateur) -> list[str]:
+    return en_base(
+        lambda db: db.scalars(
+            select(Notification.titre)
+            .where(Notification.utilisateur_id == eleve.id, Notification.type == "club_poste")
+            .order_by(Notification.cree_le)
+        )
+    ).all()
+
+
+def test_lencadrant_voit_les_vingt_postes_ranges_par_groupe(s: dict[str, Any]) -> None:
+    club = s["nav_encadreur"].get(MON_CLUB).json()
+    assert len(club["postes"]) == 20
+    assert [p["groupe"] for p in club["postes"]].count("coordination") == 14
+    assert club["postes"][0] == {"poste": "vice_president", "groupe": "direction", "intitule": "Vice-président/e"}
+    assert club["postes"][5]["intitule"] == "Coordonnateur/trice Axe 1 · Génie Imhotep"
+    assert club["postes"][-1] == {"poste": "conseiller", "groupe": "conseil", "intitule": "Conseiller/e"}
+    assert "communication" not in str(club["postes"])
+    assert club["president_intitule"] == "Président/e"
+
+
+def test_un_poste_daxe_saccorde_a_lelevee_dans_lespace_et_la_notification(
+    s: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    donner_sexe(en_base, s["membre"], Sexe.feminin)
+    donner_sexe(en_base, s["president"], Sexe.feminin)
+
+    reponse = poste(s, "coordonnateur_adjoint_axe_3", s["a_ama"])
+
+    assert reponse.status_code == 200, reponse.text
+    club = reponse.json()
+    attendu = "Coordonnatrice adjointe Axe 3 · Production TV et médias"
+    assert club["bureau"][0]["intitule"] == attendu
+    assert club["president_intitule"] == "Présidente"
+    assert titres(en_base, s["membre"]) == [f"Tu es {attendu[0].lower()}{attendu[1:]} de {s['club'].nom}"]
+    confirmees = {
+        a["prenom"]: a["intitule"] for a in s["nav_encadreur"].get(f"{MON_CLUB}/affiliations").json()["confirmees"]
+    }
+    assert confirmees == {"Zoé": "Présidente", "Ama": attendu, "Kofi": None}
+    membres = s["nav_membre"].get(f"/api/clubs/{s['club'].id}/membres").json()["membres"]
+    assert {m["pseudonyme"]: m["intitule"] for m in membres}["Ama du Golfe"] == attendu
+
+    s["nav_encadreur"].delete(f"{MON_CLUB}/bureau/coordonnateur_adjoint_axe_3")
+    assert titres(en_base, s["membre"])[-1].startswith("Tu n'es plus coordonnatrice adjointe Axe 3")
+
+
+@pytest.mark.parametrize("ancien", ["communication", "organisation"])
+def test_un_ancien_poste_ne_sattribue_plus(s: dict[str, Any], ancien: str) -> None:
+    reponse = poste(s, ancien, s["a_ama"])
+    assert reponse.status_code == 422
+    assert "ne fait plus partie du bureau" in reponse.json()["detail"]
+
+
+def test_la_migration_retire_les_anciens_postes_et_garde_les_titulaires_renommes(
+    s: dict[str, Any], en_base: Callable[..., Any]
+) -> None:
+    from pathlib import Path
+
+    from alembic.config import Config
+    from sqlalchemy import text
+
+    from alembic import command
+
+    configuration = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
+    command.downgrade(configuration, "7e96cdb68bf0")
+    try:
+
+        async def anciens_postes(db: Any) -> None:
+            for adhesion, code in ((s["a_ama"], "tresorier"), (s["a_kofi"], "communication")):
+                await db.execute(
+                    text("INSERT INTO poste_bureau (id, club_id, adhesion_id, poste) VALUES (:id, :club, :a, :p)"),
+                    {"id": uuid7(), "club": s["club"].id, "a": adhesion, "p": code},
+                )
+
+        en_base(anciens_postes)
+    finally:
+        command.upgrade(configuration, "head")
+
+    lignes = en_base(
+        lambda db: db.execute(select(PosteBureau.adhesion_id, PosteBureau.poste, PosteBureau.retire_le))
+    ).all()
+    etats = {adhesion: (poste.value, retire is None) for adhesion, poste, retire in lignes}
+    assert etats == {s["a_ama"]: ("tresorier_general", True), s["a_kofi"]: ("communication", False)}
+    assert titres(en_base, s["kofi"]) == [f"Le bureau de {s['club'].nom} change"]
+    assert titres(en_base, s["membre"]) == []
+    # Kofi, libéré, reçoit un nouveau poste.
+    assert poste(s, "conseiller", s["a_kofi"]).status_code == 200

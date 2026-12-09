@@ -126,7 +126,7 @@ def eleve_reel(en_base: Callable[..., Any], club_id: UUID) -> UUID:
         await preparer_eleve(db, eleve, "YawaReelle", Classe.premiere, club.etablissement_id, confirmer=True)
         adhesion = await db.scalar(select(Adhesion).where(Adhesion.eleve_id == eleve.id))
         assert adhesion is not None
-        db.add(PosteBureau(club_id=club_id, adhesion_id=adhesion.id, poste=Poste.secretaire))
+        db.add(PosteBureau(club_id=club_id, adhesion_id=adhesion.id, poste=Poste.secretaire_general))
         return eleve.id
 
     return en_base(preparer)

@@ -56,8 +56,10 @@ class FicheEleve(Suivi, Base):
     """Fiche d'adhésion au Club Santé (spec 030), reprise de la fiche papier.
 
     Données personnelles d'un mineur : lues par l'élève et par les collaborateurs ayant le droit sensible
-    `fiches_eleves:consulter` (journalisé), jamais par un encadrant ni en public. Les colonnes sont nulles pour
-    accueillir la fiche partielle d'un ancien élève ; `complete_le` marque la première fiche complète.
+    `fiches_eleves:consulter` (journalisé), jamais par un encadrant ni en public. Seule exception (spec 072) : le
+    sexe accorde l'intitulé d'un poste du bureau, visible du cercle du club, sans être transmis lui-même. Les colonnes
+    sont nulles pour accueillir la fiche partielle d'un ancien élève ; `complete_le` marque la première fiche
+    complète.
     """
 
     __tablename__ = "fiche_eleve"

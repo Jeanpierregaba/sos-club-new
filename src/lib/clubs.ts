@@ -3,8 +3,8 @@ import type {
   AxePublic,
   CarteEtablissement,
   ClubPublic,
+  GroupeDuBureau,
   MembreFiche,
-  Poste,
   RegionScolaire,
   StatutClub,
 } from "@/lib/api/client";
@@ -70,18 +70,12 @@ export const REGIONS_SCOLAIRES: { code: RegionScolaire; nom: string }[] = [
 export const nomRegion = (code: RegionScolaire) =>
   REGIONS_SCOLAIRES.find((r) => r.code === code)?.nom ?? code;
 
-// Les postes du bureau (spec 053), dans l'ordre d'affichage. Espaces connectés seulement : en français.
-export const POSTES: { code: Poste; nom: string }[] = [
-  { code: "vice_president", nom: "Vice-président" },
-  { code: "secretaire", nom: "Secrétaire" },
-  { code: "secretaire_adjoint", nom: "Secrétaire adjoint" },
-  { code: "tresorier", nom: "Trésorier" },
-  { code: "tresorier_adjoint", nom: "Trésorier adjoint" },
-  { code: "communication", nom: "Chargé de communication" },
-  { code: "organisation", nom: "Chargé de l'organisation" },
+// Les groupes du bureau (spec 072). Les postes, leur ordre et leurs intitulés accordés viennent de l'API.
+export const GROUPES_DU_BUREAU: { code: GroupeDuBureau; nom: string }[] = [
+  { code: "direction", nom: "Direction" },
+  { code: "coordination", nom: "Coordination des axes" },
+  { code: "conseil", nom: "Conseil" },
 ];
-
-export const nomPoste = (code: Poste) => POSTES.find((p) => p.code === code)?.nom ?? code;
 
 // Un score de club se compte en demi-points (ADR-0012). Même rendu côté serveur et navigateur en français, comme
 // `points()` de `bareme.ts` (spec 070).
@@ -94,9 +88,9 @@ export const pointsDuClub = (n: number) => {
   return n - entier >= 0.5 ? `${texte},5` : texte;
 };
 
-/** Le bureau sur la fiche du club : le président d'abord, puis les postes dans l'ordre (specs 053 et 070). */
+/** Le bureau sur la fiche du club : le président d'abord, puis les postes dans l'ordre (specs 053, 070 et 072). */
 export function bureau(membres: MembreFiche[]) {
-  const rang = (membre: MembreFiche) =>
-    membre.president ? -1 : POSTES.findIndex((p) => p.code === membre.poste);
-  return membres.filter((x) => x.president || x.poste).sort((a, b) => rang(a) - rang(b));
+  return membres
+    .filter((x) => x.rang !== null && x.rang !== undefined)
+    .sort((a, b) => (a.rang ?? 0) - (b.rang ?? 0));
 }

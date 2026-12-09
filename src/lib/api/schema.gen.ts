@@ -6519,6 +6519,8 @@ export interface components {
             /** President */
             president: boolean;
             poste?: components["schemas"]["Poste"] | null;
+            /** Intitule */
+            intitule?: string | null;
             /** Version */
             version: number;
         };
@@ -11589,6 +11591,8 @@ export interface components {
             /** President */
             president: boolean;
             poste?: components["schemas"]["Poste"] | null;
+            /** Intitule */
+            intitule?: string | null;
             /** Version */
             version: number;
         };
@@ -11626,6 +11630,10 @@ export interface components {
             /** President */
             president: boolean;
             poste?: components["schemas"]["Poste"] | null;
+            /** Intitule */
+            intitule?: string | null;
+            /** Rang */
+            rang?: number | null;
         };
         /** MembreGenieChoix */
         MembreGenieChoix: {
@@ -11929,6 +11937,10 @@ export interface components {
             president_prenom: string | null;
             /** President Nom */
             president_nom: string | null;
+            /** President Intitule */
+            president_intitule: string;
+            /** Postes */
+            postes: components["schemas"]["PosteDuBureau"][];
             /** Bureau */
             bureau: components["schemas"]["PosteAttribue"][];
             /** Mes Signalements */
@@ -12573,12 +12585,15 @@ export interface components {
         };
         /**
          * Poste
+         * @description Les postes du bureau hors présidence (spec 072) : ordre, groupes et intitulés dans `clubs/postes.py`.
          * @enum {string}
          */
-        Poste: "vice_president" | "secretaire" | "secretaire_adjoint" | "tresorier" | "tresorier_adjoint" | "communication" | "organisation";
+        Poste: "vice_president" | "secretaire_general" | "secretaire_general_adjoint" | "tresorier_general" | "tresorier_general_adjoint" | "coordonnateur_axe_1" | "coordonnateur_adjoint_axe_1" | "coordonnateur_axe_2" | "coordonnateur_adjoint_axe_2" | "coordonnateur_axe_3" | "coordonnateur_adjoint_axe_3" | "coordonnateur_axe_4" | "coordonnateur_adjoint_axe_4" | "coordonnateur_axe_5" | "coordonnateur_adjoint_axe_5" | "coordonnateur_axe_6" | "coordonnateur_adjoint_axe_6" | "coordonnateur_axe_7" | "coordonnateur_adjoint_axe_7" | "conseiller" | "communication" | "organisation";
         /** PosteAttribue */
         PosteAttribue: {
             poste: components["schemas"]["Poste"];
+            /** Intitule */
+            intitule: string;
             /** Pseudonyme */
             pseudonyme: string;
             /** Prenom */
@@ -12590,6 +12605,20 @@ export interface components {
              * Format: uuid
              */
             affiliation_id: string;
+        };
+        /**
+         * PosteDuBureau
+         * @description Un poste à pourvoir, sous sa forme « Président/e » (spec 072).
+         */
+        PosteDuBureau: {
+            poste: components["schemas"]["Poste"];
+            /**
+             * Groupe
+             * @enum {string}
+             */
+            groupe: "direction" | "coordination" | "conseil";
+            /** Intitule */
+            intitule: string;
         };
         /** PresencesEntree */
         PresencesEntree: {

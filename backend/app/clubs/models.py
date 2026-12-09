@@ -216,11 +216,29 @@ class ClubPassation(Suivi, Base):
 
 
 class Poste(StrEnum):
+    """Les postes du bureau hors présidence (spec 072) : ordre, groupes et intitulés dans `clubs/postes.py`."""
+
     vice_president = "vice_president"
-    secretaire = "secretaire"
-    secretaire_adjoint = "secretaire_adjoint"
-    tresorier = "tresorier"
-    tresorier_adjoint = "tresorier_adjoint"
+    secretaire_general = "secretaire_general"
+    secretaire_general_adjoint = "secretaire_general_adjoint"
+    tresorier_general = "tresorier_general"
+    tresorier_general_adjoint = "tresorier_general_adjoint"
+    coordonnateur_axe_1 = "coordonnateur_axe_1"
+    coordonnateur_adjoint_axe_1 = "coordonnateur_adjoint_axe_1"
+    coordonnateur_axe_2 = "coordonnateur_axe_2"
+    coordonnateur_adjoint_axe_2 = "coordonnateur_adjoint_axe_2"
+    coordonnateur_axe_3 = "coordonnateur_axe_3"
+    coordonnateur_adjoint_axe_3 = "coordonnateur_adjoint_axe_3"
+    coordonnateur_axe_4 = "coordonnateur_axe_4"
+    coordonnateur_adjoint_axe_4 = "coordonnateur_adjoint_axe_4"
+    coordonnateur_axe_5 = "coordonnateur_axe_5"
+    coordonnateur_adjoint_axe_5 = "coordonnateur_adjoint_axe_5"
+    coordonnateur_axe_6 = "coordonnateur_axe_6"
+    coordonnateur_adjoint_axe_6 = "coordonnateur_adjoint_axe_6"
+    coordonnateur_axe_7 = "coordonnateur_axe_7"
+    coordonnateur_adjoint_axe_7 = "coordonnateur_adjoint_axe_7"
+    conseiller = "conseiller"
+    # Anciens postes (spec 053), retirés par la spec 072 : l'historique les garde, ils ne s'attribuent plus.
     communication = "communication"
     organisation = "organisation"
 

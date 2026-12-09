@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.dependances import Acces
 from app.admin.journal import journaliser
-from app.clubs import activation
+from app.clubs import activation, postes
 from app.clubs.espace import transferer_contenus
 from app.clubs.membres_admin import club_sans_encadreur
 from app.clubs.models import Adhesion, Club, ClubPassation, EtatAdhesion, EtatPassation, Poste, PosteBureau
@@ -25,15 +25,14 @@ from app.eleves.models import Eleve
 from app.notifications.service import notifier
 
 LIEN = "/mon-club"
-NOMS = {
-    Poste.vice_president: "vice-président",
-    Poste.secretaire: "secrétaire",
-    Poste.secretaire_adjoint: "secrétaire adjoint",
-    Poste.tresorier: "trésorier",
-    Poste.tresorier_adjoint: "trésorier adjoint",
-    Poste.communication: "chargé de communication",
-    Poste.organisation: "chargé de l'organisation",
-}
+# `notification.titre` : un intitulé d'axe et un long nom de club ne doivent pas faire échouer l'attribution.
+TITRE_MAX = 200
+
+
+async def _intitule(db: AsyncSession, poste: Poste, eleve_id: UUID) -> str:
+    """Le poste accordé à l'élève, en minuscule pour une phrase : « Tu es trésorière générale de … » (spec 072)."""
+    sexe = await postes.sexe_de(db, eleve_id)
+    return postes.en_phrase(postes.intitule(poste, sexe, await postes.noms_des_axes(db)))
 
 
 async def _membre(db: AsyncSession, club: Club, affiliation_id: UUID) -> tuple[Adhesion, Eleve]:
@@ -124,6 +123,8 @@ async def attribuer(
     db: AsyncSession, club: Club, poste: Poste, affiliation_id: UUID, auteur: Utilisateur, adresse_ip: str
 ) -> None:
     """Attribue le poste, en remplaçant son titulaire. Le club est verrouillé par l'appelant."""
+    if poste in postes.ANCIENS:
+        raise Refus("Ce poste ne fait plus partie du bureau.", 422)
     adhesion, _ = await _membre(db, club, affiliation_id)
     if adhesion.eleve_id == club.president_id:
         raise Refus("Le président ne peut pas avoir un autre poste.", 409)
@@ -131,12 +132,14 @@ async def attribuer(
     if actuel is not None:
         if actuel.poste is poste:
             raise Refus("Cet élève a déjà ce poste.", 409)
-        raise Refus(f"Cet élève a déjà un poste ({NOMS[actuel.poste]}) : retire-le d'abord.", 409)
+        deja = await _intitule(db, actuel.poste, adhesion.eleve_id)
+        raise Refus(f"Cet élève a déjà un poste ({deja}) : retire-le d'abord.", 409)
     avant = await _retirer(db, club, poste, auteur)
     db.add(PosteBureau(club_id=club.id, adhesion_id=adhesion.id, poste=poste, attribue_par=auteur.id))
     await _journaliser(db, club, "club_poste_attribue", poste, auteur, avant, adhesion.eleve_id, adresse_ip)
     notifier(
-        db, adhesion.eleve_id, "club_poste", f"Tu es {NOMS[poste]} de {club.nom}",
+        db, adhesion.eleve_id, "club_poste",
+        f"Tu es {await _intitule(db, poste, adhesion.eleve_id)} de {club.nom}"[:TITRE_MAX],
         "Un encadrant de ton club t'a confié ce poste du bureau.", LIEN,
     )  # fmt: skip
     await db.flush()
@@ -163,7 +166,8 @@ async def _retirer(db: AsyncSession, club: Club, poste: Poste, auteur: Utilisate
     ligne.retire_le = datetime.now(UTC)
     ligne.retire_par = auteur.id
     notifier(
-        db, adhesion.eleve_id, "club_poste", f"Tu n'es plus {NOMS[poste]} de {club.nom}",
+        db, adhesion.eleve_id, "club_poste",
+        f"Tu n'es plus {await _intitule(db, poste, adhesion.eleve_id)} de {club.nom}"[:TITRE_MAX],
         "Un encadrant de ton club a changé le bureau.", LIEN,
     )  # fmt: skip
     # L'index unique ne voit le poste libre qu'une fois le retrait écrit.

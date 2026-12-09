@@ -17,8 +17,8 @@ from app.agenda.models import Evenement
 from app.agenda.public import vue_publique
 from app.agenda.schemas import EvenementPublic
 from app.clubs import activation
-from app.clubs.adhesions import postes_du_club
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion
+from app.clubs.postes import du_club as bureau_du_club
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import EncadreurPublic, MembreFiche, VieDuClub
 from app.comptes.inscription import Refus
@@ -121,7 +121,7 @@ async def vie_du_club(db: AsyncSession, utilisateur: Utilisateur, club_id: UUID)
     cercle = await _cercle(db, utilisateur, club)
     if cercle is None:
         raise Refus(INTROUVABLE, 404)
-    postes = await postes_du_club(db, club.id)
+    places = await bureau_du_club(db, club)
     lignes = await db.execute(
         select(Utilisateur.id, Utilisateur.prenom, Utilisateur.nom, Eleve.classe, Adhesion.id)
         .join(Eleve, Eleve.utilisateur_id == Utilisateur.id)
@@ -140,7 +140,9 @@ async def vie_du_club(db: AsyncSession, utilisateur: Utilisateur, club_id: UUID)
             nom=nom,
             classe=classe,
             president=utilisateur_id == club.president_id,
-            poste=postes.get(adhesion_id) if adhesion_id else None,
+            poste=place.poste if (place := places.get(utilisateur_id)) and adhesion_id else None,
+            rang=place.rang if place else None,
+            intitule=place.intitule if place else None,
         )
         for utilisateur_id, prenom, nom, classe, adhesion_id in lignes.all()
     ]

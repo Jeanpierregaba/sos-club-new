@@ -29,3 +29,12 @@ disparaît ; la table `club_passation` reste comme historique des présidences.
 - Aucune tâche planifiée : la restriction tombe et se lève d'elle-même.
 - Tout nouvel accès au jeu ou aux points d'un élève passe par `statut.py`.
 - La bienvenue (+100) est le seul gain versé avant l'adhésion.
+
+## Amendement du 2026-12-09 : bureau à 21 postes (spec 072)
+
+Le bureau compte le président et 20 postes : vice-président, secrétaire général et son adjoint, trésorier général et
+son adjoint, un coordonnateur et un adjoint pour chacun des 7 axes, un conseiller. Les postes « communication » et
+« organisation » sont retirés ; leurs titulaires sont prévenus, l'historique les garde. L'intitulé s'accorde au sexe de
+l'élève, lu sur sa fiche d'adhésion. L'API ne transmet jamais le champ, mais l'intitulé accordé laisse deviner le sexe
+d'un élève du bureau à tout le cercle du club : choix assumé du porteur du projet (2026-12-09), noté dans
+`docs/SECURITY.md` et à déclarer à l'IPDCP. Ordre, groupes et intitulés vivent dans `app/clubs/postes.py`.

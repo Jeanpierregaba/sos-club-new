@@ -5,7 +5,7 @@ import {
   createRouter,
   RouterProvider,
 } from "@tanstack/react-router";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { EspaceClubSante, ResumeClubSante } from "./MonClubSante";
@@ -64,6 +64,18 @@ const club = (changements: Partial<MonClubSante> = {}): MonClubSante => ({
   president_pseudonyme: null,
   president_prenom: null,
   president_nom: null,
+  president_intitule: "Président/e",
+  postes: [
+    { poste: "vice_president", groupe: "direction", intitule: "Vice-président/e" },
+    { poste: "secretaire_general", groupe: "direction", intitule: "Secrétaire général/e" },
+    { poste: "tresorier_general", groupe: "direction", intitule: "Trésorier/e général/e" },
+    {
+      poste: "coordonnateur_axe_1",
+      groupe: "coordination",
+      intitule: "Coordonnateur/trice Axe 1 · Génie Imhotep",
+    },
+    { poste: "conseiller", groupe: "conseil", intitule: "Conseiller/e" },
+  ],
   bureau: [],
   mes_signalements: [],
   ...changements,
@@ -196,9 +208,11 @@ describe("EspaceClubSante", () => {
           president_pseudonyme: "ZoéLa",
           president_prenom: "Zoé",
           president_nom: "Lawson",
+          president_intitule: "Présidente",
           bureau: [
             {
-              poste: "tresorier",
+              poste: "tresorier_general",
+              intitule: "Trésorier général",
               pseudonyme: "YaoY",
               prenom: "Yao",
               nom: "Akakpo",
@@ -209,9 +223,23 @@ describe("EspaceClubSante", () => {
         affiliations={{
           a_confirmer: [],
           confirmees: [
-            { ...eleve, id: "a-1", prenom: "Zoé", nom: "Lawson", president: true },
+            {
+              ...eleve,
+              id: "a-1",
+              prenom: "Zoé",
+              nom: "Lawson",
+              president: true,
+              intitule: "Présidente",
+            },
             eleve,
-            { ...eleve, id: "a-3", prenom: "Yao", nom: "Akakpo", poste: "tresorier" },
+            {
+              ...eleve,
+              id: "a-3",
+              prenom: "Yao",
+              nom: "Akakpo",
+              poste: "tresorier_general",
+              intitule: "Trésorier général",
+            },
           ],
         }}
         onRafraichir={rafraichir}
@@ -221,17 +249,28 @@ describe("EspaceClubSante", () => {
     // Spec 071 : le président et le bureau sont nommés par leur prénom et leur nom.
     expect(screen.getAllByText("Zoé Lawson").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Yao Akakpo").length).toBeGreaterThan(0);
+    // Spec 072 : trois groupes, et l'intitulé accordé à son titulaire.
+    for (const groupe of ["Direction", "Coordination des axes", "Conseil"]) {
+      expect(screen.getByRole("region", { name: groupe })).toBeInTheDocument();
+    }
+    expect(
+      within(screen.getByRole("region", { name: "Coordination des axes" })).getByText(
+        "Coordonnateur/trice Axe 1 · Génie Imhotep",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Présidente").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Trésorier général")).toHaveLength(2);
 
-    fireEvent.click(screen.getByRole("button", { name: "Attribuer : Secrétaire" }));
+    fireEvent.click(screen.getByRole("button", { name: "Attribuer : Secrétaire général/e" }));
     expect(screen.getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "a-2"]);
     expect(screen.getByRole("option", { name: "Ama Mensah (1re, AmaSante)" })).toBeInTheDocument();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "a-2" } });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Attribuer" })));
-    expect(api.attribuerPoste).toHaveBeenCalledWith("secretaire", "a-2");
+    expect(api.attribuerPoste).toHaveBeenCalledWith("secretaire_general", "a-2");
 
     await act(async () =>
-      fireEvent.click(screen.getByRole("button", { name: "Retirer : Trésorier" })),
+      fireEvent.click(screen.getByRole("button", { name: "Retirer : Trésorier/e général/e" })),
     );
-    expect(api.retirerPoste).toHaveBeenCalledWith("tresorier");
+    expect(api.retirerPoste).toHaveBeenCalledWith("tresorier_general");
   });
 });

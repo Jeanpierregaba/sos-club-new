@@ -12,10 +12,9 @@ from app.clubs.models import (
     Adhesion,
     Club,
     EtatAdhesion,
-    Poste,
-    PosteBureau,
     Rattachement,
 )
+from app.clubs.postes import du_club as bureau_du_club
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import AdhesionResume, EncadreurDuClub, MembreClub, MembresDuClub
 from app.comptes.inscription import Refus
@@ -63,16 +62,6 @@ async def mon_adhesion(db: AsyncSession, utilisateur: Utilisateur) -> AdhesionRe
 # Liste des membres et changement d'établissement -------------------------------------------------------------
 
 
-async def postes_du_club(db: AsyncSession, club_id: UUID) -> dict[UUID, Poste]:
-    """Les postes du bureau en cours, par adhésion (spec 053)."""
-    lignes = await db.execute(
-        select(PosteBureau.adhesion_id, PosteBureau.poste).where(
-            PosteBureau.club_id == club_id, PosteBureau.retire_le.is_(None)
-        )
-    )
-    return {adhesion_id: poste for adhesion_id, poste in lignes}
-
-
 async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
     """Les membres actifs du club, le président en tête, puis par pseudonyme ; et ses encadrants rattachés."""
     lignes = await db.execute(
@@ -80,14 +69,15 @@ async def liste_membres(db: AsyncSession, club: Club) -> MembresDuClub:
         .join(Eleve, Eleve.utilisateur_id == Adhesion.eleve_id)
         .where(Adhesion.club_id == club.id, Adhesion.etat == EtatAdhesion.active)
     )
-    postes = await postes_du_club(db, club.id)
+    places = await bureau_du_club(db, club)
     membres = [
         MembreClub(
             id=adhesion.id,
             pseudonyme=pseudo,
             depuis=adhesion.decide_le or adhesion.demande_le,
             president=adhesion.eleve_id == club.president_id,
-            poste=postes.get(adhesion.id),
+            poste=place.poste if (place := places.get(adhesion.eleve_id)) else None,
+            intitule=place.intitule if place else None,
             version=adhesion.version,
         )
         for adhesion, pseudo in lignes.all()

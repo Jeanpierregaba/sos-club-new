@@ -95,6 +95,9 @@ class MembreFiche(BaseModel):
     classe: Classe
     president: bool
     poste: Poste | None = None
+    # Spec 072 : l'intitulé accordé (président compris) et le rang dans le bureau, nuls hors du bureau.
+    intitule: str | None = None
+    rang: int | None = None
 
 
 class VieDuClub(BaseModel):
@@ -217,6 +220,8 @@ class MembreClub(BaseModel):
     depuis: datetime
     president: bool
     poste: Poste | None = None
+    # Spec 072 : l'intitulé accordé, président compris ; nul hors du bureau.
+    intitule: str | None = None
     version: int
 
 
@@ -344,8 +349,18 @@ class SignalementResume(BaseModel):
     motif_decision: str | None
 
 
+class PosteDuBureau(BaseModel):
+    """Un poste à pourvoir, sous sa forme « Président/e » (spec 072)."""
+
+    poste: Poste
+    groupe: Literal["direction", "coordination", "conseil"]
+    intitule: str
+
+
 class PosteAttribue(BaseModel):
     poste: Poste
+    # Spec 072 : accordé au sexe de l'élève, sans le sexe lui-même.
+    intitule: str
     pseudonyme: str
     # Spec 071 : l'encadrant reconnaît l'élève par le nom de son compte.
     prenom: str
@@ -369,7 +384,9 @@ class MonClubSante(BaseModel):
     president_pseudonyme: str | None
     president_prenom: str | None
     president_nom: str | None
-    # Les postes du bureau attribués (spec 053) ; les autres sont libres.
+    president_intitule: str
+    # Les 20 postes du bureau dans leur ordre (spec 072), puis ceux qui sont attribués ; les autres sont libres.
+    postes: list[PosteDuBureau]
     bureau: list[PosteAttribue]
     mes_signalements: list[SignalementResume]
 
@@ -388,6 +405,8 @@ class AffiliationDuClub(BaseModel):
     depuis: datetime | None
     president: bool
     poste: Poste | None = None
+    # Spec 072 : l'intitulé accordé, président compris ; nul hors du bureau.
+    intitule: str | None = None
     version: int
 
 

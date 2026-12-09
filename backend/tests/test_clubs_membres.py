@@ -70,7 +70,9 @@ def test_le_president_et_les_membres_voient_la_liste(client: TestClient, avec_me
     membres = reponse.json()["membres"]
     assert [(m["pseudonyme"], m["president"]) for m in membres] == [("Zoé la Présidente", True), ("Ama", False)]
     # Le pseudonyme seulement : ni nom, ni classe.
-    assert set(membres[0]) == {"id", "pseudonyme", "depuis", "president", "poste", "version"}
+    assert set(membres[0]) == {"id", "pseudonyme", "depuis", "president", "poste", "intitule", "version"}
+    # Spec 072 : l'intitulé du président, accordé (« /e » quand le sexe n'est pas renseigné).
+    assert [m["intitule"] for m in membres] == ["Président/e", None]
 
 
 def test_un_encadreur_rattache_voit_la_liste(
