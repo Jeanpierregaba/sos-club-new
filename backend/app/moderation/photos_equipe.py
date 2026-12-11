@@ -5,6 +5,7 @@ Un collaborateur qui peut approuver un article (ou une actualité de club) en aj
 - article en attente : la version soumise change sur place, avant la décision ;
 - article en ligne : une nouvelle version, copiée de la version en ligne, reçoit le changement et devient aussitôt la
   version en ligne, sans points ni changement d'adresse ou de date ;
+- article retiré du site : le brouillon de l'équipe change, sans rien publier ni prévenir l'auteur (spec 074) ;
 - pendant que l'auteur retravaille son article, ou après un refus, rien ne change.
 
 L'auteur est prévenu, une seule fois tant qu'il n'a pas lu la notification, et chaque action est journalisée.
@@ -20,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.dependances import Acces
 from app.articles.schemas import PhotoModification
 from app.comptes.inscription import Refus
-from app.moderation import decisions, photos
+from app.moderation import decisions, photos, retires
 from app.moderation import service as moteur
 from app.moderation.models import Contenu, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.service import Introuvable
@@ -46,6 +47,9 @@ async def _cible(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int)
         soumise = await moteur.version(db, contenu.version_travail_id)
         assert soumise is not None and soumise.etat is EtatVersion.soumise
         return contenu, soumise
+    if contenu.etat is EtatContenu.depublie:
+        # Retiré du site : le brouillon de l'équipe (spec 074), qui ne part en ligne qu'à la republication.
+        return contenu, await retires.ouvrir_brouillon(db, contenu)
     # Reprend le texte et les photos de la version en ligne (et devient la version de travail le temps du changement).
     return contenu, await moteur.ouvrir_revision(db, contenu)
 
@@ -56,9 +60,15 @@ def _finir(db: AsyncSession, contenu: Contenu, cible: VersionContenu) -> photos.
             cible.etat = EtatVersion.approuvee
             contenu.version_publiee_id = cible.id
             contenu.version_travail_id = None
-        # Toucher le contenu fait avancer sa version : un second changement fait sur l'ancienne est refusé.
-        contenu.modifie_le = datetime.now(UTC)
-        await _prevenir(db, contenu, cible)
+        # Toucher le contenu fait avancer sa version : un second changement fait sur l'ancienne est refusé. Sur un
+        # brouillon de l'équipe (spec 074), la date que voit l'auteur ne bouge pas.
+        if contenu.etat is EtatContenu.depublie:
+            moteur.avancer_sans_dater(contenu)
+        else:
+            contenu.modifie_le = datetime.now(UTC)
+        # Un brouillon de l'équipe n'est pas en ligne : l'auteur n'est prévenu qu'à la republication.
+        if contenu.etat is not EtatContenu.depublie:
+            await _prevenir(db, contenu, cible)
 
     return finir
 

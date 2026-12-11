@@ -1015,7 +1015,7 @@ export const chargerApercuModeration = (id: string) =>
   requeteApi<ApercuModeration>(`${MODERATION}/${id}`);
 export const deciderModeration = (
   id: string,
-  decision: "approuver" | "corriger" | "refuser" | "depublier",
+  decision: "approuver" | "corriger" | "refuser" | "depublier" | "republier" | "renvoyer",
   version: number,
   motif?: string,
   doublonDe?: string,
@@ -1024,7 +1024,18 @@ export const deciderModeration = (
     `${MODERATION}/${id}/${decision}`,
     decision === "approuver"
       ? { version, ...(doublonDe ? { doublon_de: doublonDe } : {}) }
-      : { version, motif },
+      : decision === "republier"
+        ? { version }
+        : { version, motif },
+  );
+// Spec 074 : le brouillon de l'équipe sur un article ou une actualité retirés du site.
+export const modifierBrouillonEquipe = (id: string, champs: ChampsArticle, version: number) =>
+  envoyerJson<ApercuModeration>(`${MODERATION}/${id}/brouillon`, { ...champs, version }, "PUT");
+export const abandonnerBrouillonEquipe = (id: string, version: number) =>
+  envoyerJson<ApercuModeration>(
+    `${MODERATION}/${id}/brouillon?version=${version}`,
+    undefined,
+    "DELETE",
   );
 
 // Centre de notifications (spec 023).

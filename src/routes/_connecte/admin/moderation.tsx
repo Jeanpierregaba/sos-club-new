@@ -1,7 +1,8 @@
 import { createFileRoute, Link, redirect, useNavigate, useRouter } from "@tanstack/react-router";
-import { Check, EyeOff, Loader2, PenLine, X } from "lucide-react";
+import { Check, Eye, EyeOff, Loader2, PenLine, Undo2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { BrouillonEquipe } from "@/components/admin/BrouillonEquipe";
 import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
@@ -22,6 +23,7 @@ import {
 import { TYPES_EVENEMENT, depuisLome, plageEvenement } from "@/lib/agenda";
 import { peut, peutVoirInscrits } from "@/lib/admin";
 import {
+  abandonnerBrouillonEquipe,
   chargerApercuModeration,
   chargerAxes,
   chargerFileModeration,
@@ -33,6 +35,9 @@ import {
   equipeModifierPhoto,
   equipeRemplacerPhoto,
   equipeRetirerPhoto,
+  modifierBrouillonEquipe,
+  type AxePublic,
+  type ChampsArticle,
   type PhotoModeration,
   type ModeleRapport,
   type ReseauPartage,
@@ -44,6 +49,7 @@ import {
 import { dateCourte } from "@/lib/dates";
 import { nomDuReseau } from "@/lib/partages";
 import { ApercuPartage } from "@/components/partages/ApercuPartage";
+import { actionsRetire } from "@/lib/moderation";
 import { MODELES } from "@/lib/rapports";
 
 type Recherche = {
@@ -56,7 +62,7 @@ type Recherche = {
   du?: string | undefined;
   au?: string | undefined;
 };
-type Decision = "corriger" | "refuser" | "depublier";
+type Decision = "corriger" | "refuser" | "depublier" | "renvoyer";
 // Les types du moteur de modération (specs 023, 025 et 026).
 type TypeContenu =
   | "article"
@@ -137,6 +143,12 @@ const DECISIONS: Record<Decision, { titre: string; bouton: string; aide: string 
     titre: "Retirer ce contenu du site ?",
     bouton: "Retirer du site",
     aide: "Le contenu disparaît du site tout de suite. L'auteur lit ce motif ; ses points restent acquis.",
+  },
+  // Spec 074 : un contenu retiré repart chez son auteur, qui le corrige et le soumet de nouveau.
+  renvoyer: {
+    titre: "Renvoyer pour correction ?",
+    bouton: "Renvoyer à l'auteur",
+    aide: "Le contenu reste hors ligne. L'auteur lit ce message, le corrige et le soumet de nouveau à la modération.",
   },
 };
 
@@ -393,6 +405,7 @@ function Moderation() {
         id={ouvert}
         onFerme={() => setOuvert(null)}
         libelleAxe={libelleAxe}
+        axes={axes}
         decideur={peut(admin, "moderation", "approuver")}
         depublieur={peut(admin, "moderation", "depublier")}
         ficheVisible={peutVoirInscrits(admin)}
@@ -405,6 +418,7 @@ function Apercu({
   id,
   onFerme,
   libelleAxe,
+  axes,
   decideur,
   depublieur,
   ficheVisible,
@@ -412,6 +426,7 @@ function Apercu({
   id: string | null;
   onFerme: () => void;
   libelleAxe: (code: string | null | undefined) => string;
+  axes: AxePublic[];
   decideur: boolean;
   depublieur: boolean;
   ficheVisible: boolean;
@@ -423,6 +438,10 @@ function Apercu({
   const [decision, setDecision] = useState<Decision | null>(null);
   // Spec 038 : approuver un rapport comme doublon d'un rapport approuvé du même club (aucun point).
   const [doublonDe, setDoublonDe] = useState<{ id: string; reference: string } | null>(null);
+  // Spec 074 : sur un contenu retiré, le brouillon de l'équipe, la republication et l'abandon du brouillon.
+  const [edition, setEdition] = useState(false);
+  const [republication, setRepublication] = useState(false);
+  const [abandon, setAbandon] = useState(false);
 
   useEffect(() => {
     setApercu(null);
@@ -461,6 +480,7 @@ function Apercu({
   const peutDecider = decideur && (apercu?.decision_possible ?? true);
   const peutRetirer = depublieur && (apercu?.decision_possible ?? true);
   const rapport = apercu?.rapport ?? null;
+  const retire = apercu ? actionsRetire(apercu) : [];
   // En attente : la version soumise. Sinon : ce qui est en ligne (le modérateur qui dépublie lit ce qui est publié).
   const affichee = enAttente ? soumise : (publiee ?? soumise);
   // Les photos de la version affichée, et ce qui change par rapport à la version en ligne (spec 024).
@@ -594,6 +614,29 @@ function Apercu({
               )}
             </div>
 
+            {apercu.brouillon_equipe && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-sun/25 p-4 text-sm ring-1 ring-sun"
+              >
+                <p>
+                  <strong>Brouillon de l'équipe, pas encore en ligne.</strong> Ce que tu lis
+                  contient les modifications de l'équipe. Republie le contenu pour les publier, ou
+                  renvoie-le à son auteur.
+                </p>
+                {retire.includes("abandonner") && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="rounded-full font-bold"
+                    onClick={() => setAbandon(true)}
+                  >
+                    <Undo2 className="size-4" /> Abandonner les modifications
+                  </Button>
+                )}
+              </div>
+            )}
+
             {changements.length > 0 && (
               <section className="space-y-3 rounded-2xl bg-sky/10 p-4 ring-1 ring-sky/30">
                 <h3 className="font-extrabold text-logo-blue">
@@ -673,7 +716,9 @@ function Apercu({
                 <p className="text-sm text-muted-foreground">
                   {enAttente
                     ? "Tu peux ajouter, remplacer ou retirer des photos : elles seront publiées avec l'article s'il est approuvé."
-                    : "Tu peux ajouter, remplacer ou retirer des photos : chaque changement est publié aussitôt, et l'auteur est prévenu."}
+                    : apercu.etat === "depublie"
+                      ? "Tu peux ajouter, remplacer ou retirer des photos : elles restent dans le brouillon de l'équipe, hors ligne, jusqu'à la republication."
+                      : "Tu peux ajouter, remplacer ou retirer des photos : chaque changement est publié aussitôt, et l'auteur est prévenu."}
                 </p>
                 <GaleriePhotos
                   sujet={apercu}
@@ -744,7 +789,9 @@ function Apercu({
                       <strong>
                         {d.decision === "approuver" && !d.decide_par
                           ? "Publié d'office"
-                          : LIBELLES_DECISIONS[d.decision]}
+                          : d.republication
+                            ? "Republié"
+                            : LIBELLES_DECISIONS[d.decision]}
                       </strong>{" "}
                       le {dateCourte(d.decide_le)}
                       {d.decide_par && ` par ${d.decide_par}`}
@@ -792,6 +839,29 @@ function Apercu({
                   onClick={() => setDecision("depublier")}
                 >
                   <EyeOff className="size-4" /> Retirer du site
+                </Button>
+              )}
+              {retire.includes("republier") && (
+                <Button className="rounded-full font-bold" onClick={() => setRepublication(true)}>
+                  <Eye className="size-4" /> Republier
+                </Button>
+              )}
+              {retire.includes("modifier") && (
+                <Button
+                  variant="outline"
+                  className="rounded-full font-bold"
+                  onClick={() => setEdition(true)}
+                >
+                  <PenLine className="size-4" /> Modifier
+                </Button>
+              )}
+              {retire.includes("renvoyer") && (
+                <Button
+                  variant="outline"
+                  className="rounded-full font-bold"
+                  onClick={() => setDecision("renvoyer")}
+                >
+                  <Undo2 className="size-4" /> Renvoyer pour correction
                 </Button>
               )}
             </div>
@@ -853,12 +923,51 @@ function Apercu({
           titre={decision ? DECISIONS[decision].titre : ""}
           description={decision ? DECISIONS[decision].aide : ""}
           bouton={decision ? DECISIONS[decision].bouton : ""}
-          danger={decision !== "corriger"}
+          danger={decision !== "corriger" && decision !== "renvoyer"}
           onConfirme={async (motif) => {
             if (!apercu || !decision) return;
             await apres(await deciderModeration(apercu.id, decision, apercu.version, motif));
           }}
         />
+        <DialogueFormulaire
+          ouvert={republication}
+          onOuvert={setRepublication}
+          titre="Remettre ce contenu en ligne ?"
+          description={
+            apercu?.brouillon_equipe
+              ? "Le contenu revient en ligne avec les modifications de l'équipe, à la même adresse. Son auteur est prévenu ; aucun point n'est crédité de nouveau."
+              : "Le contenu revient en ligne tel qu'il a été retiré, à la même adresse. Son auteur est prévenu ; aucun point n'est crédité de nouveau."
+          }
+          bouton="Republier"
+          onEnvoie={async () => {
+            if (!apercu) return;
+            await apres(await deciderModeration(apercu.id, "republier", apercu.version));
+          }}
+        />
+        <DialogueFormulaire
+          ouvert={abandon}
+          onOuvert={setAbandon}
+          titre="Abandonner les modifications de l'équipe ?"
+          description="Le brouillon de l'équipe est effacé : le contenu redevient la version retirée. Rien ne change en ligne."
+          bouton="Abandonner"
+          danger
+          onEnvoie={async () => {
+            if (!apercu) return;
+            await apres(await abandonnerBrouillonEquipe(apercu.id, apercu.version));
+          }}
+        />
+        {edition && apercu && affichee && (
+          <BrouillonEquipe
+            ouvert={edition}
+            onOuvert={setEdition}
+            axes={axes}
+            libelleAxe={libelleAxe}
+            champs={affichee as unknown as ChampsArticle}
+            onEnregistre={async (champs) => {
+              await apres(await modifierBrouillonEquipe(apercu.id, champs, apercu.version));
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

@@ -156,6 +156,9 @@ class VersionContenu(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
     soumise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Brouillon de l'équipe (spec 074) : une version de travail ouverte par un modérateur sur un contenu retiré du
+    # site. Elle n'occupe pas `contenu.version_travail_id`, la place de l'auteur : aucune vue de l'auteur ne la lit.
+    par_equipe: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class DecisionModeration(Base):

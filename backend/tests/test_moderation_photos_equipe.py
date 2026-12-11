@@ -341,19 +341,28 @@ def test_un_article_a_corriger_est_refuse(auteur: Any, moderateur: Any) -> None:
     assert "en train de modifier" in reponse.json()["detail"]
 
 
-@pytest.mark.parametrize("decision", ["refuser", "depublier"])
-def test_un_article_refuse_ou_depublie_ne_change_plus(auteur: Any, moderateur: Any, decision: str) -> None:
-    if decision == "depublier":
-        article_id, _, _ = publier(auteur, moderateur)
-    else:
-        article_id = creer_article(auteur)["id"]
-        soumettre(auteur, article_id)
-    decider(moderateur, article_id, decision, "Ce contenu ne respecte pas la charte du site.")
+def test_un_article_refuse_ne_change_plus(auteur: Any, moderateur: Any) -> None:
+    article_id = creer_article(auteur)["id"]
+    soumettre(auteur, article_id)
+    decider(moderateur, article_id, "refuser", "Ce contenu ne respecte pas la charte du site.")
 
     reponse = envoyer_equipe(moderateur, article_id)
 
     assert reponse.status_code == 409
     assert "ne peuvent plus" in reponse.json()["detail"]
+
+
+def test_un_article_retire_change_dans_le_brouillon_de_lequipe(
+    client: TestClient, auteur: Any, moderateur: Any
+) -> None:
+    """Spec 074 : sur un article retiré, la photo va dans le brouillon de l'équipe, qui reste hors ligne."""
+    article_id, _, adresse = publier(auteur, moderateur)
+    decider(moderateur, article_id, "depublier", "Ce contenu ne respecte pas la charte du site.")
+
+    apercu = reussi(envoyer_equipe(moderateur, article_id))
+
+    assert apercu["etat"] == "depublie" and apercu["brouillon_equipe"] is True
+    assert client.get(f"{PUBLICS}/{adresse}").status_code == 404
 
 
 def test_sans_attestation_refus(auteur: Any, moderateur: Any) -> None:

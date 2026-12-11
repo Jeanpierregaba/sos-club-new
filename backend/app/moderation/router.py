@@ -1,4 +1,5 @@
-"""File de modération (spec 023) sous /admin/moderation : lecture, aperçu et quatre décisions."""
+"""File de modération (spec 023) sous /admin/moderation : lecture, aperçu, quatre décisions, et les actions sur un
+contenu retiré du site (spec 074)."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -12,14 +13,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.admin.catalogue import Action
 from app.admin.dependances import Acces, adresse_ip, exiger_permission
 from app.articles.router import photo_recue
-from app.articles.schemas import PhotoModification
+from app.articles.schemas import ChampsArticle, PhotoModification
 from app.comptes.inscription import Refus
 from app.comptes.models import Role
 from app.db import get_session
 from app.fichiers import reponse
-from app.moderation import decisions, photos, photos_equipe
+from app.moderation import decisions, photos, photos_equipe, retires
 from app.moderation.models import EtatContenu
-from app.moderation.schemas import ApercuModeration, ApprobationEntree, DecisionModerationEntree, FileModeration
+from app.moderation.schemas import (
+    ApercuModeration,
+    ApprobationEntree,
+    BrouillonEquipeEntree,
+    DecisionModerationEntree,
+    FileModeration,
+    VersionLue,
+)
 from app.moderation.service import Introuvable
 
 Base = Annotated[AsyncSession, Depends(get_session)]
@@ -119,6 +127,46 @@ async def depublier(
 ) -> ApercuModeration:
     with _traduire():
         await decisions.depublier(db, acces, contenu_id, entree.version, entree.motif, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+# Contenus retirés du site (spec 074) ----------------------------------------------------------------------------
+
+
+@router_admin.put("/{contenu_id}/brouillon")
+async def modifier_brouillon(
+    contenu_id: UUID, entree: BrouillonEquipeEntree, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    champs = ChampsArticle.model_validate(entree.model_dump(exclude={"version"}))
+    with _traduire():
+        await retires.modifier(db, acces, contenu_id, entree.version, champs, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.delete("/{contenu_id}/brouillon")
+async def abandonner_brouillon(
+    contenu_id: UUID, version: int, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    with _traduire():
+        await retires.abandonner(db, acces, contenu_id, version, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.post("/{contenu_id}/republier")
+async def republier(
+    contenu_id: UUID, entree: VersionLue, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    with _traduire():
+        await retires.republier(db, acces, contenu_id, entree.version, adresse_ip(request))
+        return await decisions.apercu(db, acces, contenu_id)
+
+
+@router_admin.post("/{contenu_id}/renvoyer")
+async def renvoyer(
+    contenu_id: UUID, entree: DecisionModerationEntree, request: Request, db: Base, acces: Decideur
+) -> ApercuModeration:
+    with _traduire():
+        await retires.renvoyer(db, acces, contenu_id, entree.version, entree.motif, adresse_ip(request))
         return await decisions.apercu(db, acces, contenu_id)
 
 

@@ -14325,6 +14325,215 @@
         }
       }
     },
+    "/api/admin/moderation/{contenu_id}/brouillon": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Modifier Brouillon",
+        "operationId": "modifier_brouillon_api_admin_moderation__contenu_id__brouillon_put",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrouillonEquipeEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Abandonner Brouillon",
+        "operationId": "abandonner_brouillon_api_admin_moderation__contenu_id__brouillon_delete",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{contenu_id}/republier": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Republier",
+        "operationId": "republier_api_admin_moderation__contenu_id__republier_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VersionLue"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/moderation/{contenu_id}/renvoyer": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Renvoyer",
+        "operationId": "renvoyer_api_admin_moderation__contenu_id__renvoyer_post",
+        "parameters": [
+          {
+            "name": "contenu_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Contenu Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionModerationEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApercuModeration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/moderation/{contenu_id}/photos/{photo_id}/{taille}": {
       "get": {
         "tags": [
@@ -20757,6 +20966,26 @@
             "type": "boolean",
             "title": "Photos Modifiables",
             "default": false
+          },
+          "brouillon_equipe": {
+            "type": "boolean",
+            "title": "Brouillon Equipe",
+            "default": false
+          },
+          "republication_possible": {
+            "type": "boolean",
+            "title": "Republication Possible",
+            "default": false
+          },
+          "renvoi_possible": {
+            "type": "boolean",
+            "title": "Renvoi Possible",
+            "default": false
+          },
+          "edition_possible": {
+            "type": "boolean",
+            "title": "Edition Possible",
+            "default": false
           }
         },
         "type": "object",
@@ -22297,6 +22526,52 @@
           "version"
         ],
         "title": "Body_remplacer_photo_api_admin_moderation__contenu_id__photos__photo_id__remplacer_post"
+      },
+      "BrouillonEquipeEntree": {
+        "properties": {
+          "titre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Titre"
+          },
+          "chapo": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Chapo"
+          },
+          "texte": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Texte"
+          },
+          "axe_code": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Axe Code"
+          },
+          "afficher_club": {
+            "type": "boolean",
+            "title": "Afficher Club",
+            "default": true
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "titre",
+          "chapo",
+          "texte",
+          "axe_code",
+          "version"
+        ],
+        "title": "BrouillonEquipeEntree",
+        "description": "Le brouillon de l'équipe sur un article ou une actualité retirés (spec 074)."
       },
       "CandidatAdmin": {
         "properties": {
@@ -26151,6 +26426,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Decide Le"
+          },
+          "republication": {
+            "type": "boolean",
+            "title": "Republication",
+            "default": false
           }
         },
         "type": "object",
@@ -43761,6 +44041,20 @@
         ],
         "title": "VerificationCarte",
         "description": "La page publique du QR (Q30) : le type, le numéro, le club et le statut. Rien d'autre, jamais."
+      },
+      "VersionLue": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "VersionLue",
+        "description": "Republier un contenu retiré (spec 074) : la version que le modérateur a lue."
       },
       "VieDuClub": {
         "properties": {

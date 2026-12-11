@@ -16,6 +16,8 @@ from app.clubs.models import Club, EtatClub
 from app.points.models import MouvementPoints
 from tests.agenda import (
     CLUB,
+    FILE,
+    MODERATION,
     brouillon,
     champs,
     club,
@@ -270,6 +272,22 @@ def test_retirer_du_site_depublie_lagenda(
     assert decider(equipe, evenement["id"], "depublier", "Signalé par l'établissement").status_code == 200
 
     assert ligne(en_base, evenement["id"]).publie is False
+
+
+def test_un_evenement_retire_se_republie_avec_le_droit_de_lagenda(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    """Spec 074 : l'équipe remet en ligne un événement retiré ; sans le droit de l'agenda, elle ne le peut pas."""
+    evenement = publie(client, creer_collaborateur)
+    equipe = moderateur(client, creer_collaborateur, "retrait")
+    assert decider(equipe, evenement["id"], "depublier", "Signalé par l'établissement").status_code == 200
+    sans_agenda = moderateur(client, creer_collaborateur, "sans-agenda", droits=MODERATION)
+    assert sans_agenda.get(f"{FILE}/{evenement['id']}").json()["republication_possible"] is False
+    assert decider(sans_agenda, evenement["id"], "republier").status_code == 403
+
+    assert decider(equipe, evenement["id"], "republier").status_code == 200
+
+    assert ligne(en_base, evenement["id"]).publie is True
 
 
 # Annulation ----------------------------------------------------------------------------------------------------

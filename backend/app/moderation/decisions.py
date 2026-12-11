@@ -12,7 +12,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import Select, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -46,7 +46,7 @@ from app.moderation.schemas import (
     ParentContenu,
     PhotoModeration,
 )
-from app.moderation.service import Introuvable
+from app.moderation.service import Introuvable, brouillon_de, version_retiree, version_retiree_id
 from app.moderation.types import TYPES, type_de
 from app.notifications.service import notifier
 from app.points import service as points
@@ -72,15 +72,24 @@ _Travail = aliased(VersionContenu)
 _EtablissementAuteur = aliased(Etablissement)
 
 
-# Un contenu dépublié n'a plus de version en ligne ni de travail : la file montre alors sa dernière version.
+# Un contenu dépublié n'a plus de version en ligne ni de travail : la file montre alors le brouillon de l'équipe
+# s'il en a un (spec 074), sinon la version retirée du site, sinon (contenu ancien) sa dernière version ; jamais un
+# brouillon abandonné.
 _Derniere = aliased(VersionContenu)
-_derniere = (
+_derniere = func.coalesce(
     select(_Derniere.id)
-    .where(_Derniere.contenu_id == Contenu.id)
+    .where(_Derniere.contenu_id == Contenu.id, _Derniere.par_equipe, _Derniere.etat == EtatVersion.travail)
     .order_by(_Derniere.numero.desc())
     .limit(1)
     .correlate(Contenu)
-    .scalar_subquery()
+    .scalar_subquery(),
+    version_retiree_id(),
+    select(_Derniere.id)
+    .where(_Derniere.contenu_id == Contenu.id, ~and_(_Derniere.par_equipe, _Derniere.etat == EtatVersion.retiree))
+    .order_by(_Derniere.numero.desc())
+    .limit(1)
+    .correlate(Contenu)
+    .scalar_subquery(),
 )
 
 
@@ -223,20 +232,32 @@ async def apercu(db: AsyncSession, acces: Acces, contenu_id: UUID) -> ApercuMode
     if ligne is None:
         raise Introuvable
     contenu = ligne[0]
-    # La dernière version soumise : jamais une version de travail, que l'auteur n'a pas envoyée.
-    soumise = await db.scalar(
-        select(VersionContenu)
-        .where(VersionContenu.contenu_id == contenu.id, VersionContenu.etat != EtatVersion.travail)
-        .order_by(VersionContenu.numero.desc())
-        .limit(1)
+    # La dernière version soumise : jamais une version de travail, que l'auteur n'a pas envoyée. Sur un contenu retiré,
+    # le brouillon de l'équipe passe devant (spec 074) ; un brouillon abandonné ne se montre plus.
+    retire = contenu.etat is EtatContenu.depublie and contenu.version_travail_id is None
+    brouillon = await brouillon_de(db, contenu) if retire else None
+    soumise = (
+        brouillon
+        or (await version_retiree(db, contenu) if retire else None)
+        or await db.scalar(
+            select(VersionContenu)
+            .where(
+                VersionContenu.contenu_id == contenu.id,
+                VersionContenu.etat != EtatVersion.travail,
+                ~and_(VersionContenu.par_equipe, VersionContenu.etat == EtatVersion.retiree),
+            )
+            .order_by(VersionContenu.numero.desc())
+            .limit(1)
+        )
     )
     if soumise is None:
         raise Introuvable
     publiee = await db.get(VersionContenu, contenu.version_publiee_id) if contenu.version_publiee_id else None
     decideurs = aliased(Utilisateur)
     passees = await db.execute(
-        select(DecisionModeration, decideurs)
+        select(DecisionModeration, decideurs, VersionContenu.par_equipe)
         .outerjoin(decideurs, decideurs.id == DecisionModeration.decide_par)
+        .join(VersionContenu, VersionContenu.id == DecisionModeration.version_id)
         .where(DecisionModeration.contenu_id == contenu.id)
         .order_by(DecisionModeration.decide_le.desc(), DecisionModeration.id.desc())
     )
@@ -255,6 +276,8 @@ async def apercu(db: AsyncSession, acces: Acces, contenu_id: UUID) -> ApercuMode
         fiche_actuelle=fiche_actuelle,
         rapport=await complement(db, contenu, soumise.id) if complement is not None else None,
         photos_modifiables=photos_modifiables(acces, contenu),
+        **actions_retire(acces, contenu),
+        brouillon_equipe=brouillon is not None,
         **_element(*ligne, decision_possible=peut_decider(acces, contenu.type)).model_dump(),
         soumise=soumise.donnees if autre else None,
         photos_soumises=[_photo(p, ph, auteur_seul) for p, ph in await photos_de(db, soumise.id)] if autre else [],
@@ -266,8 +289,10 @@ async def apercu(db: AsyncSession, acces: Acces, contenu_id: UUID) -> ApercuMode
                 motif=decision.motif,
                 decide_par=f"{decideur.prenom} {decideur.nom}" if decideur else None,
                 decide_le=decision.decide_le,
+                # Spec 074 : une version de l'équipe approuvée est une republication.
+                republication=decision.decision is TypeDecision.approuver and par_equipe,
             )
-            for decision, decideur in passees
+            for decision, decideur, par_equipe in passees
         ],
     )
 
@@ -277,9 +302,10 @@ TYPES_PHOTOS_EQUIPE = ("article", "actualite")
 
 
 def etat_photos_modifiable(contenu: Contenu) -> bool:
-    """En attente (la version soumise change), ou en ligne sans version de travail (une révision est publiée)."""
+    """En attente (la version soumise change), en ligne sans version de travail (une révision est publiée), ou retiré
+    du site sans version de l'auteur en cours (le brouillon de l'équipe change, spec 074)."""
     return contenu.etat is EtatContenu.en_attente or (
-        contenu.etat is EtatContenu.publie and contenu.version_travail_id is None
+        contenu.etat in {EtatContenu.publie, EtatContenu.depublie} and contenu.version_travail_id is None
     )
 
 
@@ -291,6 +317,27 @@ def photos_modifiables(acces: Acces, contenu: Contenu) -> bool:
         and peut_decider(acces, contenu.type)
         and contenu.auteur_id != acces.utilisateur.id
     )
+
+
+# Les contenus retirés que l'équipe modifie elle-même (spec 074) : ceux dont elle gère déjà les photos.
+TYPES_MODIFIABLES_RETIRES = TYPES_PHOTOS_EQUIPE
+
+
+def actions_retire(acces: Acces, contenu: Contenu) -> dict[str, bool]:
+    """Ce que le collaborateur peut faire d'un contenu retiré du site (spec 074). Une version de l'auteur en cours
+    (retiré pendant qu'il la préparait) n'admet que le renvoi pour correction."""
+    possible = (
+        contenu.etat is EtatContenu.depublie
+        and acces.a("moderation", Action.approuver)
+        and peut_decider(acces, contenu.type)
+        and contenu.auteur_id != acces.utilisateur.id
+    )
+    libre = possible and contenu.version_travail_id is None
+    return {
+        "republication_possible": libre,
+        "renvoi_possible": possible and type_de(contenu.type).correction,
+        "edition_possible": libre and contenu.type in TYPES_MODIFIABLES_RETIRES,
+    }
 
 
 def _photo(placement: VersionPhoto, photo: Photo, auteur_seul: UUID | None) -> PhotoModeration:
@@ -319,7 +366,7 @@ async def a_decider(
     return contenu
 
 
-def _motif_suffisant(contenu: Contenu, motif: str) -> None:
+def motif_suffisant(contenu: Contenu, motif: str) -> None:
     minimum = type_de(contenu.type).motif_min
     if len(motif.strip()) < minimum:
         raise Refus(f"Le motif compte au moins {minimum} caractères : l'auteur doit comprendre quoi changer.", 422)
@@ -354,7 +401,7 @@ async def _adresse_libre(db: AsyncSession, titre: str) -> str:
     return adresse
 
 
-async def _consigner(
+async def consigner(
     db: AsyncSession,
     decideur: Utilisateur | None,
     contenu: Contenu,
@@ -422,11 +469,19 @@ async def approuver(
 
 
 async def mettre_en_ligne(
-    db: AsyncSession, acces: Acces | None, contenu: Contenu, ip: str, *, avis: bool = True
+    db: AsyncSession,
+    acces: Acces | None,
+    contenu: Contenu,
+    ip: str,
+    *,
+    avis: bool = True,
+    republication: bool = False,
+    modifie_par_equipe: bool = False,
 ) -> None:
     """Publie la version de travail du contenu, déjà verrouillé et vérifié par l'appelant : adresse, état, points,
     crochets du type, décision, notification et journal. L'appelant valide la transaction. Sans accès, le contenu est
-    publié d'office, sans modérateur (un commentaire, spec 062)."""
+    publié d'office, sans modérateur (un commentaire, spec 062). `republication` : un contenu retiré du site remis en
+    ligne par l'équipe (spec 074), avec ses propres modifications si `modifie_par_equipe`."""
     decideur = acces.utilisateur if acces else None
     # Sans bloquer les clés étrangères : deux modérateurs dont les auteurs se préviennent l'un l'autre s'attendraient.
     auteur = await db.get(Utilisateur, contenu.auteur_id, with_for_update={"key_share": True}, populate_existing=True)
@@ -478,16 +533,21 @@ async def mettre_en_ligne(
         await type_contenu.a_chaque_approbation(db, contenu, donnees, premiere)
     if premiere and type_contenu.a_la_publication is not None:
         await type_contenu.a_la_publication(db, contenu)
-    titre_avis = (
-        f"Ta nouvelle version de « {titre} » est en ligne"
-        if revision
-        else f"{type_contenu.determinant} {type_contenu.libelle} « {titre} » "
-        f"{type_contenu.avis_approbation or 'est publié' + type_contenu.accord}"
+    if republication:
+        titre_avis = f"{type_contenu.determinant} {type_contenu.libelle} « {titre} » est de nouveau en ligne" + (
+            ", avec des modifications de l'équipe" if modifie_par_equipe else ""
+        )
+    elif revision:
+        titre_avis = f"Ta nouvelle version de « {titre} » est en ligne"
+    else:
+        titre_avis = (
+            f"{type_contenu.determinant} {type_contenu.libelle} « {titre} » "
+            f"{type_contenu.avis_approbation or 'est publié' + type_contenu.accord}"
+        )
+    type_avis = "republie" if republication else "approuve" if decideur else "publie_d_office"
+    await consigner(
+        db, decideur, contenu, travail, TypeDecision.approuver, None, ip, titre_avis[:200], type_avis, avis=avis
     )
-    await _consigner(
-        db, decideur, contenu, travail, TypeDecision.approuver, None, ip, titre_avis,
-        "approuve" if decideur else "publie_d_office", avis=avis,
-    )  # fmt: skip
 
 
 async def demander_correction(
@@ -495,14 +555,14 @@ async def demander_correction(
 ) -> None:
     contenu = await a_decider(db, acces, contenu_id, version)
     _en_attente(contenu)
-    _motif_suffisant(contenu, motif)
+    motif_suffisant(contenu, motif)
     if not type_de(contenu.type).correction:
         raise Refus("Ce contenu ne se corrige pas : approuve-le ou refuse-le avec un motif.", 409)
     travail = await _travail(db, contenu)
     titre = type_de(contenu.type).titre(travail.donnees)
     travail.etat = EtatVersion.a_corriger
     contenu.etat = EtatContenu.a_corriger
-    await _consigner(
+    await consigner(
         db,
         acces.utilisateur,
         contenu,
@@ -519,7 +579,7 @@ async def demander_correction(
 async def refuser(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, motif: str, ip: str) -> None:
     contenu = await a_decider(db, acces, contenu_id, version)
     _en_attente(contenu)
-    _motif_suffisant(contenu, motif)
+    motif_suffisant(contenu, motif)
     travail = await _travail(db, contenu)
     titre = type_de(contenu.type).titre(travail.donnees)
     travail.etat = EtatVersion.refusee
@@ -531,7 +591,7 @@ async def refuser(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int
     else:
         contenu.etat = EtatContenu.refuse
         titre_avis = f"« {titre} » n'a pas été retenu"
-    await _consigner(db, acces.utilisateur, contenu, travail, TypeDecision.refuser, motif, ip, titre_avis, "refuse")
+    await consigner(db, acces.utilisateur, contenu, travail, TypeDecision.refuser, motif, ip, titre_avis, "refuse")
     await db.commit()
 
 
@@ -572,7 +632,7 @@ async def retirer_du_site(
     retrait = type_de(contenu.type).au_retrait
     if retrait is not None:
         await retrait(db, contenu)
-    await _consigner(
+    await consigner(
         db, acces.utilisateur, contenu, publiee, TypeDecision.depublier, motif, ip, f"« {titre} » a été retiré du site", "depublie",
         avis=avis,
     )  # fmt: skip

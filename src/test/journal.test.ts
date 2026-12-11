@@ -69,6 +69,11 @@ const APPELS_INDIRECTS: Record<string, string[]> = {
   // Le moteur écrit « <type>_<étape> » : les étapes de chaque type sont vérifiées plus bas.
   "moderation/service.py": [],
   "moderation/decisions.py": [],
+  // Spec 074 : l'équipe modifie un article ou une actualité retirés ; la republication passe par le moteur.
+  "moderation/retires.py": ["article", "actualite"].flatMap((type) => [
+    `${type}_modifie_par_equipe`,
+    `${type}_brouillon_abandonne`,
+  ]),
 };
 
 // Les types du moteur : `TypeContenu(code=…)`, et les options qui leur retirent des étapes.
@@ -119,5 +124,8 @@ describe("libellés du journal d'audit", () => {
     for (const type of TYPES)
       for (const etape of ["soumis", "approuve", "refuse"])
         expect(ACTIONS_JOURNAL).toHaveProperty(`${type}_${etape}`);
+    // Un contenu qui se retire du site se republie (spec 074).
+    for (const type of TYPES.filter((t) => `${t}_depublie` in ACTIONS_JOURNAL))
+      expect(ACTIONS_JOURNAL).toHaveProperty(`${type}_republie`);
   });
 });

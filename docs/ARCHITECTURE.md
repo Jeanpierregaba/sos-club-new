@@ -150,6 +150,8 @@ Champs structurants :
   et tout accès passe par `forums/acces.py`.
 - `contenu`, `version_contenu`, `decision_moderation` (spec 023, ADR-0009) : le moteur commun de modération.
   Un commentaire (spec 025) est un `contenu` de type `commentaire`, rattaché à son article par `parent_id`.
+  Une `version_contenu` marquée `par_equipe` (spec 074) est le brouillon de l'équipe sur un contenu retiré :
+  invisible de l'auteur, publiée seulement à la republication (`moderation/retires.py`).
   Une actualité du club et une proposition de fiche (spec 026) sont des `contenu` rattachés à leur club par
   `club_id`, écrits par le président en place.
   L'en-tête `contenu` porte le `type` (`article` pour l'instant), l'auteur, l'`etat` (brouillon, en_attente,

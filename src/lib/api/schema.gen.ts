@@ -4643,6 +4643,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/moderation/{contenu_id}/brouillon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Modifier Brouillon */
+        put: operations["modifier_brouillon_api_admin_moderation__contenu_id__brouillon_put"];
+        post?: never;
+        /** Abandonner Brouillon */
+        delete: operations["abandonner_brouillon_api_admin_moderation__contenu_id__brouillon_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/moderation/{contenu_id}/republier": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Republier */
+        post: operations["republier_api_admin_moderation__contenu_id__republier_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/moderation/{contenu_id}/renvoyer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renvoyer */
+        post: operations["renvoyer_api_admin_moderation__contenu_id__renvoyer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/moderation/{contenu_id}/photos/{photo_id}/{taille}": {
         parameters: {
             query?: never;
@@ -6725,6 +6777,26 @@ export interface components {
              * @default false
              */
             photos_modifiables: boolean;
+            /**
+             * Brouillon Equipe
+             * @default false
+             */
+            brouillon_equipe: boolean;
+            /**
+             * Republication Possible
+             * @default false
+             */
+            republication_possible: boolean;
+            /**
+             * Renvoi Possible
+             * @default false
+             */
+            renvoi_possible: boolean;
+            /**
+             * Edition Possible
+             * @default false
+             */
+            edition_possible: boolean;
         };
         /** ApercuRole */
         ApercuRole: {
@@ -7287,6 +7359,27 @@ export interface components {
             attestation: boolean;
             /** Legende */
             legende?: string | null;
+        };
+        /**
+         * BrouillonEquipeEntree
+         * @description Le brouillon de l'équipe sur un article ou une actualité retirés (spec 074).
+         */
+        BrouillonEquipeEntree: {
+            /** Titre */
+            titre: string;
+            /** Chapo */
+            chapo: string;
+            /** Texte */
+            texte: string;
+            /** Axe Code */
+            axe_code: string;
+            /**
+             * Afficher Club
+             * @default true
+             */
+            afficher_club: boolean;
+            /** Version */
+            version: number;
         };
         /** CandidatAdmin */
         CandidatAdmin: {
@@ -8733,6 +8826,11 @@ export interface components {
              * Format: date-time
              */
             decide_le: string;
+            /**
+             * Republication
+             * @default false
+             */
+            republication: boolean;
         };
         /** DecisionRapport */
         DecisionRapport: {
@@ -14573,6 +14671,14 @@ export interface components {
              * Format: date-time
              */
             verifiee_le: string;
+        };
+        /**
+         * VersionLue
+         * @description Republier un contenu retiré (spec 074) : la version que le modérateur a lue.
+         */
+        VersionLue: {
+            /** Version */
+            version: number;
         };
         /**
          * VieDuClub
@@ -24067,6 +24173,144 @@ export interface operations {
         };
     };
     depublier_api_admin_moderation__contenu_id__depublier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionModerationEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    modifier_brouillon_api_admin_moderation__contenu_id__brouillon_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BrouillonEquipeEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abandonner_brouillon_api_admin_moderation__contenu_id__brouillon_delete: {
+        parameters: {
+            query: {
+                version: number;
+            };
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    republier_api_admin_moderation__contenu_id__republier_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contenu_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VersionLue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApercuModeration"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    renvoyer_api_admin_moderation__contenu_id__renvoyer_post: {
         parameters: {
             query?: never;
             header?: never;

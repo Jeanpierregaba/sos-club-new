@@ -63,6 +63,7 @@ HISTORIQUE = [
     "article_a_corriger",
     "article_refuse",
     "article_depublie",
+    "article_republie",
 ]
 
 

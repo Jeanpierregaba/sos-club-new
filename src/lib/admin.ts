@@ -83,7 +83,16 @@ export const PROFILS = {
 // Le moteur de modération écrit « <type>_<étape> » au journal. Chaque type n'a que ses étapes possibles, pour que le
 // filtre ne propose rien qui n'arrive jamais.
 type Etape =
-  "soumis" | "approuve" | "publie_d_office" | "a_corriger" | "refuse" | "depublie" | "retire";
+  | "soumis"
+  | "approuve"
+  | "publie_d_office"
+  | "a_corriger"
+  | "refuse"
+  | "depublie"
+  | "retire"
+  | "republie"
+  | "modifie_par_equipe"
+  | "brouillon_abandonne";
 const ETAPES: Record<Etape, (e: "" | "e") => string> = {
   soumis: (e) => `soumis${e}`,
   approuve: (e) => `approuvé${e}`,
@@ -92,23 +101,42 @@ const ETAPES: Record<Etape, (e: "" | "e") => string> = {
   refuse: (e) => `refusé${e}`,
   depublie: (e) => `retiré${e} du site`,
   retire: (e) => `retiré${e} par son auteur`,
+  // Spec 074 : un contenu retiré du site, repris par l'équipe.
+  republie: (e) => `republié${e}`,
+  modifie_par_equipe: (e) => `retiré${e}, modifié${e} par l'équipe`,
+  brouillon_abandonne: (e) => `retiré${e}, modifications de l'équipe abandonnées`,
 };
-const PUBLIE: Etape[] = ["soumis", "approuve", "a_corriger", "refuse", "depublie", "retire"];
+const PUBLIE: Etape[] = [
+  "soumis",
+  "approuve",
+  "a_corriger",
+  "refuse",
+  "depublie",
+  "retire",
+  "republie",
+];
+// Articles et actualités : l'équipe modifie aussi un contenu retiré (spec 074).
+const MODIFIABLE: Etape[] = [...PUBLIE, "modifie_par_equipe", "brouillon_abandonne"];
 const RAPPORT: Etape[] = ["soumis", "approuve", "a_corriger", "refuse"];
 const CONTENUS_MODERES: [code: string, libelle: string, accord: "" | "e", etapes: Etape[]][] = [
-  ["article", "Article", "", PUBLIE],
+  ["article", "Article", "", MODIFIABLE],
   [
     "commentaire",
     "Commentaire",
     "",
-    ["soumis", "approuve", "publie_d_office", "refuse", "depublie", "retire"],
+    ["soumis", "approuve", "publie_d_office", "refuse", "depublie", "retire", "republie"],
   ],
-  ["actualite", "Actualité du club", "e", PUBLIE],
+  ["actualite", "Actualité du club", "e", MODIFIABLE],
   ["fiche_club", "Fiche du club", "e", ["soumis", "approuve", "refuse", "retire"]],
   ["evenement", "Événement", "", PUBLIE],
   ["partage", "Partage", "", ["soumis", "approuve", "refuse"]],
   ["forum", "Forum public", "", PUBLIE],
-  ["message_forum", "Message de forum", "", ["soumis", "approuve", "refuse", "depublie", "retire"]],
+  [
+    "message_forum",
+    "Message de forum",
+    "",
+    ["soumis", "approuve", "refuse", "depublie", "retire", "republie"],
+  ],
   ["rapport_activite", "Rapport d'activité", "", RAPPORT],
   ["rapport_mensuel", "Rapport mensuel", "", RAPPORT],
   ["bilan_semestriel", "Bilan semestriel", "", RAPPORT],

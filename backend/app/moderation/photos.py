@@ -15,7 +15,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import exists, func, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.dependances import Acces
@@ -392,7 +392,8 @@ async def lire_pour_auteur(
 
 
 async def lire_pour_moderateur(db: AsyncSession, acces: Acces, contenu_id: UUID, photo_id: UUID, taille: str) -> bytes:
-    """Comme l'aperçu : seulement une photo d'une version envoyée par l'auteur, jamais d'une version de travail."""
+    """Comme l'aperçu : une photo d'une version envoyée par l'auteur ou du brouillon de l'équipe (spec 074), jamais
+    d'une version de travail de l'auteur."""
     contenu = await db.get(Contenu, contenu_id)
     if contenu is None or (not acces.national and contenu.dre_code != acces.collaborateur.perimetre_dre):
         raise Introuvable
@@ -402,7 +403,7 @@ async def lire_pour_moderateur(db: AsyncSession, acces: Acces, contenu_id: UUID,
         .where(
             VersionPhoto.photo_id == photo_id,
             VersionContenu.contenu_id == contenu.id,
-            VersionContenu.etat != EtatVersion.travail,
+            or_(VersionContenu.etat != EtatVersion.travail, VersionContenu.par_equipe),
         )
         .limit(1)
     )

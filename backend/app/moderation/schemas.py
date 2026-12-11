@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, StringConstraints
 
+from app.articles.schemas import ChampsArticle
 from app.moderation.models import EtatContenu, TypeDecision
 
 Motif = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
@@ -20,6 +21,18 @@ class DecisionModerationEntree(BaseModel):
 
     version: int
     motif: Motif
+
+
+class VersionLue(BaseModel):
+    """Republier un contenu retiré (spec 074) : la version que le modérateur a lue."""
+
+    version: int
+
+
+class BrouillonEquipeEntree(ChampsArticle):
+    """Le brouillon de l'équipe sur un article ou une actualité retirés (spec 074)."""
+
+    version: int
 
 
 class AuteurFile(BaseModel):
@@ -87,6 +100,8 @@ class DecisionPassee(BaseModel):
     motif: str | None
     decide_par: str | None
     decide_le: datetime
+    # Spec 074 : l'approbation qui remet en ligne un contenu retiré du site.
+    republication: bool = False
 
 
 class PhotoModeration(BaseModel):
@@ -116,6 +131,12 @@ class ApercuModeration(ElementFile):
     # Spec 067 : le collaborateur peut ajouter, remplacer ou retirer les photos (article ou actualité, en attente ou
     # en ligne sans version de travail de l'auteur).
     photos_modifiables: bool = False
+    # Spec 074 : un contenu retiré du site. `soumise` et `photos_soumises` sont alors celles du brouillon de l'équipe,
+    # s'il en a un.
+    brouillon_equipe: bool = False
+    republication_possible: bool = False
+    renvoi_possible: bool = False
+    edition_possible: bool = False
 
 
 # Rapports (spec 038) -------------------------------------------------------------------------------------------

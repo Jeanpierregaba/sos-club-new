@@ -111,3 +111,24 @@ encadreurs et des clubs. La décision reste enregistrée, avec son auteur, dans 
 L'article à la une tient dans la table `article_a_la_une`, d'une seule ligne. Le crochet `au_retrait` des trois types
 d'articles la vide quand l'article choisi quitte le site ; `retirer_definitivement` appelle désormais ce crochet lui
 aussi.
+
+## Note (2026-12-10, spec 074)
+
+Un contenu retiré du site (`depublie`) n'est plus une impasse. Depuis l'onglet « Retirés », un collaborateur qui a le
+droit d'approuver ce type (et le droit du domaine, pour l'agenda) peut :
+
+- **le republier** : la version retirée (celle de la dernière décision `depublier`, jamais une révision refusée
+  depuis) repasse par `mettre_en_ligne`, à la même adresse, sans nouveau point ni nouvelle date de publication. La
+  décision enregistrée est `approuver`, sur une version marquée `par_equipe` : l'historique la lit comme une
+  republication. L'auteur est prévenu (avis `republie`, sauf pour un article de l'équipe), rien n'est annoncé
+  publiquement ;
+- **le renvoyer pour correction** : une décision `corriger` avec motif, comme pour un contenu en attente ; l'auteur le
+  reprend et le soumet de nouveau ;
+- **le modifier**, pour un article ou une actualité seulement (texte et photos) : la modification est un brouillon de
+  l'équipe, une `version_contenu` marquée `par_equipe`, à l'état `travail`. Elle n'occupe pas `version_travail_id`
+  (la place de l'auteur), l'auteur ne la voit jamais, et elle ne part en ligne qu'à la republication. L'équipe peut
+  l'abandonner ; si l'auteur reprend son contenu entre-temps, elle est abandonnée d'office (journalisé). Le brouillon
+  fait avancer le verrou de version du contenu sans changer sa date de modification.
+
+Si l'auteur préparait déjà une nouvelle version au moment du retrait, seul le renvoi pour correction reste possible,
+pour ne jamais écraser son travail.

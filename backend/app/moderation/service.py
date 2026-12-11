@@ -9,15 +9,25 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import Uuid, func, insert, literal, select
+from sqlalchemy import ColumnElement, Uuid, and_, func, insert, literal, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.admin.journal import journaliser
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
-from app.moderation.models import Contenu, EtatContenu, EtatVersion, Photo, VersionContenu, VersionPhoto
+from app.moderation.models import (
+    Contenu,
+    DecisionModeration,
+    EtatContenu,
+    EtatVersion,
+    Photo,
+    TypeDecision,
+    VersionContenu,
+    VersionPhoto,
+)
 from app.moderation.types import type_de
 from app.referentiel.models import Etablissement, Iesg
 
@@ -57,12 +67,13 @@ async def version(db: AsyncSession, version_id: UUID | None) -> VersionContenu |
 
 
 async def version_visible_auteur(db: AsyncSession, contenu: Contenu) -> VersionContenu:
-    """La version de travail si elle existe, sinon celle en ligne, sinon (contenu dépublié) la dernière."""
+    """La version de travail si elle existe, sinon celle en ligne, sinon (contenu dépublié) la dernière, sans le
+    brouillon de l'équipe (spec 074), que l'auteur ne voit jamais."""
     courante = await version(db, contenu.version_travail_id or contenu.version_publiee_id)
     if courante is None:
         courante = await db.scalar(
             select(VersionContenu)
-            .where(VersionContenu.contenu_id == contenu.id)
+            .where(VersionContenu.contenu_id == contenu.id, ~ecartee_de_l_auteur())
             .order_by(VersionContenu.numero.desc())
             .limit(1)
         )
@@ -70,12 +81,63 @@ async def version_visible_auteur(db: AsyncSession, contenu: Contenu) -> VersionC
     return courante
 
 
-async def _nouvelle_version(db: AsyncSession, contenu: Contenu, donnees: dict[str, Any]) -> VersionContenu:
-    """Une version de travail, qui reprend les photos de la version qu'elle remplace (spec 024)."""
+def brouillon_equipe() -> ColumnElement[bool]:
+    """Le brouillon de l'équipe sur un contenu retiré (spec 074) : une version de travail ouverte par un modérateur."""
+    return and_(VersionContenu.par_equipe, VersionContenu.etat == EtatVersion.travail)
+
+
+def ecartee_de_l_auteur() -> ColumnElement[bool]:
+    """Un brouillon de l'équipe, en cours ou abandonné : jamais la « dernière version » de l'auteur. Republié ou
+    renvoyé pour correction, il en devient une."""
+    return and_(VersionContenu.par_equipe, VersionContenu.etat.in_([EtatVersion.travail, EtatVersion.retiree]))
+
+
+async def brouillon_de(db: AsyncSession, contenu: Contenu) -> VersionContenu | None:
+    """Le brouillon de l'équipe en cours sur ce contenu retiré (spec 074), s'il en a un."""
+    return await db.scalar(
+        select(VersionContenu)
+        .where(VersionContenu.contenu_id == contenu.id, brouillon_equipe())
+        .order_by(VersionContenu.numero.desc())
+        .limit(1)
+    )
+
+
+def version_retiree_id() -> ColumnElement[UUID]:
+    """La version que le site montrait au retrait du contenu (spec 074) : celle de sa dernière décision « retirer du
+    site ». Corrélée à `Contenu`."""
+    return (
+        select(DecisionModeration.version_id)
+        .where(DecisionModeration.contenu_id == Contenu.id, DecisionModeration.decision == TypeDecision.depublier)
+        .order_by(DecisionModeration.decide_le.desc(), DecisionModeration.id.desc())
+        .limit(1)
+        .correlate(Contenu)
+        .scalar_subquery()
+    )
+
+
+async def version_retiree(db: AsyncSession, contenu: Contenu) -> VersionContenu:
+    """La version retirée du site (spec 074), jamais une révision refusée depuis : c'est elle que l'équipe republie,
+    modifie ou renvoie. Sans décision de retrait (contenu ancien), la dernière version de l'auteur."""
+    version_id = await db.scalar(select(version_retiree_id()).select_from(Contenu).where(Contenu.id == contenu.id))
+    retiree = await version(db, version_id)
+    return retiree or await version_visible_auteur(db, contenu)
+
+
+def avancer_sans_dater(contenu: Contenu) -> None:
+    """Fait avancer le verrou de version sans toucher la date de modification que voit l'auteur : le brouillon de
+    l'équipe (spec 074) ne fait pas remonter son contenu dans ses listes."""
+    flag_modified(contenu, "modifie_le")
+
+
+async def nouvelle_version(
+    db: AsyncSession, contenu: Contenu, donnees: dict[str, Any], *, depuis: VersionContenu | None = None
+) -> VersionContenu:
+    """Une version de travail, qui reprend les photos de la version qu'elle remplace (spec 024) : `depuis`, sinon la
+    version visible de l'auteur."""
     numero = (
         await db.scalar(select(func.max(VersionContenu.numero)).where(VersionContenu.contenu_id == contenu.id))
     ) or 0
-    precedente = (await version_visible_auteur(db, contenu)).id if numero else None
+    precedente = depuis.id if depuis else (await version_visible_auteur(db, contenu)).id if numero else None
     nouvelle = VersionContenu(id=uuid7(), contenu_id=contenu.id, numero=numero + 1, donnees=donnees)
     db.add(nouvelle)
     await db.flush()
@@ -145,7 +207,7 @@ async def creer(
     )
     db.add(contenu)
     await db.flush()
-    await _nouvelle_version(db, contenu, donnees)
+    await nouvelle_version(db, contenu, donnees)
     return contenu
 
 
@@ -154,7 +216,7 @@ async def ouvrir_revision(db: AsyncSession, contenu: Contenu) -> VersionContenu:
     l'équipe la publie aussitôt (spec 067). À appeler sur un contenu verrouillé, version contrôlée."""
     publiee = await version(db, contenu.version_publiee_id)
     assert publiee is not None
-    return await _nouvelle_version(db, contenu, dict(publiee.donnees))
+    return await nouvelle_version(db, contenu, dict(publiee.donnees))
 
 
 async def ouvrir_travail(db: AsyncSession, contenu: Contenu) -> VersionContenu:
@@ -167,11 +229,27 @@ async def ouvrir_travail(db: AsyncSession, contenu: Contenu) -> VersionContenu:
             else "Ce contenu a été refusé : il ne peut plus être modifié.",
             409,
         )
+    if contenu.etat is EtatContenu.depublie:
+        # L'auteur reprend son contenu retiré : un brouillon de l'équipe (spec 074) est abandonné, et le journal le dit.
+        abandonnes = await db.scalars(
+            update(VersionContenu)
+            .where(VersionContenu.contenu_id == contenu.id, brouillon_equipe())
+            .values(etat=EtatVersion.retiree)
+            .returning(VersionContenu.numero)
+        )
+        for numero in abandonnes.all():
+            collectif = type_de(contenu.type).collectif
+            journaliser(
+                db, f"{contenu.type}_brouillon_abandonne",
+                None if collectif else await db.get(Utilisateur, contenu.auteur_id),
+                cible_type="contenu", cible_id=contenu.id, perimetre=contenu.dre_code or "national",
+                details={"version": numero, "reprise_par_l_auteur": True},
+            )  # fmt: skip
     travail = await version(db, contenu.version_travail_id)
     if travail is None or travail.etat is not EtatVersion.travail:
         # Une version à corriger reste dans l'historique ; un contenu publié garde sa version en ligne.
         visible = await version_visible_auteur(db, contenu)
-        travail = await _nouvelle_version(db, contenu, dict(visible.donnees))
+        travail = await nouvelle_version(db, contenu, dict(visible.donnees))
     if contenu.etat in {EtatContenu.publie, EtatContenu.depublie}:
         contenu.etat = EtatContenu.brouillon
     contenu.modifie_le = datetime.now(UTC)
