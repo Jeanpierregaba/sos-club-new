@@ -334,30 +334,132 @@ def test_un_evenement_annule_ne_se_modifie_plus(
 # Suites de la relecture -------------------------------------------------------------------------------------
 
 
-def test_un_evenement_devenu_passe_ne_sapprouve_pas(
-    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
-) -> None:
+def deplacer(en_base: Callable[..., Any], evenement_id: str, debut: datetime, duree: timedelta) -> None:
+    """Place en base toutes les versions de l'événement à `debut` (heure de Lomé) : la soumission refuse une date
+    passée, la modération arrive après coup."""
     from app.moderation.models import VersionContenu
 
+    async def faire(db: Any) -> None:
+        for version in await db.scalars(select(VersionContenu).where(VersionContenu.contenu_id == UUID(evenement_id))):
+            version.donnees = {
+                **version.donnees,
+                "debut": debut.isoformat(timespec="minutes"),
+                "fin": (debut + duree).isoformat(timespec="minutes"),
+            }
+
+    en_base(faire)
+
+
+def a_lome_il_y_a(heures: float) -> datetime:
+    """Une heure de Lomé (UTC+0), sans fuseau, comme le formulaire la saisit."""
+    return (datetime.now(UTC) - timedelta(hours=heures)).replace(tzinfo=None, second=0, microsecond=0)
+
+
+def agenda_public(client: TestClient, periode: str) -> list[str]:
+    reponse = client.get("/api/agenda", params={"periode": periode})
+    assert reponse.status_code == 200, reponse.text
+    return [e["id"] for e in reponse.json()["evenements"]]
+
+
+def test_un_evenement_termine_sapprouve_dans_les_passes_sans_invitation(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    """Spec 075 : modéré après coup, l'événement paraît parmi les passés ; l'auteur a ses points, personne
+    n'est invité."""
     evenement = propose(connecter(client, "prof"))
-    hier = (datetime.now(UTC) - timedelta(days=1)).replace(tzinfo=None)
-
-    async def vieillir(db: Any) -> None:
-        version = await db.scalar(select(VersionContenu).where(VersionContenu.contenu_id == UUID(evenement["id"])))
-        version.donnees = {
-            **version.donnees,
-            "debut": hier.isoformat(timespec="minutes"),
-            "fin": (hier + timedelta(hours=1)).isoformat(timespec="minutes"),
-        }
-
-    en_base(vieillir)
+    deplacer(en_base, evenement["id"], a_lome_il_y_a(26), timedelta(hours=1))
     equipe = moderateur(client, creer_collaborateur)
 
     reponse = decider(equipe, evenement["id"], "approuver")
 
-    assert reponse.status_code == 409
-    assert ligne(en_base, evenement["id"]) is None
-    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 0
+    assert reponse.status_code == 200, reponse.text
+    copie = ligne(en_base, evenement["id"])
+    assert copie is not None and copie.publie
+    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 1
+    assert len(notifications(en_base, club["prof"], "evenement_approuve")) == 1
+    for membre in ("presidente", "membre", "membre2"):
+        assert notifications(en_base, club[membre], "evenement_invitation") == []
+    assert evenement["id"] in agenda_public(client, "passe")
+    assert evenement["id"] not in agenda_public(client, "a_venir")
+
+
+def test_un_evenement_en_cours_sapprouve_dans_a_venir_sans_invitation(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    evenement = propose(connecter(client, "prof"))
+    deplacer(en_base, evenement["id"], a_lome_il_y_a(1), timedelta(hours=3))
+    equipe = moderateur(client, creer_collaborateur)
+
+    assert decider(equipe, evenement["id"], "approuver").status_code == 200
+
+    assert notifications(en_base, club["membre"], "evenement_invitation") == []
+    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 1
+    assert evenement["id"] in agenda_public(client, "a_venir")
+    assert evenement["id"] not in agenda_public(client, "passe")
+
+
+def test_une_modification_approuvee_apres_le_debut_ne_previent_pas_les_invites(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    evenement = publie(client, creer_collaborateur)
+    prof = connecter(client, "prof")
+    actuel = prof.get(f"{CLUB}/{evenement['id']}").json()
+    modifie = prof.put(
+        f"{CLUB}/{evenement['id']}", json={"version": actuel["version"], "champs": champs(lieu="Préau du lycée")}
+    ).json()
+    assert soumettre(prof, modifie).status_code == 200
+    deplacer(en_base, evenement["id"], a_lome_il_y_a(5), timedelta(hours=2))
+    equipe = moderateur(client, creer_collaborateur, "equipe-tardive")
+
+    assert decider(equipe, evenement["id"], "approuver").status_code == 200
+
+    assert ligne(en_base, evenement["id"]).lieu == "Préau du lycée"
+    assert notifications(en_base, club["membre"], "evenement_modifie") == []
+    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 1
+
+
+def test_un_evenement_retire_dont_le_debut_est_passe_se_republie(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    evenement = publie(client, creer_collaborateur)
+    equipe = moderateur(client, creer_collaborateur, "retrait-tardif")
+    assert decider(equipe, evenement["id"], "depublier", "Signalé par l'établissement").status_code == 200
+    deplacer(en_base, evenement["id"], a_lome_il_y_a(30), timedelta(hours=2))
+
+    assert decider(equipe, evenement["id"], "republier").status_code == 200
+
+    copie = ligne(en_base, evenement["id"])
+    assert copie is not None and copie.publie
+    assert copie.debut < datetime.now(UTC)
+    assert len(notifications(en_base, club["membre"], "evenement_invitation")) == 1
+    assert notifications(en_base, club["membre"], "evenement_modifie") == []
+    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 1
+    assert evenement["id"] in agenda_public(client, "passe")
+
+
+def test_un_evenement_approuve_apres_son_debut_puis_reporte_invite_les_membres(
+    client: TestClient, club: dict[str, Any], creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    """Approuvé tard, personne n'a été invité : le reporter à une date à venir l'annonce aux membres, par une
+    invitation plutôt qu'un avis de changement."""
+    prof = connecter(client, "prof")
+    evenement = propose(prof)
+    deplacer(en_base, evenement["id"], a_lome_il_y_a(26), timedelta(hours=1))
+    equipe = moderateur(client, creer_collaborateur, "equipe-report")
+    assert decider(equipe, evenement["id"], "approuver").status_code == 200
+    assert notifications(en_base, club["membre"], "evenement_invitation") == []
+    actuel = prof.get(f"{CLUB}/{evenement['id']}").json()
+    modifie = prof.put(f"{CLUB}/{evenement['id']}", json={"version": actuel["version"], "champs": champs()})
+    assert modifie.status_code == 200, modifie.text
+    assert soumettre(prof, modifie.json()).status_code == 200
+
+    assert decider(equipe, evenement["id"], "approuver").status_code == 200
+
+    for membre in ("presidente", "membre", "membre2"):
+        assert len(notifications(en_base, club[membre], "evenement_invitation")) == 1
+        assert notifications(en_base, club[membre], "evenement_modifie") == []
+    assert [m.action for m in points(en_base, club["prof"])].count("encadreur.evenement") == 1
+    assert evenement["id"] in agenda_public(client, "a_venir")
 
 
 def test_une_revision_en_attente_dun_evenement_annule_ne_se_publie_pas(

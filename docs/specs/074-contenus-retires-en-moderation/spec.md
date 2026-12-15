@@ -63,8 +63,9 @@ fiche ; le brouillon de l'équipe se signale par le bandeau de la fiche.
 - **Contenu retiré pendant que l'auteur préparait une nouvelle version** : modifier et republier sont refusés (409,
   « l'auteur retravaille ce contenu ») ; le renvoi pour correction reste possible et porte sur sa version.
 - **Compte de l'auteur suspendu, encadrant plus vérifié** : republier est refusé (409), comme une approbation.
-- **Événement dont la date est passée, forum clos, club à l'arrêt** : les garde-fous de l'approbation s'appliquent
-  (409 avec le message du type) ; le renvoi pour correction reste possible.
+- **Forum clos, club à l'arrêt** : les garde-fous de l'approbation s'appliquent (409 avec le message du type) ; le
+  renvoi pour correction reste possible. Un événement dont le début est passé se republie, sans invitation ni avis
+  de changement (spec 075).
 - **Champs invalides** dans le brouillon (titre trop court, axe inconnu) : 422 avec le message habituel.
 - **Article de l'équipe** (spec 061) : il se republie déjà depuis « Articles de l'équipe » ; ici, republier est
   aussi possible (par un autre collaborateur que son créateur), modifier non (il se modifie dans son propre
@@ -76,7 +77,7 @@ fiche ; le brouillon de l'équipe se signale par le bandeau de la fiche.
 
 - Une photo ajoutée à un brouillon de l'équipe puis abandonné reste stockée (comme une photo retirée d'un article) :
   rien ne la montre, la purge ne la reprend pas.
-- Les garde-fous de l'approbation (forum clos, événement passé) gardent leurs messages, écrits pour l'approbation.
+- Les garde-fous de l'approbation (forum clos, événement annulé) gardent leurs messages, écrits pour l'approbation.
 
 ## Hors périmètre
 

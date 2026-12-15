@@ -20,7 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { TYPES_EVENEMENT, depuisLome, plageEvenement } from "@/lib/agenda";
+import {
+  TYPES_EVENEMENT,
+  aCommence,
+  depuisLome,
+  momentEvenement,
+  plageEvenement,
+} from "@/lib/agenda";
 import { peut, peutVoirInscrits } from "@/lib/admin";
 import {
   abandonnerBrouillonEquipe,
@@ -483,6 +489,10 @@ function Apercu({
   const retire = apercu ? actionsRetire(apercu) : [];
   // En attente : la version soumise. Sinon : ce qui est en ligne (le modérateur qui dépublie lit ce qui est publié).
   const affichee = enAttente ? soumise : (publiee ?? soumise);
+  // Spec 075 : un événement déjà commencé s'approuve encore, sans invitation ; il paraît parmi les passés.
+  // La ligne « a commencé » ne sert que là où une approbation ou une republication se décide.
+  const commence =
+    evenement && (enAttente || apercu?.etat === "depublie") && aCommence(affichee?.["debut"]);
   // Les photos de la version affichée, et ce qui change par rapport à la version en ligne (spec 024).
   const photosAffichees = apercu
     ? enAttente || !publiee
@@ -693,6 +703,7 @@ function Apercu({
               <ApercuEvenement
                 champs={affichee as unknown as Record<string, unknown>}
                 libelleAxe={libelleAxe}
+                commence={commence}
               />
             ) : partage ? (
               <ApercuPartage champs={affichee} />
@@ -884,24 +895,28 @@ function Apercu({
               : rapport
                 ? `Le rapport reste privé : rien n'est publié. ${pointsPrevus(rapport)}`
                 : apercu?.nouvelle_version
-                  ? "Cette nouvelle version remplace la version en ligne. Aucun point n'est crédité de nouveau."
-                  : apercu?.type === "evenement"
-                    ? "L'événement paraît dans l'agenda public et les membres du club sont invités. Un encadrant auteur reçoit ses points."
-                    : apercu?.type === "fiche_club"
-                      ? "La fiche publique du club prend aussitôt cette description et ces axes."
-                      : apercu?.type === "actualite"
-                        ? "L'actualité est publiée au nom du club, sur sa fiche et dans les articles. Elle ne rapporte pas de points."
-                        : apercu?.type === "partage"
-                          ? affichee?.["nature"] === "partage"
-                            ? "Le partage est validé : l'autrice ou l'auteur de l'article reçoit les points de ce réseau, au barème en vigueur. Rien n'est publié."
-                            : "La republication est validée : son auteur reçoit les points de la republication, au barème en vigueur. Rien n'est publié."
-                          : apercu?.type === "forum"
-                            ? "Le forum s'ouvre au public et les membres du club sont prévenus. Son encadrant reçoit +30 points, pour deux forums par mois au plus."
-                            : apercu?.type === "message_forum"
-                              ? "Le message paraît dans le forum. Il ne rapporte pas de points."
-                              : apercu?.type === "commentaire"
-                                ? "Le commentaire apparaît sous l'article. Son auteur reçoit +5 points, dans la limite de 5 commentaires rémunérés par jour."
-                                : "L'article est publié sur le site et l'auteur reçoit ses points."
+                  ? commence
+                    ? "L'événement a déjà commencé : cette nouvelle version remplace la version en ligne sans que les invités soient prévenus. Aucun point n'est crédité de nouveau."
+                    : "Cette nouvelle version remplace la version en ligne. Aucun point n'est crédité de nouveau."
+                  : commence
+                    ? "L'événement a déjà commencé : il paraît dans l'agenda (parmi les événements passés une fois terminé), sans invitation aux membres du club. Un encadrant auteur reçoit ses points."
+                    : apercu?.type === "evenement"
+                      ? "L'événement paraît dans l'agenda public et les membres du club sont invités. Un encadrant auteur reçoit ses points."
+                      : apercu?.type === "fiche_club"
+                        ? "La fiche publique du club prend aussitôt cette description et ces axes."
+                        : apercu?.type === "actualite"
+                          ? "L'actualité est publiée au nom du club, sur sa fiche et dans les articles. Elle ne rapporte pas de points."
+                          : apercu?.type === "partage"
+                            ? affichee?.["nature"] === "partage"
+                              ? "Le partage est validé : l'autrice ou l'auteur de l'article reçoit les points de ce réseau, au barème en vigueur. Rien n'est publié."
+                              : "La republication est validée : son auteur reçoit les points de la republication, au barème en vigueur. Rien n'est publié."
+                            : apercu?.type === "forum"
+                              ? "Le forum s'ouvre au public et les membres du club sont prévenus. Son encadrant reçoit +30 points, pour deux forums par mois au plus."
+                              : apercu?.type === "message_forum"
+                                ? "Le message paraît dans le forum. Il ne rapporte pas de points."
+                                : apercu?.type === "commentaire"
+                                  ? "Le commentaire apparaît sous l'article. Son auteur reçoit +5 points, dans la limite de 5 commentaires rémunérés par jour."
+                                  : "L'article est publié sur le site et l'auteur reçoit ses points."
           }
           bouton="Approuver"
           onEnvoie={async () => {
@@ -1087,9 +1102,11 @@ function FicheAvantApres({
 function ApercuEvenement({
   champs,
   libelleAxe,
+  commence,
 }: {
   champs: Record<string, unknown>;
   libelleAxe: (code: string | null | undefined) => string;
+  commence: boolean;
 }) {
   const texte = (cle: string) => (typeof champs[cle] === "string" ? (champs[cle] as string) : null);
   const debut = texte("debut");
@@ -1101,6 +1118,11 @@ function ApercuEvenement({
       </p>
       {debut && fin && (
         <p className="font-bold">{plageEvenement(depuisLome(debut), depuisLome(fin))}</p>
+      )}
+      {commence && debut && (
+        <p className="font-semibold text-amber-800">
+          Cet événement a commencé le {momentEvenement(depuisLome(debut))}.
+        </p>
       )}
       <p className="font-semibold">
         {champs["en_ligne"] === true ? `En ligne : ${texte("lien") ?? ""}` : texte("lieu")}

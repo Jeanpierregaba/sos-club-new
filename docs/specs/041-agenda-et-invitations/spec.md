@@ -128,7 +128,8 @@ Décisions de l'utilisateur (2026-11-17) :
   dont la date est passée reste dans les « passés ».
 - **Club suspendu ou fermé** : on n'y propose plus d'événement ; ses événements publiés à venir restent visibles,
   l'équipe les annule si besoin. Le président d'un club suspendu ne gère plus son agenda ; ses encadreurs, oui.
-- **Approbation tardive** : un événement dont le début est passé, ou annulé entre-temps, ne s'approuve pas (409).
+- **Approbation tardive** : un événement annulé entre-temps ne s'approuve pas (409). Un événement dont le début
+  est passé s'approuve et se publie sans invitation, parmi les passés une fois terminé (spec 075, 2026-12-15).
 - **Auteur parti** : un encadreur dont le rattachement est retiré, ou un président remplacé, ne modifie plus
   l'événement ni n'y accède. Seul l'auteur modifie un événement ; les autres encadreurs du club et le président en
   place l'annulent, gèrent les réponses et pointent les présents, et reproposent l'événement si une modification

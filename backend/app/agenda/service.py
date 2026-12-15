@@ -261,17 +261,19 @@ async def supprimer(db: AsyncSession, utilisateur: Utilisateur, contenu_id: UUID
 
 async def recopier(db: AsyncSession, contenu: Contenu, donnees: dict[str, Any], premiere: bool) -> None:
     """À chaque approbation : la version approuvée devient la copie publique. La première invite les membres ;
-    une révision qui change la date ou le lieu prévient les invités qui n'ont pas décliné."""
+    une révision qui change la date ou le lieu prévient les invités qui n'ont pas décliné. Un événement déjà
+    commencé se publie aussi, sans invitation ni avis de changement (spec 075) : il paraît parmi les passés. Une
+    révision qui le reporte à une date à venir invite alors les membres, qui n'avaient pas été invités."""
     assert contenu.club_id is not None
     champs = ChampsEvenement.model_validate(donnees)
     evenement = await db.get(Evenement, contenu.id, with_for_update=True)
     if evenement is not None and evenement.annule_le is not None:
         raise Refus("Cet événement a été annulé : sa modification ne peut plus être publiée. Refuse-la.", 409)
-    if a_lome(champs.debut) <= datetime.now(UTC):
-        raise Refus(
-            "Cet événement commence dans le passé : demande une correction de sa date plutôt que de l'approuver.", 409
-        )
+    maintenant = datetime.now(UTC)
+    commence = a_lome(champs.debut) <= maintenant
     avant = (evenement.debut, evenement.fin, evenement.lieu, evenement.lien) if evenement else None
+    # Une copie déjà commencée n'invite plus personne : la reporter à une date à venir revient à l'annoncer.
+    reporte = evenement is not None and evenement.debut <= maintenant
     if evenement is None:
         club = await db.get(Club, contenu.club_id)
         evenement = Evenement(
@@ -287,8 +289,10 @@ async def recopier(db: AsyncSession, contenu: Contenu, donnees: dict[str, Any], 
     copier(evenement, champs)
     evenement.publie = True
     await db.flush()
+    if commence:
+        return
     membres = list((await db.scalars(membres_actifs(contenu.club_id))).all())
-    if premiere:
+    if premiere or reporte:
         for membre in membres:
             notifier(
                 db, membre, "evenement_invitation", f"Invitation : {champs.titre}"[:200],

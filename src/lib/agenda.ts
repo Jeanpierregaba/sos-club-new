@@ -116,3 +116,25 @@ export const COULEURS_NIVEAU: Record<
 export function depuisLome(iso: string): string {
   return /(Z|[+-]\d{2}:?\d{2})$/.test(iso) ? iso : `${iso}Z`;
 }
+
+/** Spec 075 : l'événement a-t-il commencé ? `debut` est une heure de Lomé, sans fuseau (un brouillon) ou datée. */
+export function aCommence(
+  debut: string | null | undefined,
+  maintenant: Date = new Date(),
+): boolean {
+  if (!debut) return false;
+  const instant = new Date(depuisLome(debut)).getTime();
+  return !Number.isNaN(instant) && instant <= maintenant.getTime();
+}
+
+// « 15 décembre à 06 h 50 » ; l'année s'ajoute quand elle n'est pas celle de `maintenant`.
+export function momentEvenement(iso: string, maintenant: Date = new Date()): string {
+  const annee = (date: Date | string) =>
+    dateEvenement(new Date(date).toISOString(), { year: "numeric" });
+  const jour = dateEvenement(iso, {
+    day: "numeric",
+    month: "long",
+    ...(annee(iso) === annee(maintenant) ? {} : { year: "numeric" }),
+  });
+  return `${jour} à ${heureEvenement(iso)}`;
+}
