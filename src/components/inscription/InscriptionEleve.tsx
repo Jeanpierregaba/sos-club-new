@@ -393,8 +393,11 @@ export function InscriptionEleve({ dre, axes }: { dre: DrePublique[]; axes: AxeP
               <ArrowLeft className="h-5 w-5" /> {m.cnx_retour()}
             </Button>
           )}
+          {/* Deux clés distinctes : sans elles, React réutilise le bouton cliqué et le passe en « submit » avant que
+              le navigateur ne traite le clic, qui soumettait le formulaire en ouvrant l'étape « Club ». */}
           {etape < ETAPES.length - 1 ? (
             <Button
+              key="suivant"
               type="button"
               onClick={() => void suivant()}
               className="btn-fx h-12 flex-1 rounded-full text-base font-bold"
@@ -403,6 +406,7 @@ export function InscriptionEleve({ dre, axes }: { dre: DrePublique[]; axes: AxeP
             </Button>
           ) : (
             <Button
+              key="creer"
               type="submit"
               disabled={enCours}
               className="btn-fx h-12 flex-1 rounded-full text-base font-bold"
