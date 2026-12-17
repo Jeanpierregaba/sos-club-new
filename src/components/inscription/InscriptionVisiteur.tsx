@@ -27,33 +27,37 @@ import { SEXES } from "@/lib/fiche";
 import { REGIONS } from "@/lib/visiteurs";
 import { normaliserTelephone, telephoneValide } from "@/lib/telephone";
 import { useEtapesInscription } from "@/lib/activite";
+import { memesMotsDePasse } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
-const schema = z.object({
-  nom: z.string().trim().min(1, "Indique ton nom.").max(100, "Ce nom est trop long."),
-  prenom: z.string().trim().min(1, "Indique tes prénoms.").max(100, "C'est trop long."),
-  telephone: z
-    .string()
-    .max(30, "Ce numéro est trop long.")
-    .refine((v) => normaliserTelephone(v) !== "", "Indique ton téléphone ou ton WhatsApp.")
-    .refine(telephoneValide, "De 8 à 15 chiffres, avec « + » au début si besoin."),
-  ville: z.string().trim().min(1, "Indique ta ville.").max(100, "C'est trop long."),
-  email: z
-    .string()
-    .trim()
-    .min(1, "Indique ton adresse e-mail : ton code y sera envoyé.")
-    .max(254, "Cette adresse est trop longue.")
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Cette adresse n'est pas valide."),
-  region: z.string(),
-  sexe: z.string(),
-  statut: z.string().trim().max(100, "C'est trop long."),
-  motDePasse: z
-    .string()
-    .min(8, "Au moins 8 caractères.")
-    .max(256, "Ce mot de passe est trop long."),
-  charte: z.boolean().refine((v) => v, "Tu dois accepter la charte."),
-  accord: z.boolean().refine((v) => v, "Cette confirmation est nécessaire."),
-});
+const schema = z
+  .object({
+    nom: z.string().trim().min(1, "Indique ton nom.").max(100, "Ce nom est trop long."),
+    prenom: z.string().trim().min(1, "Indique tes prénoms.").max(100, "C'est trop long."),
+    telephone: z
+      .string()
+      .max(30, "Ce numéro est trop long.")
+      .refine((v) => normaliserTelephone(v) !== "", "Indique ton téléphone ou ton WhatsApp.")
+      .refine(telephoneValide, "De 8 à 15 chiffres, avec « + » au début si besoin."),
+    ville: z.string().trim().min(1, "Indique ta ville.").max(100, "C'est trop long."),
+    email: z
+      .string()
+      .trim()
+      .min(1, "Indique ton adresse e-mail : ton code y sera envoyé.")
+      .max(254, "Cette adresse est trop longue.")
+      .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Cette adresse n'est pas valide."),
+    region: z.string(),
+    sexe: z.string(),
+    statut: z.string().trim().max(100, "C'est trop long."),
+    motDePasse: z
+      .string()
+      .min(8, "Au moins 8 caractères.")
+      .max(256, "Ce mot de passe est trop long."),
+    confirmation: z.string(),
+    charte: z.boolean().refine((v) => v, "Tu dois accepter la charte."),
+    accord: z.boolean().refine((v) => v, "Cette confirmation est nécessaire."),
+  })
+  .superRefine(memesMotsDePasse);
 
 type Valeurs = z.infer<typeof schema>;
 
@@ -88,6 +92,7 @@ export function InscriptionVisiteur() {
       sexe: "",
       statut: "",
       motDePasse: "",
+      confirmation: "",
       charte: false,
       accord: false,
     },
@@ -119,6 +124,7 @@ export function InscriptionVisiteur() {
     } catch (e) {
       const message = e instanceof ErreurApi ? e.message : m.erreur_indisponible();
       form.resetField("motDePasse");
+      form.resetField("confirmation");
       const origine = e instanceof ErreurApi ? e.messageFrancais.toLowerCase() : "";
       const champ = CHAMPS_NOMMES.find(([mot]) => origine.includes(mot));
       if (champ) form.setError(champ[1], { message }, { shouldFocus: true });
@@ -142,6 +148,7 @@ export function InscriptionVisiteur() {
             // Une adresse mal tapée : on revient au formulaire pour s'inscrire avec la bonne.
             setAttente(null);
             form.resetField("motDePasse");
+            form.resetField("confirmation");
           }}
         />
       </div>
@@ -296,7 +303,7 @@ export function InscriptionVisiteur() {
               </FormItem>
             )}
           />
-          <ChampMotDePasse control={form.control} name="motDePasse" />
+          <ChampMotDePasse control={form.control} name="motDePasse" confirmation="confirmation" />
         </fieldset>
 
         <fieldset className="space-y-4 rounded-2xl bg-mist-soft p-4">

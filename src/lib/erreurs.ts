@@ -3,6 +3,7 @@
 // codes et liens), puis, à défaut, les limites (429) et les pannes (5xx, réseau coupé) par leur statut. Un autre
 // message reste tel quel, en français, plutôt que rien.
 import { LANGUE_DE_BASE, langueCourante } from "@/lib/langues";
+import { MOTS_DE_PASSE_DIFFERENTS } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
 const CONNUS: Record<string, () => string> = {
@@ -97,6 +98,7 @@ const VALIDATION: Record<string, () => string> = {
   "Ce nom est trop long.": m.val_nom_long,
   "De 3 à 30 lettres sans accent, chiffres, « . », « - » ou « _ ».": m.val_identifiant_format,
   "Au moins 8 caractères.": m.val_mdp_min,
+  [MOTS_DE_PASSE_DIFFERENTS]: m.mdp_differents,
   "Ce mot de passe est trop long.": m.val_mdp_long,
   "Cet email est trop long.": m.val_email_long,
   "Cet email n'est pas valide.": m.val_email_invalide,

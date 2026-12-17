@@ -1666,6 +1666,7 @@
   "cnx_identifiant_long": "Dieser Benutzername ist zu lang.",
   "cnx_mdp_requis": "Gib dein Passwort ein.",
   "cnx_mdp_long": "Dieses Passwort ist zu lang.",
+  "cnx_aide_echec": "Schüler: Melde dich mit deinem Benutzernamen an, nicht mit deinem Pseudonym. Tippe auf das Auge, um dein Passwort anzuzeigen und die Großbuchstaben zu prüfen. Versuche es auch mit einem Großbuchstaben am Anfang, oder bitte einen Betreuer deines Clubs, dein Passwort zurückzusetzen.",
   "cnx_identifiant": "Benutzername oder E-Mail",
   "cnx_mdp": "Passwort",
   "cnx_masquer": "Passwort verbergen",

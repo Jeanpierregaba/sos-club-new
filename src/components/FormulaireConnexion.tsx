@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { ChampCode } from "@/components/admin/ChampCode";
 import { ConfirmationEmail } from "@/components/inscription/ConfirmationEmail";
 import { connecter, connecterAvecCode, ErreurApi, type Moi } from "@/lib/api/client";
+import { SAISIE_BRUTE } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
 // Une fonction : les messages de validation suivent la langue de la page (spec 052).
@@ -39,6 +40,8 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
     null,
   );
   const [erreur, setErreur] = useState<string | null>(null);
+  // Identifiants refusés : l'élève confond souvent son pseudonyme et son identifiant, ou ses majuscules.
+  const [aide, setAide] = useState(false);
   const [afficher, setAfficher] = useState(false);
   const form = useForm<z.infer<ReturnType<typeof schema>>>({
     resolver: zodResolver(schema()),
@@ -47,6 +50,7 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
 
   const envoyer = form.handleSubmit(async ({ identifiant, motDePasse }) => {
     setErreur(null);
+    setAide(false);
     try {
       const reponse = await connecter(identifiant, motDePasse);
       if (!("etape" in reponse)) onConnecte(reponse);
@@ -54,6 +58,7 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
       else setConfirmation({ email: reponse.email, test: reponse.code_de_test ?? null });
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : m.erreur_indisponible());
+      setAide(e instanceof ErreurApi && e.statut === 401);
     }
   });
   const enCours = form.formState.isSubmitting;
@@ -91,7 +96,10 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
       <form onSubmit={envoyer} noValidate className="space-y-5">
         {erreur && (
           <Alert variant="destructive">
-            <AlertDescription>{erreur}</AlertDescription>
+            <AlertDescription>
+              {erreur}
+              {aide && <span className="mt-1 block font-normal">{m.cnx_aide_echec()}</span>}
+            </AlertDescription>
           </Alert>
         )}
         <FormField
@@ -126,6 +134,7 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
                     {...field}
                     type={afficher ? "text" : "password"}
                     autoComplete="current-password"
+                    {...SAISIE_BRUTE}
                     className="h-12 pr-12 text-base"
                   />
                 </FormControl>

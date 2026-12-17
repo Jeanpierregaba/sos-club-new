@@ -16,6 +16,12 @@ test("le dernier « Suivant » ouvre l'étape « Club » sans erreur", async ({ 
   await form.locator("fieldset li button").first().click();
   await form.locator("[name=identifiant]").fill("ama.essai");
   await form.locator("[name=motDePasse]").fill("un mot de passe");
+  // Une confirmation différente bloque la première étape, avec le message sous la confirmation.
+  await form.locator("[name=confirmation]").fill("un mot de pase");
+  await suivant.click();
+  await expect(page.getByText("Les deux mots de passe ne sont pas identiques.")).toBeVisible();
+  await expect(form.locator("[name='fiche.commune']")).toBeHidden();
+  await form.locator("[name=confirmation]").fill("un mot de passe");
   await suivant.click();
 
   await form.locator("[name='fiche.commune']").fill("Golfe 1");

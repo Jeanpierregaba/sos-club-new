@@ -15,6 +15,7 @@ import {
   voirInvitation,
   type ActivationInfo,
 } from "@/lib/api/client";
+import { SAISIE_BRUTE } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
 export const Route = createFileRoute("/activation")({
@@ -169,6 +170,7 @@ function FormulaireActivation({ info, jeton }: { info: ActivationInfo; jeton: st
               value={motDePasse}
               onChange={(e) => setMotDePasse(e.target.value)}
               autoComplete="new-password"
+              {...SAISIE_BRUTE}
               className="h-12 pr-12 text-base"
             />
             <button
@@ -189,6 +191,7 @@ function FormulaireActivation({ info, jeton }: { info: ActivationInfo; jeton: st
             value={confirmation}
             onChange={(e) => setConfirmation(e.target.value)}
             autoComplete="new-password"
+            {...SAISIE_BRUTE}
             className="h-12 text-base"
           />
         </label>

@@ -1666,6 +1666,7 @@
   "cnx_identifiant_long": "Cet identifiant est trop long.",
   "cnx_mdp_requis": "Indique ton mot de passe.",
   "cnx_mdp_long": "Ce mot de passe est trop long.",
+  "cnx_aide_echec": "Élève, connecte-toi avec ton identifiant de connexion, pas avec ton pseudonyme. Touche l'œil pour afficher ton mot de passe et vérifier les majuscules. Essaie aussi avec une majuscule au début, ou demande à un encadrant de ton club de réinitialiser ton mot de passe.",
   "cnx_identifiant": "Identifiant ou email",
   "cnx_mdp": "Mot de passe",
   "cnx_masquer": "Masquer le mot de passe",

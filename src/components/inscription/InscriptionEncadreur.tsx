@@ -32,6 +32,7 @@ import {
 } from "@/lib/saisie-etablissement";
 import { normaliserTelephone, telephoneValide } from "@/lib/telephone";
 import { useEtapesInscription } from "@/lib/activite";
+import { memesMotsDePasse } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
 const schema = z
@@ -69,6 +70,7 @@ const schema = z
       .string()
       .min(8, "Au moins 8 caractères.")
       .max(256, "Ce mot de passe est trop long."),
+    confirmation: z.string(),
     charte: z.boolean().refine((v) => v, "Tu dois accepter la charte."),
     consentement: z
       .boolean()
@@ -77,7 +79,8 @@ const schema = z
   .refine((v) => v.fonction !== "autre" || v.precision.length > 0, {
     path: ["precision"],
     message: "Précise ta fonction.",
-  });
+  })
+  .superRefine(memesMotsDePasse);
 
 type Valeurs = z.infer<typeof schema>;
 
@@ -113,6 +116,7 @@ export function InscriptionEncadreur({ dre }: { dre: DrePublique[] }) {
       commune: "",
       identifiant: "",
       motDePasse: "",
+      confirmation: "",
       charte: false,
       consentement: false,
     },
@@ -147,6 +151,7 @@ export function InscriptionEncadreur({ dre }: { dre: DrePublique[] }) {
         const message = e instanceof ErreurApi ? e.message : m.erreur_indisponible();
         // La saisie est gardée, sauf le mot de passe.
         form.resetField("motDePasse");
+        form.resetField("confirmation");
         const origine = e instanceof ErreurApi ? e.messageFrancais.toLowerCase() : "";
         const champ = CHAMPS_NOMMES.find(([mot]) => origine.includes(mot));
         if (champ) form.setError(champ[1], { message }, { shouldFocus: true });
@@ -360,7 +365,7 @@ export function InscriptionEncadreur({ dre }: { dre: DrePublique[] }) {
               </FormItem>
             )}
           />
-          <ChampMotDePasse control={form.control} name="motDePasse" />
+          <ChampMotDePasse control={form.control} name="motDePasse" confirmation="confirmation" />
         </fieldset>
 
         <fieldset className="space-y-4 rounded-2xl bg-mist-soft p-4">

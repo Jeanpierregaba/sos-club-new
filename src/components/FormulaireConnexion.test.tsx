@@ -115,5 +115,29 @@ describe("FormulaireConnexion", () => {
     fireEvent.click(screen.getByRole("button", { name: "Afficher le mot de passe" }));
 
     expect(champ).toHaveAttribute("type", "text");
+    // Affiché en clair, le mot de passe ne doit pas être retouché par le clavier du téléphone.
+    expect(champ).toHaveAttribute("autocapitalize", "none");
+    expect(champ).toHaveAttribute("autocorrect", "off");
+    expect(champ).toHaveAttribute("spellcheck", "false");
+  });
+
+  it("rappelle l'identifiant et les majuscules après des identifiants refusés", async () => {
+    connecter.mockRejectedValue(new ErreurApi(401, "Identifiant ou mot de passe incorrect"));
+    render(<FormulaireConnexion onConnecte={vi.fn()} />);
+
+    remplir("pomme vive", "secret12");
+    valider();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("pas avec ton pseudonyme");
+  });
+
+  it("ne donne pas ce rappel pour une autre erreur", async () => {
+    connecter.mockRejectedValue(new ErreurApi(429, "Trop d'essais. Réessaie dans 15 minutes."));
+    render(<FormulaireConnexion onConnecte={vi.fn()} />);
+
+    remplir("jeank", "secret12");
+    valider();
+
+    expect(await screen.findByRole("alert")).not.toHaveTextContent("pseudonyme");
   });
 });

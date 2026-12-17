@@ -45,38 +45,45 @@ import {
   type SaisieEtablissement,
 } from "@/lib/saisie-etablissement";
 import { useEtapesInscription } from "@/lib/activite";
+import { memesMotsDePasse } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
-const schema = z.object({
-  prenom: z.string().trim().min(1, "Indique ton prénom.").max(100, "Ce prénom est trop long."),
-  nom: z.string().trim().min(1, "Indique ton nom.").max(100, "Ce nom est trop long."),
-  pseudonyme: z.string().superRefine((valeur, ctx) => {
-    const message = erreurPseudonyme(valeur);
-    if (message) ctx.addIssue({ code: "custom", message });
-  }),
-  identifiant: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(
-      /^[a-z0-9._-]{3,30}$/,
-      "De 3 à 30 lettres sans accent, chiffres, « . », « - » ou « _ ».",
-    ),
-  motDePasse: z
-    .string()
-    .min(8, "Au moins 8 caractères.")
-    .max(256, "Ce mot de passe est trop long."),
-  email: z
-    .string()
-    .trim()
-    .max(254, "Cet email est trop long.")
-    .refine((v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), "Cet email n'est pas valide."),
-  classe: z.string().min(1, "Choisis ta classe."),
-  charte: z.boolean().refine((v) => v, "Tu dois accepter la charte."),
-  consentement: z.boolean().refine((v) => v, "L'accord de ton parent ou tuteur est nécessaire."),
-  // La fiche d'adhésion (spec 030).
-  fiche: schemaFiche,
-});
+const schema = z
+  .object({
+    prenom: z.string().trim().min(1, "Indique ton prénom.").max(100, "Ce prénom est trop long."),
+    nom: z.string().trim().min(1, "Indique ton nom.").max(100, "Ce nom est trop long."),
+    pseudonyme: z.string().superRefine((valeur, ctx) => {
+      const message = erreurPseudonyme(valeur);
+      if (message) ctx.addIssue({ code: "custom", message });
+    }),
+    identifiant: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(
+        /^[a-z0-9._-]{3,30}$/,
+        "De 3 à 30 lettres sans accent, chiffres, « . », « - » ou « _ ».",
+      ),
+    motDePasse: z
+      .string()
+      .min(8, "Au moins 8 caractères.")
+      .max(256, "Ce mot de passe est trop long."),
+    confirmation: z.string(),
+    email: z
+      .string()
+      .trim()
+      .max(254, "Cet email est trop long.")
+      .refine(
+        (v) => v === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+        "Cet email n'est pas valide.",
+      ),
+    classe: z.string().min(1, "Choisis ta classe."),
+    charte: z.boolean().refine((v) => v, "Tu dois accepter la charte."),
+    consentement: z.boolean().refine((v) => v, "L'accord de ton parent ou tuteur est nécessaire."),
+    // La fiche d'adhésion (spec 030).
+    fiche: schemaFiche,
+  })
+  .superRefine(memesMotsDePasse);
 
 type Valeurs = z.infer<typeof schema>;
 
@@ -92,7 +99,16 @@ const CHAMPS_NOMMES: [string, keyof Valeurs][] = [
 const ETAPES = [
   {
     titre: m.elv_etape_compte,
-    champs: ["prenom", "nom", "pseudonyme", "classe", "identifiant", "motDePasse", "email"],
+    champs: [
+      "prenom",
+      "nom",
+      "pseudonyme",
+      "classe",
+      "identifiant",
+      "motDePasse",
+      "confirmation",
+      "email",
+    ],
   },
   {
     titre: m.elv_etape_toi,
@@ -122,6 +138,7 @@ export function InscriptionEleve({ dre, axes }: { dre: DrePublique[]; axes: AxeP
       pseudonyme: "",
       identifiant: "",
       motDePasse: "",
+      confirmation: "",
       email: "",
       classe: "",
       charte: false,
@@ -177,6 +194,7 @@ export function InscriptionEleve({ dre, axes }: { dre: DrePublique[]; axes: AxeP
         const message = e instanceof ErreurApi ? e.message : m.erreur_indisponible();
         // La saisie est gardée, sauf le mot de passe.
         form.resetField("motDePasse");
+        form.resetField("confirmation");
         const origine = e instanceof ErreurApi ? e.messageFrancais.toLowerCase() : "";
         const champ = CHAMPS_NOMMES.find(([mot]) => origine.includes(mot));
         if (champ) {
@@ -335,7 +353,7 @@ export function InscriptionEleve({ dre, axes }: { dre: DrePublique[]; axes: AxeP
                 </FormItem>
               )}
             />
-            <ChampMotDePasse control={form.control} name="motDePasse" />
+            <ChampMotDePasse control={form.control} name="motDePasse" confirmation="confirmation" />
             <FormField
               control={form.control}
               name="email"

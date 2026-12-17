@@ -1666,6 +1666,7 @@
   "cnx_identifiant_long": "This username is too long.",
   "cnx_mdp_requis": "Enter your password.",
   "cnx_mdp_long": "This password is too long.",
+  "cnx_aide_echec": "Students, sign in with your username, not your nickname. Tap the eye to show your password and check the capital letters. Also try with a capital letter at the start, or ask a supervisor in your club to reset your password.",
   "cnx_identifiant": "Username or email",
   "cnx_mdp": "Password",
   "cnx_masquer": "Hide password",
