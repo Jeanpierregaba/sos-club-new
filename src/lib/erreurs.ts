@@ -11,6 +11,10 @@ const CONNUS: Record<string, () => string> = {
   "Connexion impossible pour le moment. Réessaie dans quelques instants.": m.erreur_indisponible,
   "Identifiant ou mot de passe incorrect": m.erreur_identifiants,
   "Trop d'essais. Réessaie dans 15 minutes.": m.erreur_trop_essais,
+  "Trop d'essais. Réessaie dans 15 minutes. Élève : si tu as oublié ton mot de passe, un encadrant de ton club peut le réinitialiser.":
+    m.erreur_trop_essais_connexion,
+  "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à l'inscription.":
+    m.erreur_pseudonyme_saisi,
   "Ce compte est suspendu. Contacte un encadrant ou l'équipe nationale.": m.erreur_suspendu,
   "Ce délai est dépassé. Reconnecte-toi.": m.erreur_delai_depasse,
   "Code incorrect.": m.erreur_code_incorrect,

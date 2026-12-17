@@ -21,6 +21,9 @@ import { connecter, connecterAvecCode, ErreurApi, type Moi } from "@/lib/api/cli
 import { SAISIE_BRUTE } from "@/lib/mot-de-passe";
 import { m } from "@/paraglide/messages.js";
 
+// Le refus générique de l'API, à distinguer de celui du pseudonyme saisi à la place de l'identifiant.
+const IDENTIFIANTS_INCORRECTS = "Identifiant ou mot de passe incorrect";
+
 // Une fonction : les messages de validation suivent la langue de la page (spec 052).
 const schema = () =>
   z.object({
@@ -58,7 +61,10 @@ export function FormulaireConnexion({ onConnecte }: { onConnecte: (moi: Moi) => 
       else setConfirmation({ email: reponse.email, test: reponse.code_de_test ?? null });
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : m.erreur_indisponible());
-      setAide(e instanceof ErreurApi && e.statut === 401);
+      // Le pseudonyme saisi a déjà son message : l'aide ne vient qu'avec le refus générique.
+      setAide(
+        e instanceof ErreurApi && e.statut === 401 && e.messageFrancais === IDENTIFIANTS_INCORRECTS,
+      );
     }
   });
   const enCours = form.formState.isSubmitting;

@@ -332,6 +332,18 @@ function EspaceDeLEleve({
             </p>
           </div>
         )}
+        {bienvenue && (
+          // L'élève est connecté d'office après l'inscription : sans ce rappel, il découvre à sa première
+          // déconnexion qu'il ne sait plus quoi taper, et confond souvent identifiant et pseudonyme.
+          <div className="mt-4 flex items-start gap-3 rounded-3xl bg-logo-blue/10 p-5 ring-1 ring-logo-blue/30">
+            <KeyRound aria-hidden className="mt-0.5 size-6 shrink-0 text-logo-blue" />
+            <p className="text-ink">
+              Pour te reconnecter, tape ton identifiant de connexion{" "}
+              <strong className="font-mono">{moi.identifiant}</strong>, pas ton pseudonyme, puis ton
+              mot de passe. Note-les tous les deux dans ton cahier.
+            </p>
+          </div>
+        )}
 
         <BandeauFiche espace={espace} />
 
@@ -370,6 +382,10 @@ function EspaceDeLEleve({
               <span className="text-primary">profil</span>
             </h2>
             <dl className="mt-4 grid gap-3 text-sm">
+              <Info
+                terme="Identifiant de connexion"
+                valeur={<span className="font-mono">{moi.identifiant}</span>}
+              />
               <Info terme="Pseudonyme" valeur={espace.pseudonyme} />
               <Info terme="Classe" valeur={libelleClasse(espace.classe)} />
               <Info
@@ -405,7 +421,8 @@ function EspaceDeLEleve({
               </Button>
             </div>
             <p className="mt-4 text-xs font-medium text-muted-foreground">
-              Pour changer de pseudonyme, demande-le à l'équipe nationale.
+              Ton identifiant sert à te connecter : garde-le pour toi. Ton pseudonyme, lui, est
+              public. Pour changer de pseudonyme, demande-le à l'équipe nationale.
             </p>
           </section>
         </div>

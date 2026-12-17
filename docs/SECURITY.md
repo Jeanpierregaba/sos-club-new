@@ -42,6 +42,7 @@ par la spec indiquée.
 ## Abus
 
 - [ ] Limite de débit sur l'inscription et l'envoi d'articles, en tenant compte des classes qui partagent une adresse réseau (connexion : en place, spec 001 ; inscription, changement de mot de passe et d'email : en place, spec 017 ; articles : à faire).
+- [x] Connexion : une seule réponse pour un mot de passe faux et un compte inconnu, sauf quand la saisie est le pseudonyme d'un élève (« C'est le pseudonyme d'un élève : … tape ton identifiant »), car beaucoup d'élèves le confondent avec leur identifiant. Risque accepté (2026-12-17) : la réponse dit qu'une saisie est un pseudonyme, et, pour une saisie qui en est un, si un compte porte cet identifiant. L'inscription le dit déjà (« Ce pseudonyme est déjà pris », « Cet identifiant est déjà pris »), et la limite de 5 essais par identifiant s'applique. Le journal de l'API note la cause d'un refus (`Connexion refusée : mot_de_passe`, `pseudonyme`, `identifiant_inconnu`, `email_inconnu`, `trop_d_essais`), sans la saisie ni l'adresse.
 - [x] CSRF : `SameSite=Lax` et contrôle de l'en-tête `Origin` sur les actions modifiantes.
 - Sans objet : CORS. Le site et l'API sont sur la même origine (ADR-0006).
 - [x] Les messages d'erreur ne révèlent pas d'information interne ni l'existence d'un compte.

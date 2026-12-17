@@ -1611,6 +1611,8 @@
   "erreur_trop_generique": "Trop de tentatives. Réessaie plus tard.",
   "erreur_identifiants": "Identifiant ou mot de passe incorrect",
   "erreur_trop_essais": "Trop d'essais. Réessaie dans 15 minutes.",
+  "erreur_trop_essais_connexion": "Trop d'essais. Réessaie dans 15 minutes. Élève : si tu as oublié ton mot de passe, un encadrant de ton club peut le réinitialiser.",
+  "erreur_pseudonyme_saisi": "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à l'inscription.",
   "erreur_suspendu": "Ce compte est suspendu. Contacte un encadrant ou l'équipe nationale.",
   "erreur_delai_depasse": "Ce délai est dépassé. Reconnecte-toi.",
   "erreur_code_incorrect": "Code incorrect.",

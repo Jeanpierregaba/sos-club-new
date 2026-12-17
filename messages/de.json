@@ -1611,6 +1611,8 @@
   "erreur_trop_generique": "Zu viele Versuche. Versuch es später noch einmal.",
   "erreur_identifiants": "Benutzername oder Passwort falsch",
   "erreur_trop_essais": "Zu viele Versuche. Versuch es in 15 Minuten noch einmal.",
+  "erreur_trop_essais_connexion": "Zu viele Versuche. Versuch es in 15 Minuten noch einmal. Schüler: Wenn du dein Passwort vergessen hast, kann ein Betreuer deines Clubs es zurücksetzen.",
+  "erreur_pseudonyme_saisi": "Das ist das Pseudonym eines Schülers: Gib zum Anmelden deinen Benutzernamen ein, den du bei der Registrierung gewählt hast.",
   "erreur_suspendu": "Dieses Konto ist gesperrt. Wende dich an einen Betreuer oder das nationale Team.",
   "erreur_delai_depasse": "Die Zeit ist abgelaufen. Melde dich erneut an.",
   "erreur_code_incorrect": "Falscher Code.",

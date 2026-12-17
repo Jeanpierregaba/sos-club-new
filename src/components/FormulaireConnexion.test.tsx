@@ -7,11 +7,13 @@ const connecter = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/api/client", async () => {
   class ErreurApi extends Error {
+    readonly messageFrancais: string;
     constructor(
       readonly statut: number,
       message: string,
     ) {
       super(message);
+      this.messageFrancais = message;
     }
   }
   return { connecter, ErreurApi, MESSAGE_INDISPONIBLE: "Connexion impossible pour le moment." };
@@ -131,8 +133,27 @@ describe("FormulaireConnexion", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("pas avec ton pseudonyme");
   });
 
+  it("signale le pseudonyme saisi, sans répéter le rappel", async () => {
+    const message =
+      "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à l'inscription.";
+    connecter.mockRejectedValue(new ErreurApi(401, message));
+    render(<FormulaireConnexion onConnecte={vi.fn()} />);
+
+    remplir("Ama du Golfe", "secret12");
+    valider();
+
+    const alerte = await screen.findByRole("alert");
+    expect(alerte).toHaveTextContent(message);
+    expect(alerte).not.toHaveTextContent("Touche l'œil");
+  });
+
   it("ne donne pas ce rappel pour une autre erreur", async () => {
-    connecter.mockRejectedValue(new ErreurApi(429, "Trop d'essais. Réessaie dans 15 minutes."));
+    connecter.mockRejectedValue(
+      new ErreurApi(
+        429,
+        "Trop d'essais. Réessaie dans 15 minutes. Élève : si tu as oublié ton mot de passe, un encadrant de ton club peut le réinitialiser.",
+      ),
+    );
     render(<FormulaireConnexion onConnecte={vi.fn()} />);
 
     remplir("jeank", "secret12");

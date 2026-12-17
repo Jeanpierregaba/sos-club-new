@@ -29,6 +29,14 @@ describe("erreurs de l'API dans la langue de la page (spec 052)", () => {
     expect(traduireErreur("Cet identifiant ou cet e-mail est déjà pris.", 409)).toBe(
       "This username or email is already taken.",
     );
+    expect(
+      traduireErreur(
+        "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à l'inscription.",
+        401,
+      ),
+    ).toBe(
+      "That is a student's nickname: to sign in, type your username, the one you chose when you signed up.",
+    );
     parler("de");
     expect(traduireErreur("Code incorrect.", 400)).toBe("Falscher Code.");
   });

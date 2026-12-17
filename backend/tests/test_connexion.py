@@ -1,5 +1,6 @@
 import asyncio
 import hashlib
+import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -15,7 +16,14 @@ from tests.conftest import MOT_DE_PASSE
 
 CONNEXION = "/api/comptes/connexion"
 INCORRECT = "Identifiant ou mot de passe incorrect"
-TROP_D_ESSAIS = "Trop d'essais. Réessaie dans 15 minutes."
+TROP_D_ESSAIS = (
+    "Trop d'essais. Réessaie dans 15 minutes. Élève : si tu as oublié ton mot de passe, un encadrant de ton club "
+    "peut le réinitialiser."
+)
+PSEUDONYME_SAISI = (
+    "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à "
+    "l'inscription."
+)
 
 
 def se_connecter(client: TestClient, identifiant: str = "jeank", mot_de_passe: str = MOT_DE_PASSE, **options: Any):
@@ -67,6 +75,72 @@ def test_mot_de_passe_faux_et_compte_inconnu_donnent_la_meme_reponse(
     assert faux.status_code == inconnu.status_code == 401
     assert faux.json() == inconnu.json() == {"detail": INCORRECT}
     assert "set-cookie" not in faux.headers
+
+
+@pytest.mark.parametrize("saisie", ["Ama du Golfe", "ama-du-golfe", " AMA DU GOLFE "])
+def test_le_pseudonyme_saisi_a_la_place_de_l_identifiant_est_signale(
+    client: TestClient, creer_eleve: Callable[..., Utilisateur], saisie: str
+) -> None:
+    creer_eleve("eleve1", "Ama du Golfe")
+
+    reponse = se_connecter(client, saisie)
+
+    assert reponse.status_code == 401
+    assert reponse.json() == {"detail": PSEUDONYME_SAISI}
+    assert "set-cookie" not in reponse.headers
+
+
+def test_le_pseudonyme_saisi_compte_parmi_les_essais(
+    client: TestClient, creer_eleve: Callable[..., Utilisateur]
+) -> None:
+    creer_eleve("eleve1", "Ama du Golfe")
+    for _ in range(5):
+        assert se_connecter(client, "Ama du Golfe").status_code == 401
+
+    assert se_connecter(client, "ama du golfe").status_code == 429
+
+
+def test_un_identifiant_existant_l_emporte_sur_un_pseudonyme_identique(
+    client: TestClient, creer_eleve: Callable[..., Utilisateur]
+) -> None:
+    creer_eleve("eleve1", "Kossi")
+    creer_eleve("kossi", "Afi du Plateau")
+
+    reponse = se_connecter(client, "kossi", mot_de_passe="mauvais-mot-de-passe")
+
+    assert reponse.json() == {"detail": INCORRECT}
+
+
+def test_la_cause_d_un_refus_est_journalisee_sans_la_saisie(
+    client: TestClient,
+    creer_eleve: Callable[..., Utilisateur],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    creer_eleve("eleve1", "Ama du Golfe")
+    # Les migrations des tests chargent la configuration d'Alembic, qui coupe les journaux déjà créés.
+    for nom in ("app.comptes.service", "app.comptes.router"):
+        monkeypatch.setattr(logging.getLogger(nom), "disabled", False)
+        caplog.set_level(logging.INFO, logger=nom)
+
+    se_connecter(client, "eleve1", mot_de_passe="mauvais-mot-de-passe")
+    se_connecter(client, "Ama du Golfe")
+    se_connecter(client, "inconnu")
+    se_connecter(client, "personne@ecole.tg")
+    for _ in range(4):
+        se_connecter(client, "eleve1", mot_de_passe="mauvais-mot-de-passe")
+    se_connecter(client, "eleve1")
+
+    messages = [r.getMessage() for r in caplog.records if r.name.startswith("app.comptes.")]
+    assert messages == [
+        "Connexion refusée : mot_de_passe",
+        "Connexion refusée : pseudonyme",
+        "Connexion refusée : identifiant_inconnu",
+        "Connexion refusée : email_inconnu",
+        *["Connexion refusée : mot_de_passe"] * 4,
+        "Connexion refusée : trop_d_essais",
+    ]
+    assert not any("eleve1" in m or "Ama" in m or "testclient" in m for m in messages)
 
 
 def test_compte_suspendu_refuse_avec_le_bon_mot_de_passe(

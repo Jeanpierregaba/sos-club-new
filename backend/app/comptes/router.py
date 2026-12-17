@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
@@ -49,7 +50,19 @@ router = APIRouter(prefix="/comptes", tags=["comptes"])
 Base = Annotated[AsyncSession, Depends(get_session)]
 
 
+logger = logging.getLogger(__name__)
+
 TROP_D_ESSAIS = "Trop d'essais. Réessaie dans 15 minutes."
+# À la connexion, l'élève qui a oublié son mot de passe n'a souvent pas d'email : son encadrant le réinitialise.
+TROP_D_ESSAIS_CONNEXION = (
+    "Trop d'essais. Réessaie dans 15 minutes. Élève : si tu as oublié ton mot de passe, un encadrant de ton club "
+    "peut le réinitialiser."
+)
+IDENTIFIANTS_INCORRECTS = "Identifiant ou mot de passe incorrect"
+PSEUDONYME_SAISI = (
+    "C'est le pseudonyme d'un élève : pour te connecter, tape ton identifiant de connexion, celui que tu as choisi à "
+    "l'inscription."
+)
 
 
 def _poser_cookie(response: Response, utilisateur: Utilisateur, jeton: str) -> None:
@@ -73,9 +86,12 @@ async def connexion(
             db, entree.identifiant, entree.mot_de_passe, adresse_ip, request.cookies.get(settings.cookie_session)
         )
     except TropDEssais:
-        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ESSAIS) from None
-    except IdentifiantsIncorrects:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Identifiant ou mot de passe incorrect") from None
+        # Ici et non dans `_reserver_essai`, qui limite aussi d'autres actions (changement d'email).
+        logger.info("Connexion refusée : trop_d_essais")
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, TROP_D_ESSAIS_CONNEXION) from None
+    except IdentifiantsIncorrects as refus:
+        message = PSEUDONYME_SAISI if refus.cause == "pseudonyme" else IDENTIFIANTS_INCORRECTS
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, message) from None
     except CompteSuspendu:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Ce compte est suspendu. Contacte un encadrant ou l'équipe nationale."

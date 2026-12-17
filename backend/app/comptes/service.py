@@ -1,10 +1,12 @@
 import hashlib
+import logging
 import re
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from ipaddress import ip_address, ip_network
+from typing import Literal
 from uuid import UUID
 
 from email_validator import EmailNotValidError, validate_email
@@ -17,6 +19,8 @@ from app.admin.models import Collaborateur, DoubleAuth, EtapeDoubleAuth
 from app.comptes.models import LienMotDePasse, Role, Session, StatutCompte, TentativeConnexion, Utilisateur
 from app.comptes.motdepasse import doit_rehacher, hacher, verifier, verifier_factice
 from app.config import settings
+from app.eleves import pseudonyme
+from app.eleves.models import Eleve
 
 type VerificateurCode = Callable[[AsyncSession, Utilisateur, str], Awaitable[bool]]
 
@@ -28,9 +32,18 @@ LONGUEUR_MAX_IDENTIFIANT_SAISI = 254
 CONSERVATION_ECHECS = timedelta(hours=1)
 VIOLATION_UNICITE = "23505"
 
+logger = logging.getLogger(__name__)
+
+
+type CauseRefus = Literal["mot_de_passe", "pseudonyme", "identifiant_inconnu", "email_inconnu"]
+
 
 class IdentifiantsIncorrects(Exception):
-    pass
+    """`cause` sert au journal de l'API et au message : seul le pseudonyme saisi a droit à un message à part."""
+
+    def __init__(self, cause: CauseRefus = "mot_de_passe") -> None:
+        super().__init__(cause)
+        self.cause = cause
 
 
 class CompteSuspendu(Exception):
@@ -132,6 +145,18 @@ async def _purger_vieux_essais(db: AsyncSession) -> None:
     await db.execute(delete(TentativeConnexion).where(TentativeConnexion.cree_le < limite))
 
 
+async def _cause_compte_inconnu(db: AsyncSession, identifiant: str) -> CauseRefus:
+    """Aucun compte à cet identifiant ni à cet email. Beaucoup d'élèves tapent leur pseudonyme : le leur dire leur
+    montre ce qu'ils doivent taper. Risque accepté (docs/SECURITY.md) : la réponse dit qu'une saisie est un
+    pseudonyme, ce que l'inscription dit déjà (« Ce pseudonyme est déjà pris »), sous la même limite d'essais."""
+    if "@" in identifiant:
+        return "email_inconnu"
+    cle = pseudonyme.cle(identifiant)
+    if cle and await db.scalar(select(Eleve.utilisateur_id).where(Eleve.pseudonyme_normalise == cle)):
+        return "pseudonyme"
+    return "identifiant_inconnu"
+
+
 async def _verrouiller_verifie(db: AsyncSession, utilisateur: Utilisateur, verifiee: str, mot_de_passe: str) -> bool:
     """Verrouille et relit le compte après la vérification d'un mot de passe, qui se fait sans verrou (elle est longue).
     Si l'empreinte a changé entre-temps, le mot de passe est revérifié : faux s'il a vraiment changé, vrai après un
@@ -177,6 +202,9 @@ async def connecter(
         correct = await verifier_factice(mot_de_passe)
 
     if not correct:
+        cause = "mot_de_passe" if utilisateur else await _cause_compte_inconnu(db, identifiant)
+        # Sans l'identifiant ni l'adresse : de quoi savoir pourquoi les élèves échouent, rien sur qui.
+        logger.info("Connexion refusée : %s", cause)
         await db.execute(update(TentativeConnexion).where(TentativeConnexion.id == essai.id).values(en_cours=False))
         await _purger_vieux_essais(db)
         if utilisateur and utilisateur.role is Role.admin:
@@ -189,7 +217,7 @@ async def connecter(
                 adresse_ip=adresse_ip,
             )
         await db.commit()
-        raise IdentifiantsIncorrects
+        raise IdentifiantsIncorrects(cause)
     # Spec 063 : pendant le délai d'un effacement demandé, la connexion reste ouverte pour garder son compte.
     if utilisateur.statut not in (StatutCompte.actif, StatutCompte.effacement):
         await _supprimer_essai(db, essai)

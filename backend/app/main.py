@@ -83,6 +83,16 @@ from app.visiteurs.service import purger_regulierement as purger_visiteurs_regul
 
 logger = logging.getLogger(__name__)
 
+# Uvicorn ne configure que ses propres journaux : sans ceci, les messages INFO de l'application (causes des connexions
+# refusées, purges) ne paraîtraient pas dans `docker logs`. Si la racine reçoit un jour son propre gestionnaire
+# (`--log-config`, `basicConfig`, Alembic dans les tests), chaque ligne paraît deux fois : retirer alors celui-ci.
+_journal_application = logging.getLogger("app")
+if not _journal_application.handlers:
+    _sortie = logging.StreamHandler()
+    _sortie.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    _journal_application.addHandler(_sortie)
+    _journal_application.setLevel(logging.INFO)
+
 PHOTOS_PUBLIQUES = re.compile(r"^/api/articles/[^/]+/photos/[^/]+/[a-z]+$")
 
 

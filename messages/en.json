@@ -1611,6 +1611,8 @@
   "erreur_trop_generique": "Too many attempts. Try again later.",
   "erreur_identifiants": "Incorrect username or password",
   "erreur_trop_essais": "Too many attempts. Try again in 15 minutes.",
+  "erreur_trop_essais_connexion": "Too many attempts. Try again in 15 minutes. Students: if you have forgotten your password, a supervisor in your club can reset it.",
+  "erreur_pseudonyme_saisi": "That is a student's nickname: to sign in, type your username, the one you chose when you signed up.",
   "erreur_suspendu": "This account is suspended. Contact a supervisor or the national team.",
   "erreur_delai_depasse": "This has timed out. Log in again.",
   "erreur_code_incorrect": "Incorrect code.",
