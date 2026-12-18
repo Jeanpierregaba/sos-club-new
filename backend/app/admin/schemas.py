@@ -319,6 +319,30 @@ class PageInscrits(BaseModel):
     inscrits: list[Inscrit]
 
 
+class ReferenceJournal(BaseModel):
+    """Un club, un établissement ou une IESG d'une entrée du journal (spec 076)."""
+
+    id: UUID
+    nom: str
+
+
+class DreJournal(BaseModel):
+    code: str
+    nom: str | None
+
+
+class PersonneJournal(BaseModel):
+    """La personne concernée par une entrée du journal, telle qu'elle est aujourd'hui (spec 076). `libelle` est vide
+    si le compte n'existe plus ; un compte effacé (spec 063) ne montre plus de nom."""
+
+    id: UUID
+    profil: Role | None
+    libelle: str | None
+    identifiant: str | None
+    pseudonyme: str | None
+    efface: bool
+
+
 class EvenementJournal(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -331,6 +355,27 @@ class EvenementJournal(BaseModel):
     cible_id: str | None
     perimetre: str | None
     details: dict[str, Any]
+
+
+class OperationJournal(EvenementJournal):
+    """Une entrée de la page du journal, avec son contexte d'aujourd'hui (spec 076)."""
+
+    # Le profil du compte de l'auteur ; vide sans auteur ou si le compte n'existe plus.
+    auteur_profil: Role | None
+    cible_libelle: str | None
+    concerne: PersonneJournal | None
+    club: ReferenceJournal | None
+    etablissement: ReferenceJournal | None
+    iesg: ReferenceJournal | None
+    dre: DreJournal | None
+
+
+class EntreeJournal(OperationJournal):
+    """La fiche d'une entrée : le libellé des identifiants connus de ses détails et, pour un super-administrateur
+    seulement, l'adresse réseau enregistrée."""
+
+    references: dict[str, str]
+    adresse_ip: str | None
 
 
 class ClubInscrit(BaseModel):
@@ -422,7 +467,7 @@ class PageJournal(BaseModel):
     total: int
     page: int
     par_page: int
-    evenements: list[EvenementJournal]
+    evenements: list[OperationJournal]
 
 
 # Exports ----------------------------------------------------------------------------------------------------

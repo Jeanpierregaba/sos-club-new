@@ -4,7 +4,8 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import func, select
+from pydantic import Field
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin import (
@@ -14,6 +15,7 @@ from app.admin import (
     inscrits,
     modification_inscrit,
     parcours_inscrit,
+    service_journal,
     tableau_de_bord,
 )
 from app.admin.catalogue import LIBELLES_ACTIONS, MODULES, NOTES, RESERVES, SENSIBLES, Action
@@ -26,7 +28,7 @@ from app.admin.dependances import (
     exiger_super_admin,
 )
 from app.admin.journal import journaliser
-from app.admin.models import JournalAudit, RoleCollaborateur
+from app.admin.models import RoleCollaborateur
 from app.admin.roles import droits_du_role
 from app.admin.schemas import (
     ActivationEntree,
@@ -44,7 +46,7 @@ from app.admin.schemas import (
     Droit,
     DroitsEntree,
     Enrolement,
-    EvenementJournal,
+    EntreeJournal,
     ExportCree,
     ExportEntree,
     ExportResume,
@@ -726,30 +728,41 @@ async def journal(
     _: Annotated[Acces, Depends(exiger_permission("journal", Action.consulter, national=True))],
     db: Base,
     auteur: UUID | None = None,
-    action: Annotated[str | None, Query(max_length=50)] = None,
+    # Une action, ou plusieurs : le site envoie toutes celles d'une catégorie.
+    action: Annotated[list[Annotated[str, Field(max_length=50)]] | None, Query(max_length=300)] = None,
     depuis: datetime | None = None,
     avant: datetime | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    profil_auteur: Role | Literal["aucun"] | None = None,
+    profil_concerne: Role | None = None,
+    dre: Annotated[str | None, Query(max_length=30)] = None,
+    iesg: UUID | None = None,
+    etablissement: UUID | None = None,
+    club: UUID | None = None,
+    concerne: UUID | None = None,
+    cible_type: Annotated[str | None, Query(max_length=30)] = None,
+    cible_id: Annotated[str | None, Query(max_length=64)] = None,
     page: Annotated[int, Query(ge=1)] = 1,
     par_page: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> PageJournal:
-    requete = select(JournalAudit)
-    if auteur:
-        requete = requete.where(JournalAudit.auteur_id == auteur)
-    if action:
-        requete = requete.where(JournalAudit.action == action)
-    if depuis:
-        requete = requete.where(JournalAudit.quand >= depuis)
-    if avant:
-        requete = requete.where(JournalAudit.quand < avant)
-    total = await db.scalar(select(func.count()).select_from(requete.subquery())) or 0
-    evenements = await db.scalars(
-        requete.order_by(JournalAudit.quand.desc(), JournalAudit.id.desc())
-        .offset((page - 1) * par_page)
-        .limit(par_page)
-    )
-    return PageJournal(
-        total=total,
-        page=page,
-        par_page=par_page,
-        evenements=[EvenementJournal.model_validate(e) for e in evenements.all()],
-    )
+    recherche = q.strip() if q else None
+    if recherche is not None and len(recherche) < 2:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Tape au moins 2 caractères pour chercher.")
+    filtres = service_journal.Filtres(
+        auteur=auteur, actions=tuple(action or ()), depuis=depuis, avant=avant, q=recherche or None,
+        profil_auteur=profil_auteur, profil_concerne=profil_concerne, dre=dre, iesg=iesg, etablissement=etablissement,
+        club=club, concerne=concerne, cible_type=cible_type, cible_id=cible_id,
+    )  # fmt: skip
+    return await service_journal.lister(db, filtres, page, par_page)
+
+
+@router.get("/journal/{entree_id}")
+async def entree_du_journal(
+    entree_id: UUID,
+    acces: Annotated[Acces, Depends(exiger_permission("journal", Action.consulter, national=True))],
+    db: Base,
+) -> EntreeJournal:
+    entree = await service_journal.entree(db, entree_id, super_admin=acces.collaborateur.super_admin)
+    if entree is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cette opération n'existe pas.")
+    return entree

@@ -208,7 +208,7 @@ def test_le_journal_n_a_aucune_route_d_ecriture(client: TestClient, chef: Utilis
 
     chemins = {chemin: set(methodes) for chemin, methodes in app.openapi()["paths"].items() if "journal" in chemin}
 
-    assert chemins == {"/api/admin/journal": {"get"}}
+    assert chemins == {"/api/admin/journal": {"get"}, "/api/admin/journal/{entree_id}": {"get"}}
 
 
 def test_journal_filtre(client: TestClient, chef: Utilisateur) -> None:
