@@ -119,8 +119,11 @@ async def semer(db: AsyncSession, mot_de_passe: str, secret: str) -> None:
         db.add(Visiteur(utilisateur_id=visiteur.id, ville="Lomé", region=Region.maritime, statut="Test",
                         charte_version=settings.version_charte))  # fmt: skip
 
-    # Un super-administrateur par taille d'écran : un code TOTP ne sert qu'une fois par compte (anti-rejeu).
-    for identifiant in ("e2e.admin.telephone", "e2e.admin.ordinateur"):
+    # Un super-administrateur par taille d'écran : un code TOTP ne sert qu'une fois par compte (anti-rejeu). Le journal
+    # d'audit a les siens (spec 076) : deux connexions du même compte dans la même fenêtre de 30 s se gêneraient.
+    for identifiant in (
+        f"e2e.{usage}.{ecran}" for usage in ("admin", "journal") for ecran in ("telephone", "ordinateur")
+    ):
         admin = await _compte(db, identifiant, "Sena", Role.admin, mot_de_passe)
         await preparer_collaborateur(db, admin, None, None)
         await _double_auth(db, admin, secret)

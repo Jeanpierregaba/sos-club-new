@@ -2,115 +2,96 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
 
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { FicheJournal } from "@/components/admin/journal/FicheJournal";
+import { FiltresJournal, type NomsFiltres } from "@/components/admin/journal/FiltresJournal";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
-import { ACTIONS_JOURNAL, ACTIONS_JOURNAL_TRIEES, dateHeure, detailJournal } from "@/lib/admin";
-import { chargerJournal } from "@/lib/api/client";
+import { dateHeure } from "@/lib/admin";
+import {
+  chargerAnnuaire,
+  chargerJournal,
+  type DreAnnuaire,
+  type OperationJournal,
+  type PageJournal,
+} from "@/lib/api/client";
+import {
+  categorieAction,
+  libelleAction,
+  libelleCategorie,
+  libelleConcerne,
+  libelleProfil,
+  libelleTypeCible,
+  lireRecherche,
+  parametresApi,
+  type RechercheJournal,
+} from "@/lib/journal";
 
-type Recherche = {
-  auteur?: string | undefined;
-  action?: string | undefined;
-  depuis?: string | undefined;
-  avant?: string | undefined;
-  page?: number | undefined;
-};
+// Les DRE et leurs IESG changent rarement : chargées une fois par visite de l'espace admin.
+let annuaire: Promise<DreAnnuaire[]> | null = null;
+const chargerAnnuaireUneFois = () =>
+  (annuaire ??= chargerAnnuaire().catch(() => {
+    annuaire = null;
+    return [];
+  }));
 
 export const Route = createFileRoute("/_connecte/admin/journal")({
-  validateSearch: (s: Record<string, unknown>): Recherche => ({
-    ...(typeof s["auteur"] === "string" && /^[0-9a-f-]{36}$/.test(s["auteur"])
-      ? { auteur: s["auteur"] }
-      : {}),
-    ...(typeof s["action"] === "string" && s["action"] ? { action: s["action"] } : {}),
-    ...(typeof s["depuis"] === "string" && s["depuis"] ? { depuis: s["depuis"] } : {}),
-    ...(typeof s["avant"] === "string" && s["avant"] ? { avant: s["avant"] } : {}),
-    ...(Number(s["page"]) > 1 ? { page: Number(s["page"]) } : {}),
-  }),
-  loaderDeps: ({ search }) => search,
-  loader: ({ deps }) =>
-    chargerJournal({
-      auteur: deps.auteur,
-      action: deps.action,
-      // Les dates du formulaire sont des jours : « avant » inclut tout le jour choisi.
-      depuis: deps.depuis ? `${deps.depuis}T00:00:00Z` : undefined,
-      avant: deps.avant ? `${deps.avant}T23:59:59Z` : undefined,
-      page: deps.page,
-    }),
+  validateSearch: lireRecherche,
+  // La fiche ouverte (`entree`) et le nom de l'établissement ne changent pas la liste : pas de rechargement.
+  loaderDeps: ({ search: { entree: _e, etablissement_nom: _n, ...filtres } }) => filtres,
+  loader: async ({ deps }): Promise<{ journal: PageJournal; annuaire: DreAnnuaire[] }> => {
+    const [journal, dre] = await Promise.all([
+      chargerJournal(parametresApi(deps)),
+      chargerAnnuaireUneFois(),
+    ]);
+    return { journal, annuaire: dre };
+  },
   gcTime: 0,
   errorComponent: ServiceIndisponible,
   component: Journal,
 });
 
-const CHAMP =
-  "h-10 rounded-full border bg-white px-4 text-sm font-semibold outline-none focus:border-logo-blue";
-
 function Journal() {
-  const journal = Route.useLoaderData();
+  const { journal, annuaire } = Route.useLoaderData();
   const recherche = Route.useSearch();
   const naviguer = useNavigate({ from: Route.fullPath });
-  const filtrer = (changement: Partial<Recherche>) =>
-    naviguer({ search: (avant) => ({ ...avant, ...changement, page: undefined }) });
+  const filtrer = (changement: Partial<RechercheJournal>) =>
+    naviguer({
+      search: (avant) => ({ ...avant, ...changement, page: undefined, entree: undefined }),
+    });
+  const ouvrir = (id: string) => naviguer({ search: (avant) => ({ ...avant, entree: id }) });
+  const fermer = () =>
+    naviguer({ search: (avant) => ({ ...avant, entree: undefined }), replace: true });
   const pages = Math.max(1, Math.ceil(journal.total / journal.par_page));
+
+  // Les noms des pastilles « Opérations de… », « Concernant… », lus dans les lignes affichées.
+  const lignes = journal.evenements;
+  const noms: NomsFiltres = {
+    auteur: lignes.find((e) => e.auteur_id === recherche.auteur)?.auteur_libelle,
+    concerne: (() => {
+      const e = lignes.find((l) => l.concerne?.id === recherche.concerne);
+      return e ? libelleConcerne(e) : null;
+    })(),
+    club: lignes.find((e) => e.club?.id === recherche.club)?.club?.nom,
+    cible: lignes.find((e) => e.cible_id === recherche.cible_id)?.cible_libelle,
+  };
 
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Traçabilité" bleu="Journal" vert="d'audit">
         <span className="inline-flex items-center gap-1.5">
-          <Lock className="size-4" /> Chaque opération sensible, avec son auteur et sa date. Aucune
-          entrée ne peut être modifiée ni supprimée.
+          <Lock className="size-4" /> Chaque opération sensible, avec son auteur, la personne
+          concernée et sa date. Aucune entrée ne peut être modifiée ni supprimée.
         </span>
       </EnTeteAdmin>
 
-      <div className="flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="filtre-action">
-          Action
-        </label>
-        <select
-          id="filtre-action"
-          value={recherche.action ?? ""}
-          onChange={(e) => filtrer({ action: e.target.value || undefined })}
-          className={CHAMP}
-        >
-          <option value="">Toutes les actions</option>
-          {ACTIONS_JOURNAL_TRIEES.map(([cle, libelle]) => (
-            <option key={cle} value={cle}>
-              {libelle}
-            </option>
-          ))}
-        </select>
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          Du
-          <input
-            type="date"
-            value={recherche.depuis ?? ""}
-            onChange={(e) => filtrer({ depuis: e.target.value || undefined })}
-            className={CHAMP}
-          />
-        </label>
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          au
-          <input
-            type="date"
-            value={recherche.avant ?? ""}
-            onChange={(e) => filtrer({ avant: e.target.value || undefined })}
-            className={CHAMP}
-          />
-        </label>
-      </div>
+      <FiltresJournal recherche={recherche} annuaire={annuaire} noms={noms} onChange={filtrer} />
 
-      {recherche.auteur && (
-        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          Opérations de {journal.evenements[0]?.auteur_libelle ?? "cet auteur"}
-          <button
-            type="button"
-            onClick={() => filtrer({ auteur: undefined })}
-            className="rounded-full bg-white px-3 py-1 text-xs font-bold ring-1 ring-border hover:ring-night/30"
-          >
-            Voir tous les auteurs
-          </button>
-        </p>
-      )}
+      <p className="text-sm font-semibold text-muted-foreground" aria-live="polite">
+        {journal.total} opération{journal.total > 1 ? "s" : ""}
+        {journal.total > 0 && " · clique sur une ligne pour voir son détail"}
+      </p>
 
       <div className="overflow-x-auto rounded-3xl bg-white shadow-sm ring-1 ring-border">
-        <table className="w-full min-w-[44rem] text-sm">
+        <table className="w-full min-w-[56rem] text-sm">
           <thead className="bg-mist-soft text-left text-[11px] font-extrabold uppercase tracking-wider text-ink/70">
             <tr>
               <th scope="col" className="px-4 py-3">
@@ -123,40 +104,28 @@ function Journal() {
                 Auteur
               </th>
               <th scope="col" className="px-4 py-3">
-                Détails
+                Concerné
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Établissement
               </th>
             </tr>
           </thead>
           <tbody>
-            {journal.evenements.map((e) => (
-              <tr key={e.id} className="border-t align-top">
-                <td className="whitespace-nowrap px-4 py-3 font-semibold text-muted-foreground">
-                  {dateHeure(e.quand)}
-                </td>
-                <td className="px-4 py-3 font-bold">{ACTIONS_JOURNAL[e.action] ?? e.action}</td>
-                <td className="px-4 py-3">
-                  {e.auteur_id && !recherche.auteur ? (
-                    <button
-                      type="button"
-                      onClick={() => filtrer({ auteur: e.auteur_id ?? undefined })}
-                      title="Voir toutes ses opérations"
-                      className="text-left font-semibold text-logo-blue hover:underline"
-                    >
-                      {e.auteur_libelle ?? "—"}
-                    </button>
-                  ) : (
-                    (e.auteur_libelle ?? "—")
-                  )}
-                </td>
-                <td className="px-4 py-3 text-xs text-muted-foreground">
-                  <Details details={e.details} perimetre={e.perimetre} />
-                </td>
-              </tr>
+            {lignes.map((e) => (
+              <Ligne
+                key={e.id}
+                entree={e}
+                active={e.id === recherche.entree}
+                filtreAuteur={Boolean(recherche.auteur)}
+                onOuvrir={() => ouvrir(e.id)}
+                onFiltrer={filtrer}
+              />
             ))}
-            {journal.evenements.length === 0 && (
+            {lignes.length === 0 && (
               <tr>
                 <td
-                  colSpan={4}
+                  colSpan={5}
                   className="px-4 py-10 text-center font-semibold text-muted-foreground"
                 >
                   Aucune opération pour ces filtres.
@@ -167,11 +136,8 @@ function Journal() {
         </table>
       </div>
 
-      <div className="flex items-center justify-between gap-3 text-sm font-semibold">
-        <span className="text-muted-foreground">
-          {journal.total} opération{journal.total > 1 ? "s" : ""}
-        </span>
-        <div className="flex items-center gap-2">
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-2 text-sm font-semibold">
           <button
             type="button"
             disabled={journal.page <= 1}
@@ -194,36 +160,100 @@ function Journal() {
             <ChevronRight className="size-4" />
           </button>
         </div>
-      </div>
+      )}
+
+      <FicheJournal id={recherche.entree} onFermer={fermer} onFiltrer={filtrer} />
     </div>
   );
 }
 
-function Details({
-  details,
-  perimetre,
+// Toute la ligne ouvre la fiche, à la souris comme au clavier (Entrée ou Espace) ; le nom de l'auteur filtre.
+function Ligne({
+  entree: e,
+  active,
+  filtreAuteur,
+  onOuvrir,
+  onFiltrer,
 }: {
-  details: Record<string, unknown>;
-  perimetre: string | null;
+  entree: OperationJournal;
+  active: boolean;
+  filtreAuteur: boolean;
+  onOuvrir: () => void;
+  onFiltrer: (changement: Partial<RechercheJournal>) => void;
 }) {
-  const lignes = Object.entries(details).filter(
-    ([, v]) => v !== null && v !== "" && !(Array.isArray(v) && !v.length),
-  );
-  if (!lignes.length && !perimetre) return <>—</>;
+  const concerne = libelleConcerne(e);
+  const detailConcerne = e.concerne
+    ? libelleProfil(e.concerne.profil)
+    : e.cible_type && concerne
+      ? libelleTypeCible(e.cible_type)
+      : null;
   return (
-    <dl className="grid gap-0.5">
-      {perimetre && (
-        <div className="flex gap-1">
-          <dt className="font-bold">Périmètre :</dt>
-          <dd>{perimetre}</dd>
-        </div>
-      )}
-      {lignes.map(([cle, valeur]) => (
-        <div key={cle} className="flex gap-1">
-          <dt className="font-bold">{cle.replaceAll("_", " ")} :</dt>
-          <dd className="min-w-0 wrap-anywhere">{detailJournal(valeur)}</dd>
-        </div>
-      ))}
-    </dl>
+    <tr
+      tabIndex={0}
+      aria-label={`${libelleAction(e.action)}, ${dateHeure(e.quand)} : voir le détail`}
+      onClick={onOuvrir}
+      onKeyDown={(evenement) => {
+        if (evenement.target !== evenement.currentTarget) return;
+        if (evenement.key === "Enter" || evenement.key === " ") {
+          evenement.preventDefault();
+          onOuvrir();
+        }
+      }}
+      className={`cursor-pointer border-t align-top outline-none transition hover:bg-mist-soft/60 focus-visible:bg-mist-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-logo-blue ${active ? "bg-logo-blue/5" : ""}`}
+    >
+      <td className="whitespace-nowrap px-4 py-3 font-semibold text-muted-foreground">
+        {dateHeure(e.quand)}
+      </td>
+      <td className="px-4 py-3">
+        <p className="font-bold">{libelleAction(e.action)}</p>
+        <p className="text-xs text-muted-foreground">
+          {libelleCategorie(categorieAction(e.action))}
+        </p>
+      </td>
+      <td className="px-4 py-3">
+        {e.auteur_id && !filtreAuteur ? (
+          <button
+            type="button"
+            onClick={(clic) => {
+              clic.stopPropagation();
+              onFiltrer({ auteur: e.auteur_id ?? undefined });
+            }}
+            title="Voir toutes ses opérations"
+            className="text-left font-semibold text-logo-blue hover:underline"
+          >
+            {e.auteur_libelle ?? "—"}
+          </button>
+        ) : (
+          <span className="font-semibold">{e.auteur_libelle ?? "Automatique"}</span>
+        )}
+        {libelleProfil(e.auteur_profil) && (
+          <p className="text-xs text-muted-foreground">{libelleProfil(e.auteur_profil)}</p>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        {concerne ? (
+          <>
+            <p className="font-semibold wrap-anywhere">{concerne}</p>
+            {detailConcerne && <p className="text-xs text-muted-foreground">{detailConcerne}</p>}
+          </>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        {e.etablissement ? (
+          <>
+            <p className="font-semibold">{e.etablissement.nom}</p>
+            <p className="text-xs text-muted-foreground">
+              {[e.club?.nom, e.iesg?.nom].filter(Boolean).join(" · ")}
+            </p>
+          </>
+        ) : e.dre ? (
+          <span className="text-muted-foreground">DRE {e.dre.nom ?? e.dre.code}</span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </td>
+    </tr>
   );
 }

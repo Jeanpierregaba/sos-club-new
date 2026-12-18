@@ -7,6 +7,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { ACTIONS_JOURNAL } from "@/lib/admin";
+import { categorieAction } from "@/lib/journal";
 
 const API = path.resolve(__dirname, "../../backend/app");
 const SOURCES = readdirSync(API, { recursive: true, encoding: "utf8" })
@@ -113,6 +114,16 @@ describe("libellés du journal d'audit", () => {
   it("chaque action a un libellé", () => {
     const actions = [...ACTIONS_FIXES, ...Object.values(APPELS_INDIRECTS).flat()];
     expect([...new Set(actions)].filter((a) => !(a in ACTIONS_JOURNAL))).toEqual([]);
+  });
+
+  // Spec 076 : le filtre « Catégorie » envoie la liste de ses actions ; une action sans catégorie serait introuvable.
+  it("chaque action a une catégorie", () => {
+    expect(Object.keys(ACTIONS_JOURNAL).filter((a) => !categorieAction(a))).toEqual([]);
+    expect(categorieAction("rapports_exportes")).toBe("donnees");
+    expect(categorieAction("rapport_activite_soumis")).toBe("contenus");
+    expect(categorieAction("forum_message_retire")).toBe("forums");
+    expect(categorieAction("genie_inscription_validee")).toBe("genie");
+    expect(categorieAction("club_fusionne")).toBe("referentiel");
   });
 
   it("chaque type modéré a ses étapes, et aucun type ne manque", () => {

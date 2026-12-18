@@ -114,6 +114,8 @@ qu'avec la double authentification active.
   - changements de statut des inscrits.
 - Filtres par auteur, action et période. Personne ne peut modifier ni supprimer une entrée, pas même le
   super-administrateur.
+- Enrichi par la [spec 076](../076-journal-d-audit-detaille/spec.md) : personne concernée, club, établissement,
+  IESG et DRE de chaque ligne ; recherche et filtres complets ; fiche détaillée d'une entrée.
 
 ## Critères d'acceptation
 

@@ -2707,8 +2707,12 @@
             "schema": {
               "anyOf": [
                 {
-                  "type": "string",
-                  "maxLength": 50
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "maxLength": 50
+                  },
+                  "maxItems": 300
                 },
                 {
                   "type": "null"
@@ -2752,6 +2756,178 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "profil_auteur",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "const": "aucun",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profil Auteur"
+            }
+          },
+          {
+            "name": "profil_concerne",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Role"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Profil Concerne"
+            }
+          },
+          {
+            "name": "dre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dre"
+            }
+          },
+          {
+            "name": "iesg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iesg"
+            }
+          },
+          {
+            "name": "etablissement",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Etablissement"
+            }
+          },
+          {
+            "name": "club",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Club"
+            }
+          },
+          {
+            "name": "concerne",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Concerne"
+            }
+          },
+          {
+            "name": "cible_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cible Type"
+            }
+          },
+          {
+            "name": "cible_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cible Id"
+            }
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -2782,6 +2958,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PageJournal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/journal/{entree_id}": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Entree Du Journal",
+        "operationId": "entree_du_journal_api_admin_journal__entree_id__get",
+        "parameters": [
+          {
+            "name": "entree_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Entree Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntreeJournal"
                 }
               }
             }
@@ -27073,6 +27292,31 @@
         ],
         "title": "DreCreation"
       },
+      "DreJournal": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "nom"
+        ],
+        "title": "DreJournal"
+      },
       "DreModification": {
         "properties": {
           "version": {
@@ -28378,6 +28622,197 @@
           "qr_svg"
         ],
         "title": "Enrolement"
+      },
+      "EntreeJournal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quand": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quand"
+          },
+          "auteur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auteur Id"
+          },
+          "auteur_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auteur Libelle"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "cible_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Type"
+          },
+          "cible_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Id"
+          },
+          "perimetre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perimetre"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "auteur_profil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cible_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Libelle"
+          },
+          "concerne": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonneJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "club": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etablissement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iesg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dre": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DreJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "references": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "References"
+          },
+          "adresse_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse Ip"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quand",
+          "auteur_id",
+          "auteur_libelle",
+          "action",
+          "cible_type",
+          "cible_id",
+          "perimetre",
+          "details",
+          "auteur_profil",
+          "cible_libelle",
+          "concerne",
+          "club",
+          "etablissement",
+          "iesg",
+          "dre",
+          "references",
+          "adresse_ip"
+        ],
+        "title": "EntreeJournal",
+        "description": "La fiche d'une entrée : le libellé des identifiants connus de ses détails et, pour un super-administrateur\nseulement, l'adresse réseau enregistrée."
       },
       "EnvoiGenieEntree": {
         "properties": {
@@ -36494,6 +36929,177 @@
         ],
         "title": "NouveauMotDePasse"
       },
+      "OperationJournal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quand": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quand"
+          },
+          "auteur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auteur Id"
+          },
+          "auteur_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auteur Libelle"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "cible_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Type"
+          },
+          "cible_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Id"
+          },
+          "perimetre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perimetre"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "auteur_profil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cible_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cible Libelle"
+          },
+          "concerne": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonneJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "club": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etablissement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "iesg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dre": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DreJournal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quand",
+          "auteur_id",
+          "auteur_libelle",
+          "action",
+          "cible_type",
+          "cible_id",
+          "perimetre",
+          "details",
+          "auteur_profil",
+          "cible_libelle",
+          "concerne",
+          "club",
+          "etablissement",
+          "iesg",
+          "dre"
+        ],
+        "title": "OperationJournal",
+        "description": "Une entrée de la page du journal, avec son contexte d'aujourd'hui (spec 076)."
+      },
       "OppositionClassements": {
         "properties": {
           "masquer": {
@@ -36801,7 +37407,7 @@
           },
           "evenements": {
             "items": {
-              "$ref": "#/components/schemas/EvenementJournal"
+              "$ref": "#/components/schemas/OperationJournal"
             },
             "type": "array",
             "title": "Evenements"
@@ -37510,6 +38116,73 @@
           "historique"
         ],
         "title": "Periode"
+      },
+      "PersonneJournal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "profil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Libelle"
+          },
+          "identifiant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identifiant"
+          },
+          "pseudonyme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pseudonyme"
+          },
+          "efface": {
+            "type": "boolean",
+            "title": "Efface"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "profil",
+          "libelle",
+          "identifiant",
+          "pseudonyme",
+          "efface"
+        ],
+        "title": "PersonneJournal",
+        "description": "La personne concernée par une entrée du journal, telle qu'elle est aujourd'hui (spec 076). `libelle` est vide\nsi le compte n'existe plus ; un compte effacé (spec 063) ne montre plus de nom."
       },
       "PersonneTouchee": {
         "properties": {
@@ -40449,6 +41122,26 @@
           "peut_deposer"
         ],
         "title": "RapportsDunAxe"
+      },
+      "ReferenceJournal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nom": {
+            "type": "string",
+            "title": "Nom"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nom"
+        ],
+        "title": "ReferenceJournal",
+        "description": "Un club, un établissement ou une IESG d'une entrée du journal (spec 076)."
       },
       "RefusDemandeEntree": {
         "properties": {

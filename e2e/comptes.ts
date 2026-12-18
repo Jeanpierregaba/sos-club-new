@@ -22,6 +22,11 @@ export function admin(info: TestInfo): string {
   return `e2e.admin.${info.project.name}`;
 }
 
+// Le super-administrateur des parcours du journal d'audit (spec 076), connecté dans un autre fichier.
+export function adminJournal(info: TestInfo): string {
+  return `e2e.journal.${info.project.name}`;
+}
+
 export async function remplirConnexion(page: Page, identifiant: string, mdp = motDePasse()) {
   await page.getByLabel("Identifiant ou email").fill(identifiant);
   await page.getByLabel("Mot de passe", { exact: true }).fill(mdp);

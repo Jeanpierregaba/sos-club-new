@@ -63,6 +63,8 @@ export type CertificationInscrit = Schemas["CertificationInscrit"];
 export type PageContenusInscrit = Schemas["PageContenusInscrit"];
 export type EvenementJournal = Schemas["EvenementJournal"];
 export type PageJournal = Schemas["PageJournal"];
+export type OperationJournal = Schemas["OperationJournal"];
+export type EntreeJournal = Schemas["EntreeJournal"];
 export type ExportEntree = Schemas["ExportEntree"];
 export type ExportResume = Schemas["ExportResume"];
 export type ExportCree = Schemas["ExportCree"];
@@ -335,13 +337,15 @@ function envoyerJson<T>(chemin: string, corps?: unknown, method = "POST"): Promi
 }
 
 // Les paramètres vides sont omis : l'API garde alors sa valeur par défaut.
+// Une liste se répète : `action=a&action=b`.
 function avecParametres(
   chemin: string,
-  parametres: Record<string, string | number | null | undefined>,
+  parametres: Record<string, string | number | readonly string[] | null | undefined>,
 ) {
   const recherche = new URLSearchParams();
   for (const [cle, valeur] of Object.entries(parametres)) {
-    if (valeur !== undefined && valeur !== null && valeur !== "")
+    if (Array.isArray(valeur)) for (const v of valeur) recherche.append(cle, v);
+    else if (valeur !== undefined && valeur !== null && valeur !== "")
       recherche.set(cle, String(valeur));
   }
   const texte = recherche.toString();
@@ -518,8 +522,11 @@ export const imposerPseudonyme = (id: string, pseudonyme: string, motif: string)
 export const reinitialiserMotDePasse = (id: string, motif: string) =>
   envoyerJson<{ mot_de_passe: string }>(`/api/admin/inscrits/${id}/mot-de-passe`, { motif });
 
-export const chargerJournal = (filtres: Record<string, string | number | undefined>) =>
-  requeteApi<PageJournal>(avecParametres("/api/admin/journal", filtres));
+export const chargerJournal = (
+  filtres: Record<string, string | number | readonly string[] | undefined>,
+) => requeteApi<PageJournal>(avecParametres("/api/admin/journal", filtres));
+export const chargerEntreeJournal = (id: string) =>
+  requeteApi<EntreeJournal>(`/api/admin/journal/${encodeURIComponent(id)}`);
 
 // Référentiel (spec 016) ----------------------------------------------------------------------------------
 

@@ -7,9 +7,9 @@
       `GET /api/admin/journal`.
 - [x] 4. `GET /api/admin/journal/{id}` (références, adresse réseau du super-administrateur seulement), avec ses tests
       et ceux des droits.
-- [ ] 5. Export OpenAPI, `npm run api:types`, client du site (`chargerJournal`, `chargerEntreeJournal`).
-- [ ] 6. Catégories d'actions (`src/lib/admin.ts`, test de couverture) ; `FiltresJournal` : recherche, catégorie, action, profils, DRE, IESG, établissement, dates, pastilles ; tests.
-- [ ] 7. Liste enrichie (colonnes « Concerné » et « Établissement », lignes cliquables) et fiche latérale
+- [x] 5. Export OpenAPI, `npm run api:types`, client du site (`chargerJournal`, `chargerEntreeJournal`).
+- [x] 6. Catégories d'actions (`src/lib/journal.ts`, test de couverture) ; `FiltresJournal` : recherche, catégorie, action, profils, DRE, IESG, établissement, dates, pastilles ; tests.
+- [x] 7. Liste enrichie (colonnes « Concerné » et « Établissement », lignes cliquables) et fiche latérale
       `?entree=` ; tests.
-- [ ] 8. e2e du journal ; vérification dans le navigateur (ordinateur et téléphone).
+- [x] 8. e2e du journal ; vérification dans le navigateur (ordinateur et téléphone).
 - [ ] 9. Documentation (spec 015, SECURITY.md, TASKS.md), relecture par `reviewer`.

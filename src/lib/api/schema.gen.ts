@@ -935,6 +935,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/journal/{entree_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Entree Du Journal */
+        get: operations["entree_du_journal_api_admin_journal__entree_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/activation/info": {
         parameters: {
             query?: never;
@@ -9060,6 +9077,13 @@ export interface components {
             /** Ordre */
             ordre?: number | null;
         };
+        /** DreJournal */
+        DreJournal: {
+            /** Code */
+            code: string;
+            /** Nom */
+            nom: string | null;
+        };
         /**
          * DreModification
          * @description Seuls les champs envoyés changent. `version` est celle que le formulaire a lue.
@@ -9495,6 +9519,53 @@ export interface components {
             secret: string;
             /** Qr Svg */
             qr_svg: string;
+        };
+        /**
+         * EntreeJournal
+         * @description La fiche d'une entrée : le libellé des identifiants connus de ses détails et, pour un super-administrateur
+         *     seulement, l'adresse réseau enregistrée.
+         */
+        EntreeJournal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Quand
+             * Format: date-time
+             */
+            quand: string;
+            /** Auteur Id */
+            auteur_id: string | null;
+            /** Auteur Libelle */
+            auteur_libelle: string | null;
+            /** Action */
+            action: string;
+            /** Cible Type */
+            cible_type: string | null;
+            /** Cible Id */
+            cible_id: string | null;
+            /** Perimetre */
+            perimetre: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            auteur_profil: components["schemas"]["Role"] | null;
+            /** Cible Libelle */
+            cible_libelle: string | null;
+            concerne: components["schemas"]["PersonneJournal"] | null;
+            club: components["schemas"]["ReferenceJournal"] | null;
+            etablissement: components["schemas"]["ReferenceJournal"] | null;
+            iesg: components["schemas"]["ReferenceJournal"] | null;
+            dre: components["schemas"]["DreJournal"] | null;
+            /** References */
+            references: {
+                [key: string]: string;
+            };
+            /** Adresse Ip */
+            adresse_ip: string | null;
         };
         /** EnvoiGenieEntree */
         EnvoiGenieEntree: {
@@ -12104,6 +12175,46 @@ export interface components {
             /** Nouveau */
             nouveau: string;
         };
+        /**
+         * OperationJournal
+         * @description Une entrée de la page du journal, avec son contexte d'aujourd'hui (spec 076).
+         */
+        OperationJournal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Quand
+             * Format: date-time
+             */
+            quand: string;
+            /** Auteur Id */
+            auteur_id: string | null;
+            /** Auteur Libelle */
+            auteur_libelle: string | null;
+            /** Action */
+            action: string;
+            /** Cible Type */
+            cible_type: string | null;
+            /** Cible Id */
+            cible_id: string | null;
+            /** Perimetre */
+            perimetre: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            auteur_profil: components["schemas"]["Role"] | null;
+            /** Cible Libelle */
+            cible_libelle: string | null;
+            concerne: components["schemas"]["PersonneJournal"] | null;
+            club: components["schemas"]["ReferenceJournal"] | null;
+            etablissement: components["schemas"]["ReferenceJournal"] | null;
+            iesg: components["schemas"]["ReferenceJournal"] | null;
+            dre: components["schemas"]["DreJournal"] | null;
+        };
         /** OppositionClassements */
         OppositionClassements: {
             /** Masquer */
@@ -12217,7 +12328,7 @@ export interface components {
             /** Par Page */
             par_page: number;
             /** Evenements */
-            evenements: components["schemas"]["EvenementJournal"][];
+            evenements: components["schemas"]["OperationJournal"][];
         };
         /** PageMessages */
         PageMessages: {
@@ -12456,6 +12567,27 @@ export interface components {
          * @enum {string}
          */
         Periode: "semestre" | "historique";
+        /**
+         * PersonneJournal
+         * @description La personne concernée par une entrée du journal, telle qu'elle est aujourd'hui (spec 076). `libelle` est vide
+         *     si le compte n'existe plus ; un compte effacé (spec 063) ne montre plus de nom.
+         */
+        PersonneJournal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            profil: components["schemas"]["Role"] | null;
+            /** Libelle */
+            libelle: string | null;
+            /** Identifiant */
+            identifiant: string | null;
+            /** Pseudonyme */
+            pseudonyme: string | null;
+            /** Efface */
+            efface: boolean;
+        };
         /** PersonneTouchee */
         PersonneTouchee: {
             /**
@@ -13369,6 +13501,19 @@ export interface components {
             club: components["schemas"]["ClubRapport"] | null;
             /** Peut Deposer */
             peut_deposer: boolean;
+        };
+        /**
+         * ReferenceJournal
+         * @description Un club, un établissement ou une IESG d'une entrée du journal (spec 076).
+         */
+        ReferenceJournal: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nom */
+            nom: string;
         };
         /** RefusDemandeEntree */
         RefusDemandeEntree: {
@@ -16535,9 +16680,19 @@ export interface operations {
         parameters: {
             query?: {
                 auteur?: string | null;
-                action?: string | null;
+                action?: string[] | null;
                 depuis?: string | null;
                 avant?: string | null;
+                q?: string | null;
+                profil_auteur?: components["schemas"]["Role"] | "aucun" | null;
+                profil_concerne?: components["schemas"]["Role"] | null;
+                dre?: string | null;
+                iesg?: string | null;
+                etablissement?: string | null;
+                club?: string | null;
+                concerne?: string | null;
+                cible_type?: string | null;
+                cible_id?: string | null;
                 page?: number;
                 par_page?: number;
             };
@@ -16554,6 +16709,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageJournal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    entree_du_journal_api_admin_journal__entree_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entree_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntreeJournal"];
                 };
             };
             /** @description Validation Error */

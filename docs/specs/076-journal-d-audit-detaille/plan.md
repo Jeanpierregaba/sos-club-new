@@ -72,8 +72,10 @@ le code y figure, ou figure dans la liste des types sans contexte.
     `utilisateur_id`…) ;
   - `adresse_ip`, seulement si `acces.collaborateur.super_admin`, sinon vide ;
   - 404 « Cette opération n'existe pas. ».
-- Les catégories d'actions vivent dans le site, à côté des libellés des actions (`src/lib/admin.ts`) : un test y
-  vérifie déjà que chaque action écrite par l'API a son libellé ; il vérifie aussi sa catégorie.
+- Les catégories d'actions vivent dans le site (`src/lib/journal.ts`, règles ordonnées, la première qui reconnaît
+  l'action gagne) : le site envoie à l'API la liste des actions de la catégorie, par `action` répété.
+  `src/test/journal.test.ts` vérifie déjà que chaque action écrite par l'API a son libellé ; il vérifie aussi sa
+  catégorie.
 
 ## Site
 
@@ -81,18 +83,22 @@ le code y figure, ou figure dans la liste des types sans contexte.
   - `validateSearch` gagne `q`, `categorie`, `profil_auteur`, `profil_concerne`, `dre`, `iesg`, `etablissement`,
     `cible_type`, `cible_id` et `entree` ;
   - la recherche est déclenchée 300 ms après la frappe, ou par Entrée ;
-  - les filtres viennent d'un composant `FiltresJournal` (nouveau, `src/components/admin/`) ;
+  - les filtres viennent d'un composant `FiltresJournal` (nouveau, `src/components/admin/journal/`), repliés sous
+    un bouton « Filtres (n) » sur un téléphone ; la fiche, de `FicheJournal` ;
   - au-dessus de la liste : le total et les pastilles des filtres actifs, avec « Tout effacer » ;
   - nouvelles colonnes « Concerné » et « Établissement » ; une ligne entière est cliquable et focalisable
-    (`role="button"`, Entrée ou Espace) ;
+    (Entrée ou Espace ; elle reste une ligne de tableau, nommée « … : voir le détail ») ; le nom de l'auteur filtre ;
   - la fiche est un `Sheet` (shadcn, déjà présent), chargé par `chargerEntreeJournal(id)` quand `entree` est dans
     l'adresse.
-- DRE, IESG et établissement : la DRE et l'IESG se choisissent dans des listes (référentiel admin existant) ;
-  l'établissement par une recherche dans `/api/admin/referentiel/etablissements` (réutiliser le composant de
-  recherche existant s'il convient).
-- `src/lib/admin.ts` : `CLES_DETAILS`, le libellé français des clés de détails ; `PROFILS`, les libellés des profils.
-- Liens de la fiche, selon le type de la cible : `inscrits/$id`, `collaborateurs/$id`, `articles/$id`, `forums/$id`,
-  `quiz/$id`, `bibliotheque/$id`, `genie-imhotep/$editionId`.
+- DRE, IESG et établissement : la DRE et l'IESG se choisissent dans des listes (annuaire public
+  `/api/referentiel/annuaire`, chargé une fois par visite) ; l'établissement par une recherche dans
+  `/api/referentiel/etablissements`, limitée à la DRE ou l'IESG choisie (établissements actifs seulement : un
+  établissement fusionné se retrouve par celui qui l'a remplacé).
+- `src/lib/journal.ts` : catégories, libellés des profils, des types de cible et des clés de détails, liens de la
+  fiche, lecture de l'adresse (`lireRecherche`, une valeur invalide est ignorée) et paramètres de l'API.
+- Liens de la fiche : `inscrits/$id` pour la personne concernée (ni collaborateur, ni joueur invité, ni compte
+  effacé) ; selon le type de la cible : `collaborateurs/$id`, `forums/$id`, `quiz/$id`, `bibliotheque/$id`,
+  `genie-imhotep/$editionId`. Les contenus n'ont pas de lien (l'identifiant de la page dépend de leur type).
 - `npm run api:types` après l'export OpenAPI.
 
 ## Tests
@@ -108,9 +114,13 @@ le code y figure, ou figure dans la liste des types sans contexte.
   - droits : 403 sans le droit ou hors périmètre national ;
   - le journal n'est jamais modifié ;
   - tous les `cible_type` et toutes les actions du code ont leur règle et leur catégorie.
-- `src/components/admin/FiltresJournal.test.tsx` : les pastilles, « Tout effacer », la recherche différée.
-- Test de la route du journal : un clic ouvre la fiche, Échap la ferme, `?entree=` la rouvre.
-- e2e `e2e/admin-journal.spec.ts` : filtrer par établissement, puis ouvrir une entrée.
+- `src/components/admin/journal/FiltresJournal.test.tsx` : les pastilles, « Tout effacer », la recherche différée,
+  l'IESG limitée à la DRE ; `FicheJournal.test.tsx` : contenu, adresse réseau, compte effacé, 404, panne ;
+  `src/lib/journal.test.ts` : lecture de l'adresse, paramètres, liens.
+- e2e `e2e/admin-journal.spec.ts` (comptes `e2e.journal.*`, téléphone et ordinateur) : chercher, filtrer par
+  profil, ouvrir une ligne à la souris et au clavier, Échap, « Toutes ses opérations », « Tout effacer »,
+  `?entree=` inconnue, recherche sans résultat. La base e2e n'a pas de club : le filtre par établissement est
+  couvert par les tests de l'API.
 
 ## Documentation
 
