@@ -358,20 +358,36 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
 };
 
 // Le nom d'un détail du journal, quand le nom technique ne se lit pas tel quel.
-const CLES_JOURNAL: Record<string, string> = { par_equipe: "par l'équipe" };
+// Le nom d'un détail du journal : les clés de l'API sont en français, sans accent ; quelques-unes se lisent mieux autrement.
+const CLES_JOURNAL: Record<string, string> = {
+  par_equipe: "par l'équipe",
+  etat_avant: "état avant",
+  apres_pseudonyme: "pseudonyme après",
+  validateur_nom: "validé par",
+  validateur_qualite: "qualité du validateur",
+  octets: "taille (octets)",
+  etablissement_propose: "établissement proposé",
+};
+export const libelleCleJournal = (cle: string) =>
+  CLES_JOURNAL[cle] ?? cle.replace(/_id$/, "").replaceAll("_", " ");
 
 // La valeur d'un détail du journal, lisible : une liste d'objets (les lauréats d'un Top 3) s'écrit champ par champ, et
-// un objet dans un autre (l'établissement gardé d'une fusion) entre parenthèses.
-export function detailJournal(valeur: unknown, imbrique = false): string {
+// un objet dans un autre (l'établissement gardé d'une fusion) entre parenthèses. Un identifiant connu de l'API
+// (`references`, spec 076) se lit par son nom, à toute profondeur.
+export function detailJournal(
+  valeur: unknown,
+  references: Record<string, string> = {},
+  imbrique = false,
+): string {
   if (valeur === null || valeur === undefined || valeur === "") return "—";
   if (typeof valeur === "boolean") return valeur ? "oui" : "non";
+  if (typeof valeur === "string" && references[valeur]) return references[valeur];
   if (typeof valeur !== "object") return String(valeur);
   const liste = Array.isArray(valeur);
   const parties = liste
-    ? valeur.map((v) => detailJournal(v))
+    ? valeur.map((v) => detailJournal(v, references))
     : Object.entries(valeur).map(
-        ([cle, v]) =>
-          `${CLES_JOURNAL[cle] ?? cle.replaceAll("_", " ")} : ${detailJournal(v, true)}`,
+        ([cle, v]) => `${libelleCleJournal(cle)} : ${detailJournal(v, references, true)}`,
       );
   if (parties.length === 0) return "—";
   const objets = liste && valeur.some((v) => typeof v === "object" && v !== null);

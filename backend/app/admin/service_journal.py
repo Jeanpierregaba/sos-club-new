@@ -10,7 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Row, Text, cast, func, literal, select, text
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy.dialects.postgresql import JSONPATH, distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -103,23 +103,29 @@ def _conditions_de_contexte(c: Any, f: Filtres) -> list[ColumnElement]:
     if f.club:
         conditions.append(c.club_id == f.club)
     if f.concerne:
-        conditions.append(c.concerne_id == str(f.concerne))
+        conditions.append(c.concerne_id == f.concerne)
     if f.q:
         texte = func.concat_ws(
             " ", c.auteur_libelle, c.auteur_pseudonyme, c.concerne_prenom, c.concerne_nom, c.concerne_identifiant,
-            c.concerne_pseudonyme, c.club_nom, c.etablissement_nom, c.iesg_nom, c.cible_libelle, cast(c.details, Text),
+            c.concerne_pseudonyme, c.club_nom, c.etablissement_nom, c.iesg_nom, c.cible_libelle, _valeurs(c.details),
         )  # fmt: skip
         conditions.append(_sans_accents(texte).like(_sans_accents(literal(_motif(f.q), Text)), escape="\\"))
     return conditions
 
 
+# Les valeurs des détails, sans leurs clés : chercher « motif » ne ramène pas toutes les entrées qui en ont un.
+def _valeurs(details: ColumnElement) -> ColumnElement:
+    chemin = cast(literal('strict $.** ? (@.type() != "object" && @.type() != "array")'), JSONPATH)
+    return cast(func.jsonb_path_query_array(details, chemin), Text)
+
+
 def _personne(ligne: Row) -> PersonneJournal | None:
-    if ligne.concerne_id is None or not _UUID.match(ligne.concerne_id):
+    if ligne.concerne_id is None:
         return None
     efface = ligne.concerne_statut == StatutCompte.efface
     existe = ligne.concerne_prenom is not None and not efface
     return PersonneJournal(
-        id=UUID(ligne.concerne_id),
+        id=ligne.concerne_id,
         profil=ligne.concerne_profil,
         libelle=f"{ligne.concerne_prenom} {ligne.concerne_nom}" if existe else None,
         identifiant=ligne.concerne_identifiant if existe else None,

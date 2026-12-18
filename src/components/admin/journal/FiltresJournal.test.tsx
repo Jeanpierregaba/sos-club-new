@@ -79,7 +79,6 @@ describe("FiltresJournal", () => {
       dre: "LOM",
       iesg: undefined,
       etablissement: undefined,
-      etablissement_nom: undefined,
     });
   });
 
@@ -106,11 +105,10 @@ describe("FiltresJournal", () => {
           dre: "KAR",
           iesg: IESG_KARA,
           etablissement: ETAB,
-          etablissement_nom: "Lycée de Kara",
           auteur: ETAB,
         }}
         annuaire={annuaire}
-        noms={{ auteur: "Afi Dossou (afi)" }}
+        noms={{ auteur: "Afi Dossou (afi)", etablissement: "Lycée de Kara" }}
         onChange={onChange}
       />,
     );
@@ -126,11 +124,7 @@ describe("FiltresJournal", () => {
       expect(pastilles).toHaveTextContent(texte);
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer le filtre IESG Kozah" }));
-    expect(onChange).toHaveBeenLastCalledWith({
-      iesg: undefined,
-      etablissement: undefined,
-      etablissement_nom: undefined,
-    });
+    expect(onChange).toHaveBeenLastCalledWith({ iesg: undefined, etablissement: undefined });
 
     fireEvent.click(screen.getByRole("button", { name: "Tout effacer" }));
     expect(onChange).toHaveBeenLastCalledWith(
@@ -192,9 +186,6 @@ describe("FiltresJournal", () => {
       iesg: IESG_KARA,
     });
     fireEvent.click(screen.getByRole("button", { name: /Lycée de Kara/ }));
-    expect(onChange).toHaveBeenCalledWith({
-      etablissement: ETAB,
-      etablissement_nom: "Lycée de Kara",
-    });
+    expect(onChange).toHaveBeenCalledWith({ etablissement: ETAB });
   });
 });

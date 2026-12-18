@@ -246,6 +246,34 @@ def test_un_etablissement_absorbe_mene_a_celui_qui_l_a_absorbe(
     assert lire(client, etablissement=scene["lome"]["id"], action="referentiel_modifie")["total"] == 1
 
 
+def test_deux_fusions_de_suite_menent_au_dernier_etablissement_garde(
+    client: TestClient, en_base: Callable[..., Any], scene: dict[str, Any]
+) -> None:
+    # Kara est absorbé par un relais, que Lomé absorbe ensuite : l'entrée de Kara mène à Lomé.
+    kara, lome = scene["kara"]["id"], scene["lome"]["id"]
+    relais = en_base(
+        lambda db: db.scalar(
+            select(Etablissement.id).where(Etablissement.id.not_in([kara, lome]), Etablissement.statut == "actif")
+        )
+    )
+    fusionner = text("UPDATE etablissement SET statut = 'inactif', fusionne_dans_id = :garde WHERE id = :absorbe")
+    en_base(lambda db: db.execute(fusionner, {"garde": relais, "absorbe": kara}))
+    en_base(lambda db: db.execute(fusionner, {"garde": lome, "absorbe": relais}))
+    ecrire(en_base, "referentiel_modifie", None, cible_type="etablissement", cible_id=kara)
+
+    assert par_action(client, "referentiel_modifie")["etablissement"]["id"] == lome
+
+
+def test_une_cible_mal_ecrite_n_a_pas_de_contexte_et_ne_casse_rien(
+    client: TestClient, en_base: Callable[..., Any], chef: Utilisateur
+) -> None:
+    ecrire(en_base, "inscrit_suspendu", None, cible_type="utilisateur", cible_id="pas-un-uuid")
+
+    entree = par_action(client, "inscrit_suspendu")
+
+    assert entree["concerne"] is None and entree["etablissement"] is None
+
+
 # Les filtres ------------------------------------------------------------------------------------------------
 
 
@@ -324,6 +352,16 @@ def test_la_recherche_trouve_un_etablissement_et_echappe_les_jokers(
     assert str(entrees["adhesion"]) in ids(lire(client, q=scene["lome"]["nom"][:12]))
     assert lire(client, q="%%")["total"] == 0
     assert lire(client, q="a_b")["total"] == 0
+
+
+def test_la_recherche_lit_les_valeurs_des_details_pas_leurs_cles(
+    client: TestClient, en_base: Callable[..., Any], chef: Utilisateur
+) -> None:
+    entree = ecrire(en_base, "doublon_ecarte", chef, details={"motif": "homonymes à Sokodé", "avant": {"nom": "X"}})
+
+    assert str(entree) in ids(lire(client, q="sokode"))
+    assert lire(client, q="motif")["total"] == 0
+    assert lire(client, q="avant")["total"] == 0
 
 
 def test_une_recherche_trop_courte_ou_trop_longue_est_refusee(client: TestClient, chef: Utilisateur) -> None:

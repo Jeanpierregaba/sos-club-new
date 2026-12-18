@@ -45,7 +45,6 @@ describe("lireRecherche", () => {
         dre: "MAR",
         iesg: ID,
         etablissement: ID,
-        etablissement_nom: "Lycée de Kara",
         depuis: "2026-12-01",
         avant: "2026-12-18",
         page: "3",
@@ -60,7 +59,6 @@ describe("lireRecherche", () => {
       dre: "MAR",
       iesg: ID,
       etablissement: ID,
-      etablissement_nom: "Lycée de Kara",
       depuis: "2026-12-01",
       avant: "2026-12-18",
       page: 3,
@@ -81,8 +79,13 @@ describe("lireRecherche", () => {
         page: "-2",
         entree: "x",
         q: "   ",
+        etablissement_nom: "Faux nom",
+        cible_id: ID,
       }),
     ).toEqual({});
+    // Une recherche d'un caractère, que l'API refuserait, n'affiche pas une page en erreur.
+    expect(lireRecherche({ q: "a" })).toEqual({});
+    expect(lireRecherche({ q: " ab " })).toEqual({ q: " ab " });
   });
 });
 
@@ -101,10 +104,9 @@ describe("parametresApi", () => {
     );
   });
 
-  it("n'envoie ni la fiche ouverte ni le nom de l'établissement", () => {
-    const p = parametresApi({ entree: ID, etablissement_nom: "Lycée", etablissement: ID });
+  it("n'envoie pas la fiche ouverte", () => {
+    const p = parametresApi({ entree: ID, etablissement: ID });
     expect(p).not.toHaveProperty("entree");
-    expect(p).not.toHaveProperty("etablissement_nom");
     expect(p.etablissement).toBe(ID);
   });
 });
@@ -146,6 +148,11 @@ describe("personne et cible", () => {
       "Club Lumière",
     );
     expect(libelleConcerne(operation({}))).toBeNull();
+    // Un objet nommé qui n'existe plus, et un réglage, qui n'a pas de nom.
+    expect(libelleConcerne(operation({ cible_type: "contenu", cible_id: ID }))).toBe("Introuvable");
+    expect(
+      libelleConcerne(operation({ cible_type: "etat_site", cible_id: "maintenance" })),
+    ).toBeNull();
   });
 });
 

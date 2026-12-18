@@ -95,10 +95,29 @@ describe("FicheJournal", () => {
     fireEvent.click(screen.getByRole("button", { name: /Toutes les opérations le concernant/ }));
     expect(onFiltrer).toHaveBeenLastCalledWith({ concerne: AMA });
     fireEvent.click(screen.getByRole("button", { name: "Lycée de Lomé" }));
-    expect(onFiltrer).toHaveBeenLastCalledWith({
-      etablissement: ETAB,
-      etablissement_nom: "Lycée de Lomé",
-    });
+    expect(onFiltrer).toHaveBeenLastCalledWith({ etablissement: ETAB });
+  });
+
+  it("une autre opération ne montre jamais, même un instant, la précédente", async () => {
+    const AUTRE = "11111111-1111-4111-8111-111111111111";
+    chargerEntreeJournal.mockResolvedValueOnce(entree());
+    const { rerender } = render(<FicheJournal id={ID} onFermer={vi.fn()} onFiltrer={vi.fn()} />);
+    expect(
+      await screen.findByText("Club Santé Lumière", { selector: "button" }),
+    ).toBeInTheDocument();
+
+    chargerEntreeJournal.mockReturnValueOnce(new Promise(() => {}));
+    rerender(<FicheJournal id={AUTRE} onFermer={vi.fn()} onFiltrer={vi.fn()} />);
+    expect(screen.getByText("Chargement…")).toBeInTheDocument();
+    expect(screen.queryByText("Club Santé Lumière", { selector: "button" })).toBeNull();
+  });
+
+  it("un identifiant dans un détail imbriqué se lit par son nom", async () => {
+    chargerEntreeJournal.mockResolvedValue(
+      entree({ details: { laureats: [{ club_id: CLUB, rang: 1 }] } }),
+    );
+    render(<FicheJournal id={ID} onFermer={vi.fn()} onFiltrer={vi.fn()} />);
+    expect(await screen.findByText(/club : Club Santé Lumière/)).toBeInTheDocument();
   });
 
   it("un compte effacé ne montre ni nom ni lien", async () => {

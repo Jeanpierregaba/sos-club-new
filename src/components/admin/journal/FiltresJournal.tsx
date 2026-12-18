@@ -29,6 +29,7 @@ export type NomsFiltres = {
   auteur?: string | null | undefined;
   concerne?: string | null | undefined;
   club?: string | null | undefined;
+  etablissement?: string | null | undefined;
   cible?: string | null | undefined;
 };
 
@@ -139,7 +140,6 @@ export function FiltresJournal({
               // L'IESG et l'établissement d'une autre DRE ne se gardent pas.
               iesg: undefined,
               etablissement: undefined,
-              etablissement_nom: undefined,
             })
           }
         />
@@ -148,21 +148,17 @@ export function FiltresJournal({
           valeur={recherche.iesg}
           options={iesgs.map((i) => [i.id, recherche.dre ? i.nom : `${i.nom} (${i.dre})`])}
           tous="Toutes les IESG"
-          onChange={(iesg) =>
-            onChange({ iesg, etablissement: undefined, etablissement_nom: undefined })
-          }
+          onChange={(iesg) => onChange({ iesg, etablissement: undefined })}
         />
         <ChoixEtablissementJournal
           choisi={
             recherche.etablissement
-              ? { id: recherche.etablissement, nom: recherche.etablissement_nom ?? null }
+              ? { id: recherche.etablissement, nom: noms.etablissement ?? null }
               : null
           }
           dre={recherche.dre}
           iesg={recherche.iesg}
-          onChange={(e) =>
-            onChange({ etablissement: e?.id, etablissement_nom: e?.nom ?? undefined })
-          }
+          onChange={(e) => onChange({ etablissement: e?.id })}
         />
         <div className="grid grid-cols-2 gap-2">
           <label className="flex min-w-0 flex-col gap-1 text-xs font-bold text-muted-foreground">
@@ -428,17 +424,17 @@ function Pastilles({
       [
         "dre",
         r.dre && `DRE ${annuaire.find((d) => d.code === r.dre)?.nom ?? r.dre}`,
-        { dre: undefined, iesg: undefined, etablissement: undefined, etablissement_nom: undefined },
+        { dre: undefined, iesg: undefined, etablissement: undefined },
       ],
       [
         "iesg",
         r.iesg && `IESG ${iesg?.nom ?? ""}`.trim(),
-        { iesg: undefined, etablissement: undefined, etablissement_nom: undefined },
+        { iesg: undefined, etablissement: undefined },
       ],
       [
         "etablissement",
-        r.etablissement && (r.etablissement_nom ?? "Établissement choisi"),
-        { etablissement: undefined, etablissement_nom: undefined },
+        r.etablissement && (noms.etablissement ?? "Établissement choisi"),
+        { etablissement: undefined },
       ],
       ["auteur", r.auteur && `Opérations de ${noms.auteur ?? "cet auteur"}`, { auteur: undefined }],
       [

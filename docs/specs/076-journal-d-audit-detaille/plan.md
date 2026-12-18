@@ -45,8 +45,10 @@ le code y figure, ou figure dans la liste des types sans contexte.
 ## API
 
 - `backend/app/admin/journal_contexte.py` (nouveau) : la requête de contexte, une sous-requête SQLAlchemy (jointures
-  externes selon `cible_type`, comparées en texte : convertir `cible_id` en UUID à chaque jointure coûtait une seconde
-  sur 12 000 entrées). Elle donne pour chaque entrée :
+  externes selon `cible_type`). `cible_id` est converti en UUID seulement pour le type attendu et s'il est bien écrit
+  (`pg_input_is_valid`), pour que chaque table soit lue par sa clé : une page de 50 entrées se lit en 5 à 7 ms sur les
+  12 000 entrées de la production, JIT coupé ; un filtre de contexte, qui parcourt tout le journal, en 60 ms.
+  Elle suit deux fusions d'établissements de suite. Elle donne pour chaque entrée :
   - le profil de l'auteur ;
   - la personne concernée : id, profil, libellé « Prénom Nom », pseudonyme d'un élève, « Compte effacé » ;
   - le club : id, nom ;
@@ -58,7 +60,7 @@ le code y figure, ou figure dans la liste des types sans contexte.
     `profil_concerne`, `dre` (code), `iesg`, `etablissement`, `club`, `concerne` (la personne), `cible_type` et
     `cible_id` ; `action` se répète (le site envoie les actions d'une catégorie) ;
   - `q` : 2 à 100 caractères, `unaccent(lower(…)) LIKE` sur l'auteur, l'identifiant et le pseudonyme du concerné,
-    le club, l'établissement, le libellé de la cible et `details::text` ;
+    le club, l'établissement, le libellé de la cible et les valeurs de `details`, sans leurs clés ;
   - les paramètres actuels (`auteur`, `action`, `depuis`, `avant`, pagination) sont gardés ;
   - le filtre DRE garde aussi les entrées sans établissement dont `perimetre` vaut ce code ;
   - performances, mesurées en lecture seule sur la production (12 000 entrées) : sans filtre de contexte, le journal
@@ -86,16 +88,19 @@ le code y figure, ou figure dans la liste des types sans contexte.
   - les filtres viennent d'un composant `FiltresJournal` (nouveau, `src/components/admin/journal/`), repliés sous
     un bouton « Filtres (n) » sur un téléphone ; la fiche, de `FicheJournal` ;
   - au-dessus de la liste : le total et les pastilles des filtres actifs, avec « Tout effacer » ;
-  - nouvelles colonnes « Concerné » et « Établissement » ; une ligne entière est cliquable et focalisable
-    (Entrée ou Espace ; elle reste une ligne de tableau, nommée « … : voir le détail ») ; le nom de l'auteur filtre ;
+  - nouvelles colonnes « Concerné » et « Établissement » ; une ligne entière s'ouvre à la souris, et au clavier par
+    le nom de l'action, un bouton (« … : voir le détail ») ; le nom de l'auteur filtre ;
   - la fiche est un `Sheet` (shadcn, déjà présent), chargé par `chargerEntreeJournal(id)` quand `entree` est dans
-    l'adresse.
+    l'adresse ; fermée, elle rend la main au bouton de sa ligne et revient en arrière dans l'historique (sauf ouverte
+    par une adresse partagée) ; un filtre de la liste ne la ferme pas, un lien de la fiche si.
 - DRE, IESG et établissement : la DRE et l'IESG se choisissent dans des listes (annuaire public
-  `/api/referentiel/annuaire`, chargé une fois par visite) ; l'établissement par une recherche dans
+  `/api/referentiel/annuaire`, gardé par le navigateur le temps d'une visite, jamais par le serveur du site) ; l'établissement par une recherche dans
   `/api/referentiel/etablissements`, limitée à la DRE ou l'IESG choisie (établissements actifs seulement : un
   établissement fusionné se retrouve par celui qui l'a remplacé).
 - `src/lib/journal.ts` : catégories, libellés des profils, des types de cible et des clés de détails, liens de la
-  fiche, lecture de l'adresse (`lireRecherche`, une valeur invalide est ignorée) et paramètres de l'API.
+  fiche, lecture de l'adresse (`lireRecherche`, une valeur invalide est ignorée, une recherche de moins de
+  2 caractères aussi) et paramètres de l'API. Le nom de l'établissement choisi se lit dans les lignes affichées,
+  jamais dans l'adresse.
 - Liens de la fiche : `inscrits/$id` pour la personne concernée (ni collaborateur, ni joueur invité, ni compte
   effacé) ; selon le type de la cible : `collaborateurs/$id`, `forums/$id`, `quiz/$id`, `bibliotheque/$id`,
   `genie-imhotep/$editionId`. Les contenus n'ont pas de lien (l'identifiant de la page dépend de leur type).

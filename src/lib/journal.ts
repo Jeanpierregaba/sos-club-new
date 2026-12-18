@@ -112,6 +112,21 @@ const TYPES_CIBLE: Record<string, string> = {
 export const libelleTypeCible = (type: string | null | undefined) =>
   type ? (TYPES_CIBLE[type] ?? type.replaceAll("_", " ")) : null;
 
+// Les cibles dont l'API donne le nom (`cible_libelle`, spec 076).
+const AVEC_LIBELLE = new Set([
+  "contenu",
+  "evenement",
+  "forum",
+  "forum_message",
+  "club",
+  "etablissement",
+  "iesg",
+  "dre",
+  "quiz",
+  "ressource",
+  "genie_edition",
+]);
+
 // La personne ou l'objet concerné, en une ligne.
 export function libelleConcerne(e: OperationJournal): string | null {
   if (e.concerne) {
@@ -119,6 +134,8 @@ export function libelleConcerne(e: OperationJournal): string | null {
     return e.concerne.libelle ?? "Introuvable";
   }
   if (e.cible_libelle) return e.cible_libelle;
+  // Un objet qui a un nom (un contenu, un club…) mais qui n'existe plus.
+  if (e.cible_id && e.cible_type && AVEC_LIBELLE.has(e.cible_type)) return "Introuvable";
   return null;
 }
 
@@ -152,19 +169,6 @@ export function lienCible(e: OperationJournal): Lien | null {
   }
 }
 
-// Le nom d'un détail : les clés de l'API sont en français, sans accent ; quelques-unes se lisent mieux autrement.
-const CLES: Record<string, string> = {
-  par_equipe: "par l'équipe",
-  etat_avant: "état avant",
-  apres_pseudonyme: "pseudonyme après",
-  validateur_nom: "validé par",
-  validateur_qualite: "qualité du validateur",
-  octets: "taille (octets)",
-  etablissement_propose: "établissement proposé",
-};
-export const libelleCle = (cle: string) =>
-  CLES[cle] ?? cle.replace(/_id$/, "").replaceAll("_", " ");
-
 // Les détails « avant / après » d'une modification, champ par champ, pour les montrer côte à côte.
 export function comparaison(
   details: Record<string, unknown>,
@@ -192,8 +196,6 @@ export type RechercheJournal = {
   dre?: string | undefined;
   iesg?: string | undefined;
   etablissement?: string | undefined;
-  // Le nom de l'établissement choisi, pour l'afficher sans le recharger.
-  etablissement_nom?: string | undefined;
   auteur?: string | undefined;
   concerne?: string | undefined;
   club?: string | undefined;
@@ -218,7 +220,8 @@ export function lireRecherche(s: Record<string, unknown>): RechercheJournal {
   const profil = (v: unknown) =>
     typeof v === "string" && v in PROFILS_JOURNAL ? (v as ProfilJournal) : undefined;
   const brut: RechercheJournal = {
-    q: texte(s["q"], 100),
+    // L'API refuse une recherche de moins de 2 caractères : ignorée plutôt qu'une page en erreur.
+    q: (texte(s["q"], 100)?.trim().length ?? 0) >= 2 ? texte(s["q"], 100) : undefined,
     categorie,
     action:
       typeof s["action"] === "string" && s["action"] in ACTIONS_JOURNAL ? s["action"] : undefined,
@@ -227,12 +230,12 @@ export function lireRecherche(s: Record<string, unknown>): RechercheJournal {
     dre: texte(s["dre"], 30),
     iesg: uuid(s["iesg"]),
     etablissement: uuid(s["etablissement"]),
-    etablissement_nom: texte(s["etablissement_nom"], 150),
     auteur: uuid(s["auteur"]),
     concerne: uuid(s["concerne"]),
     club: uuid(s["club"]),
     cible_type: texte(s["cible_type"], 30),
-    cible_id: texte(s["cible_id"], 64),
+    // Un identifiant sans son type ne filtre rien de lisible : ignoré.
+    cible_id: s["cible_type"] ? texte(s["cible_id"], 64) : undefined,
     depuis: jour(s["depuis"]),
     avant: jour(s["avant"]),
     page: Number(s["page"]) > 1 ? Math.floor(Number(s["page"])) : undefined,

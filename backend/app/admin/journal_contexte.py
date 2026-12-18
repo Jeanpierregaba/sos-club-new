@@ -8,7 +8,7 @@ d'aujourd'hui (plan de la spec 076).
 Chaque `cible_type` écrit par l'API figure dans `TYPES_AVEC_CONTEXTE` ou `TYPES_SANS_CONTEXTE` : un test le vérifie.
 """
 
-from sqlalchemy import Select, String, and_, case, cast, func, literal, select
+from sqlalchemy import Select, String, Uuid, and_, case, cast, func, literal, select
 from sqlalchemy.orm import aliased
 from sqlalchemy.sql.elements import ColumnElement
 
@@ -40,20 +40,18 @@ TYPES_SANS_CONTEXTE = frozenset({
 
 J = JournalAudit
 
-# Les jointures comparent des textes : `cible_id` est un texte (un bloc de réglages n'est pas un UUID), et convertir
-# chaque entrée en UUID à chaque jointure coûterait cher. Un UUID s'écrit en texte comme `journaliser` l'écrit.
+# `cible_id` est un texte (un bloc de réglages n'est pas un UUID). Les jointures le convertissent en UUID, pour que
+# chaque table soit lue par sa clé : seulement pour le type attendu, et seulement s'il est bien écrit (une entrée mal
+# formée n'a pas de contexte, au lieu de faire échouer la page).
 
 
-def _texte(colonne: ColumnElement) -> ColumnElement:
-    return cast(colonne, String)
-
-
-def _si(cible_type: str) -> ColumnElement:
-    return case((J.cible_type == cible_type, J.cible_id), else_=None)
+def _uuid(cible_type: str) -> ColumnElement:
+    valide = and_(J.cible_type == cible_type, func.pg_input_is_valid(J.cible_id, literal("uuid")))
+    return case((valide, cast(J.cible_id, Uuid)), else_=None)
 
 
 def _sur(cible_type: str, colonne: ColumnElement) -> ColumnElement:
-    return and_(J.cible_type == cible_type, J.cible_id == _texte(colonne))
+    return colonne == _uuid(cible_type)
 
 
 def requete() -> Select:
@@ -77,24 +75,26 @@ def requete() -> Select:
     encadreur_concerne = aliased(Encadreur, name="encadreur_concerne")
     club = aliased(Club, name="club")
     etablissement_cible = aliased(Etablissement, name="etablissement_cible")
+    absorbant = aliased(Etablissement, name="etablissement_absorbant")
     etablissement = aliased(Etablissement, name="etablissement")
 
     concerne_id = func.coalesce(
-        _si("utilisateur"), *(_texte(c) for c in (collaborateur.utilisateur_id, adhesion.eleve_id, contenu.auteur_id,
-        rattachement.encadreur_id, message.auteur_id)),
+        _uuid("utilisateur"), collaborateur.utilisateur_id, adhesion.eleve_id, contenu.auteur_id,
+        rattachement.encadreur_id, message.auteur_id,
     )  # fmt: skip
-    forum_id = func.coalesce(_si("forum"), _texte(message.forum_id))
+    forum_id = func.coalesce(_uuid("forum"), message.forum_id)
     club_id = func.coalesce(
-        _si("club"), *(_texte(c) for c in (adhesion.club_id, contenu.club_id, forum.club_id, inscription.club_id,
-        rattachement.club_id, evenement.club_id)),
+        _uuid("club"), adhesion.club_id, contenu.club_id, forum.club_id, inscription.club_id, rattachement.club_id,
+        evenement.club_id,
     )  # fmt: skip
     # L'établissement du club, sinon la cible elle-même, sinon celui de la personne concernée, sinon celui de l'auteur.
     # Un établissement absorbé par une fusion (spec 042) mène à celui qui l'a absorbé.
     etablissement_brut = func.coalesce(
-        _texte(club.etablissement_id), _si("etablissement"), *(_texte(c) for c in (eleve_concerne.etablissement_id,
-        encadreur_concerne.etablissement_id, eleve_auteur.etablissement_id, encadreur_auteur.etablissement_id)),
+        club.etablissement_id, _uuid("etablissement"), eleve_concerne.etablissement_id,
+        encadreur_concerne.etablissement_id, eleve_auteur.etablissement_id, encadreur_auteur.etablissement_id,
     )  # fmt: skip
-    etablissement_id = func.coalesce(etablissement_cible.fusionne_dans_id, etablissement_cible.id)
+    # L'établissement gardé par une fusion peut être absorbé à son tour : deux fusions de suite sont suivies.
+    etablissement_id = func.coalesce(absorbant.fusionne_dans_id, absorbant.id, etablissement_cible.id)
     dre_code = func.coalesce(Iesg.dre_code, case((J.perimetre != "national", J.perimetre), else_=None))
     titre_contenu = (
         select(VersionContenu.donnees["titre"].astext)
@@ -154,13 +154,14 @@ def requete() -> Select:
         .outerjoin(edition, _sur("genie_edition", edition.id))
         .outerjoin(quiz, _sur("quiz", quiz.id))
         .outerjoin(ressource, _sur("ressource", ressource.id))
-        .outerjoin(forum, _texte(forum.id) == forum_id)
-        .outerjoin(concerne, _texte(concerne.id) == concerne_id)
+        .outerjoin(forum, forum.id == forum_id)
+        .outerjoin(concerne, concerne.id == concerne_id)
         .outerjoin(eleve_concerne, eleve_concerne.utilisateur_id == concerne.id)
         .outerjoin(encadreur_concerne, encadreur_concerne.utilisateur_id == concerne.id)
-        .outerjoin(club, _texte(club.id) == club_id)
-        .outerjoin(etablissement_cible, _texte(etablissement_cible.id) == etablissement_brut)
+        .outerjoin(club, club.id == club_id)
+        .outerjoin(etablissement_cible, etablissement_cible.id == etablissement_brut)
+        .outerjoin(absorbant, absorbant.id == etablissement_cible.fusionne_dans_id)
         .outerjoin(etablissement, etablissement.id == etablissement_id)
-        .outerjoin(Iesg, _texte(Iesg.id) == func.coalesce(_texte(etablissement.iesg_id), _si("iesg")))
+        .outerjoin(Iesg, Iesg.id == func.coalesce(etablissement.iesg_id, _uuid("iesg")))
         .outerjoin(Dre, Dre.code == dre_code)
     )

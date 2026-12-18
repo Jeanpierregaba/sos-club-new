@@ -57,6 +57,14 @@ describe("detailJournal", () => {
     expect(detailJournal({ axes: ["sport", "genie"] })).toBe("axes : (sport, genie)");
     expect(detailJournal({})).toBe("—");
   });
+
+  it("lit un identifiant connu par son nom, à toute profondeur", () => {
+    const refs = { "id-1": "Club Lumière" };
+    expect(detailJournal("id-1", refs)).toBe("Club Lumière");
+    expect(detailJournal([{ club_id: "id-1", rang: 1 }], refs)).toBe(
+      "club : Club Lumière, rang : 1",
+    );
+  });
 });
 
 describe("peutNational (spec 060)", () => {

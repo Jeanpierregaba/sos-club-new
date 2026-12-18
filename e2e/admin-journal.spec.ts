@@ -60,14 +60,15 @@ test("chercher, filtrer, ouvrir la fiche d'une opération, et les cas sans résu
   await page.waitForTimeout(600);
   await capturer(page, info, "fiche");
 
-  // La fiche se ferme au clavier, et la liste reste filtrée.
+  // La fiche se ferme au clavier, rend la main à sa ligne, et la liste reste filtrée.
+  const ouvrir = ligne.getByRole("button", { name: "Connexion : voir le détail" });
   await page.keyboard.press("Escape");
   await expect(fiche).toBeHidden();
   await expect(page).not.toHaveURL(/entree=/);
   await expect(page).toHaveURL(/profil_auteur=admin/);
+  await expect(ouvrir).toBeFocused();
 
   // Au clavier aussi, une ligne s'ouvre ; « Toutes ses opérations » filtre sur son auteur.
-  await ligne.focus();
   await page.keyboard.press("Enter");
   await fiche.getByRole("button", { name: "Toutes ses opérations" }).click();
   await expect(fiche).toBeHidden();

@@ -1,5 +1,6 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { useRef } from "react";
 
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { FicheJournal } from "@/components/admin/journal/FicheJournal";
@@ -25,18 +26,21 @@ import {
   type RechercheJournal,
 } from "@/lib/journal";
 
-// Les DRE et leurs IESG changent rarement : chargées une fois par visite de l'espace admin.
+// Les DRE et leurs IESG changent rarement : chargées une fois par visite, dans le navigateur seulement (le serveur
+// du site sert tout le monde et ne garde rien). Un échec n'est pas gardé : la visite suivante réessaie.
 let annuaire: Promise<DreAnnuaire[]> | null = null;
-const chargerAnnuaireUneFois = () =>
-  (annuaire ??= chargerAnnuaire().catch(() => {
+const chargerAnnuaireUneFois = () => {
+  if (typeof window === "undefined") return chargerAnnuaire().catch(() => []);
+  return (annuaire ??= chargerAnnuaire().catch(() => {
     annuaire = null;
     return [];
   }));
+};
 
 export const Route = createFileRoute("/_connecte/admin/journal")({
   validateSearch: lireRecherche,
-  // La fiche ouverte (`entree`) et le nom de l'établissement ne changent pas la liste : pas de rechargement.
-  loaderDeps: ({ search: { entree: _e, etablissement_nom: _n, ...filtres } }) => filtres,
+  // La fiche ouverte (`entree`) ne change pas la liste : pas de rechargement.
+  loaderDeps: ({ search: { entree: _e, ...filtres } }) => filtres,
   loader: async ({ deps }): Promise<{ journal: PageJournal; annuaire: DreAnnuaire[] }> => {
     const [journal, dre] = await Promise.all([
       chargerJournal(parametresApi(deps)),
@@ -53,13 +57,32 @@ function Journal() {
   const { journal, annuaire } = Route.useLoaderData();
   const recherche = Route.useSearch();
   const naviguer = useNavigate({ from: Route.fullPath });
+  const routeur = useRouter();
+  // Un filtre change la liste sans fermer la fiche ouverte (une recherche tapée peut partir juste après un clic).
   const filtrer = (changement: Partial<RechercheJournal>) =>
-    naviguer({
+    naviguer({ search: (avant) => ({ ...avant, ...changement, page: undefined }) });
+  // Ouvrir une fiche ajoute une page à l'historique : « Retour » la ferme. La fermer revient donc en arrière, sauf si
+  // elle a été ouverte par une adresse partagée.
+  const ouverteIci = useRef(false);
+  const ouvrir = (id: string) => {
+    ouverteIci.current = true;
+    void naviguer({ search: (avant) => ({ ...avant, entree: id }) });
+  };
+  const fermer = () => {
+    if (ouverteIci.current) {
+      ouverteIci.current = false;
+      routeur.history.back();
+    } else {
+      void naviguer({ search: (avant) => ({ ...avant, entree: undefined }), replace: true });
+    }
+  };
+  // Un lien de la fiche (« Toutes ses opérations »…) la ferme et filtre la liste.
+  const filtrerDepuisFiche = (changement: Partial<RechercheJournal>) => {
+    ouverteIci.current = false;
+    void naviguer({
       search: (avant) => ({ ...avant, ...changement, page: undefined, entree: undefined }),
     });
-  const ouvrir = (id: string) => naviguer({ search: (avant) => ({ ...avant, entree: id }) });
-  const fermer = () =>
-    naviguer({ search: (avant) => ({ ...avant, entree: undefined }), replace: true });
+  };
   const pages = Math.max(1, Math.ceil(journal.total / journal.par_page));
 
   // Les noms des pastilles « Opérations de… », « Concernant… », lus dans les lignes affichées.
@@ -71,6 +94,8 @@ function Journal() {
       return e ? libelleConcerne(e) : null;
     })(),
     club: lignes.find((e) => e.club?.id === recherche.club)?.club?.nom,
+    etablissement: lignes.find((e) => e.etablissement?.id === recherche.etablissement)
+      ?.etablissement?.nom,
     cible: lignes.find((e) => e.cible_id === recherche.cible_id)?.cible_libelle,
   };
 
@@ -162,12 +187,13 @@ function Journal() {
         </div>
       )}
 
-      <FicheJournal id={recherche.entree} onFermer={fermer} onFiltrer={filtrer} />
+      <FicheJournal id={recherche.entree} onFermer={fermer} onFiltrer={filtrerDepuisFiche} />
     </div>
   );
 }
 
-// Toute la ligne ouvre la fiche, à la souris comme au clavier (Entrée ou Espace) ; le nom de l'auteur filtre.
+// Toute la ligne ouvre la fiche à la souris ; au clavier, c'est le nom de l'action, un vrai bouton, qui l'ouvre (la
+// fiche lui rend la main en se fermant). Le nom de l'auteur filtre.
 function Ligne({
   entree: e,
   active,
@@ -189,23 +215,25 @@ function Ligne({
       : null;
   return (
     <tr
-      tabIndex={0}
-      aria-label={`${libelleAction(e.action)}, ${dateHeure(e.quand)} : voir le détail`}
       onClick={onOuvrir}
-      onKeyDown={(evenement) => {
-        if (evenement.target !== evenement.currentTarget) return;
-        if (evenement.key === "Enter" || evenement.key === " ") {
-          evenement.preventDefault();
-          onOuvrir();
-        }
-      }}
-      className={`cursor-pointer border-t align-top outline-none transition hover:bg-mist-soft/60 focus-visible:bg-mist-soft focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-logo-blue ${active ? "bg-logo-blue/5" : ""}`}
+      className={`cursor-pointer border-t align-top transition hover:bg-mist-soft/60 focus-within:bg-mist-soft/60 ${active ? "bg-logo-blue/5" : ""}`}
     >
       <td className="whitespace-nowrap px-4 py-3 font-semibold text-muted-foreground">
         {dateHeure(e.quand)}
       </td>
       <td className="px-4 py-3">
-        <p className="font-bold">{libelleAction(e.action)}</p>
+        <button
+          type="button"
+          data-ouvrir={e.id}
+          onClick={(clic) => {
+            clic.stopPropagation();
+            onOuvrir();
+          }}
+          className="rounded-sm text-left font-bold outline-none focus-visible:ring-2 focus-visible:ring-logo-blue focus-visible:ring-offset-2"
+        >
+          {libelleAction(e.action)}
+          <span className="sr-only"> : voir le détail</span>
+        </button>
         <p className="text-xs text-muted-foreground">
           {libelleCategorie(categorieAction(e.action))}
         </p>

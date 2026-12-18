@@ -1,16 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, Filter, Loader2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { dateHeure, detailJournal } from "@/lib/admin";
+import { dateHeure, detailJournal, libelleCleJournal } from "@/lib/admin";
 import { chargerEntreeJournal, type EntreeJournal } from "@/lib/api/client";
 import {
   categorieAction,
   comparaison,
   libelleAction,
   libelleCategorie,
-  libelleCle,
   libelleConcerne,
   libelleProfil,
   libelleTypeCible,
@@ -34,20 +33,26 @@ export function FicheJournal({
   onFermer: () => void;
   onFiltrer: (filtre: Partial<RechercheJournal>) => void;
 }) {
-  const [etat, setEtat] = useState<Etat>({ etat: "chargement" });
+  // L'état porte l'opération à laquelle il répond : une autre fiche ne montre jamais, même un instant, la
+  // précédente. Pendant la fermeture (plus d'`id`), la fiche garde son contenu le temps de glisser.
+  const [lu, setLu] = useState<Etat & { pour?: string }>({ etat: "chargement" });
+  const etat: Etat = id && lu.pour !== id ? { etat: "chargement" } : lu;
+  // L'opération dernière ouverte, pour rendre la main à sa ligne à la fermeture.
+  const derniere = useRef(id);
 
   useEffect(() => {
     if (!id) return;
+    derniere.current = id;
     let annule = false;
-    setEtat({ etat: "chargement" });
     chargerEntreeJournal(id)
-      .then((entree) => !annule && setEtat({ etat: "pret", entree }))
+      .then((entree) => !annule && setLu({ etat: "pret", entree, pour: id }))
       .catch(
         (e: unknown) =>
           !annule &&
-          setEtat({
+          setLu({
             etat: "erreur",
             introuvable: typeof e === "object" && e !== null && "statut" in e && e.statut === 404,
+            pour: id,
           }),
       );
     return () => {
@@ -57,7 +62,19 @@ export function FicheJournal({
 
   return (
     <Sheet open={Boolean(id)} onOpenChange={(ouvert) => !ouvert && onFermer()}>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent
+        side="right"
+        className="w-full overflow-y-auto sm:max-w-xl"
+        onCloseAutoFocus={(evenement) => {
+          const ligne = document.querySelector<HTMLElement>(
+            `[data-ouvrir="${CSS.escape(derniere.current ?? "")}"]`,
+          );
+          if (ligne) {
+            evenement.preventDefault();
+            ligne.focus();
+          }
+        }}
+      >
         {etat.etat === "chargement" && (
           <>
             <SheetTitle className="sr-only">Opération du journal</SheetTitle>
@@ -108,8 +125,7 @@ function Contenu({
       v !== "" &&
       !(Array.isArray(v) && !v.length),
   );
-  const valeur = (v: unknown) =>
-    typeof v === "string" && e.references[v] ? e.references[v] : detailJournal(v);
+  const valeur = (v: unknown) => detailJournal(v, e.references);
 
   return (
     <div className="space-y-6 pb-6">
@@ -200,12 +216,7 @@ function Contenu({
               <Ligne terme="Établissement">
                 <button
                   type="button"
-                  onClick={() =>
-                    onFiltrer({
-                      etablissement: e.etablissement?.id,
-                      etablissement_nom: e.etablissement?.nom,
-                    })
-                  }
+                  onClick={() => onFiltrer({ etablissement: e.etablissement?.id })}
                   className="text-left font-semibold text-logo-blue hover:underline"
                 >
                   {e.etablissement.nom}
@@ -239,7 +250,7 @@ function Contenu({
                 {changements.map(({ champ, avant, apres }) => (
                   <tr key={champ} className="border-t align-top">
                     <th scope="row" className="py-1.5 pr-3 text-left font-bold">
-                      {libelleCle(champ)}
+                      {libelleCleJournal(champ)}
                     </th>
                     <td className="py-1.5 pr-3 wrap-anywhere text-muted-foreground">
                       {valeur(avant)}
@@ -257,7 +268,7 @@ function Contenu({
         <Bloc titre="Détails">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
             {autres.map(([cle, v]) => (
-              <Ligne key={cle} terme={libelleCle(cle)}>
+              <Ligne key={cle} terme={libelleCleJournal(cle)}>
                 {valeur(v)}
               </Ligne>
             ))}
