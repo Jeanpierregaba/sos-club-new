@@ -164,10 +164,17 @@ async def preparer_encadreur(
     etat: EtatVerification,
 ) -> None:
     """Profil encadrant ; points de bienvenue seulement s'il est actif. Relancé : ni second profil, ni second crédit,
-    mais l'établissement est remis en état (son rattachement suit, spec 033)."""
+    mais l'établissement et la validation sont remis en état (son rattachement suit, spec 033)."""
     existant = await db.get(Encadreur, utilisateur.id)
     if existant is not None and existant.etablissement_id != etablissement_id:
         existant.etablissement_id = etablissement_id
+        await db.flush()
+    if existant is not None and etat is EtatVerification.actif and existant.etat is not EtatVerification.actif:
+        # Spec 077 : un changement d'établissement essayé avec ce compte l'a remis en attente.
+        existant.etat = EtatVerification.actif
+        existant.motif_refus = None
+        existant.etablissement_precedent_id = None
+        existant.decide_le = datetime.now(UTC)
         await db.flush()
     if existant is None:
         actif = etat is EtatVerification.actif

@@ -1,9 +1,9 @@
 """Affiliations automatiques des membres (spec 033).
 
 Un élève est affilié « à confirmer » au club de son établissement dès son inscription ; un encadrant est rattaché
-au club de son établissement dès que l'équipe l'a vérifié. Un changement d'établissement clôt le lien précédent et
-en ouvre un nouveau. Chaque fonction qui change un effectif recalcule le club concerné, dans la transaction de
-l'appelant, qui la valide.
+au club de son établissement dès que l'équipe l'a vérifié. Un changement d'établissement clôt le lien précédent ; il en
+ouvre un nouveau aussitôt pour un élève, à la validation de l'équipe pour un encadrant (spec 077). Chaque
+fonction qui change un effectif recalcule le club concerné, dans la transaction de l'appelant, qui la valide.
 """
 
 from datetime import UTC, datetime
@@ -30,7 +30,6 @@ from app.clubs.requetes import liberer_poste
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
-from app.encadreurs.models import Encadreur, EtatVerification
 from app.notifications.service import notifier
 
 CHANGEMENT = "Changement d'établissement."
@@ -262,16 +261,10 @@ async def rattacher_encadreur(
         await activation.recalculer(db, club_id, causes[club_id], par)
 
 
-async def changer_etablissement_encadreur(
-    db: AsyncSession, utilisateur: Utilisateur, encadreur: Encadreur, nouvel_etablissement_id: UUID, adresse_ip: str
-) -> None:
-    """Un encadrant vérifié suit son établissement ; un encadrant en attente sera rattaché à sa vérification."""
-    if encadreur.etat is EtatVerification.actif:
-        await rattacher_encadreur(
-            db, utilisateur.id, nouvel_etablissement_id, "changement_etablissement", utilisateur.id
-        )
-        return
-    for club_id in await clore_rattachements(db, utilisateur.id, CHANGEMENT, utilisateur.id, adresse_ip):
+async def quitter_clubs(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> None:
+    """Un encadrant change d'établissement : il quitte son club. Il ne rejoint celui du nouvel établissement qu'à la
+    validation de l'équipe (spec 077), par `rattacher_encadreur`."""
+    for club_id in sorted(await clore_rattachements(db, utilisateur.id, CHANGEMENT, utilisateur.id, adresse_ip)):
         await activation.recalculer(db, club_id, "changement_etablissement", utilisateur.id)
 
 

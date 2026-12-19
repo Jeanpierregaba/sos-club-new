@@ -14,6 +14,9 @@ Cette spec remplace la naissance des clubs de la [spec 019](../019-clubs-et-pres
 validée par l'admin) et le circuit d'affiliation de la [spec 020](../020-affiliations-et-rattachements/spec.md)
 (président puis collaborateur). Elle amende Q5, Q6, Q16 et Q19 du PRD.
 
+La [spec 077](../077-revalidation-au-changement-d-etablissement/spec.md) amende le changement d'établissement d'un
+encadrant : le rattachement au nouveau club attend une nouvelle validation de l'équipe.
+
 Le reste du cahier des charges fait l'objet de specs suivantes (voir « Hors périmètre »).
 
 ## Objectif

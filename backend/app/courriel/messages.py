@@ -49,6 +49,35 @@ def encadreur_refuse(prenom: str, motif: str) -> Courriel:
     )
 
 
+def changement_etablissement_valide(prenom: str, etablissement: str) -> Courriel:
+    return rendre(
+        "Ton changement d'établissement est validé",
+        surtitre="Compte encadrant",
+        titre=("Ton changement est", "validé"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            f"L'équipe des Clubs Santé a validé ton changement d'établissement : {etablissement}.",
+            "Ton compte encadrant est de nouveau actif et tu as rejoint le club de ton nouvel établissement.",
+        ],
+        bouton=Bouton("Me connecter", f"{settings.site_origine}/connexion"),
+    )
+
+
+def changement_etablissement_refuse(prenom: str, etablissement: str, motif: str) -> Courriel:
+    return rendre(
+        "Ton changement d'établissement",
+        surtitre="Compte encadrant",
+        titre=("Ton changement", "à corriger"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            f"L'équipe des Clubs Santé n'a pas validé ton changement d'établissement ({etablissement}), pour ce motif :",
+            motif,
+            "Tu peux corriger ton établissement et renvoyer ta demande depuis ton espace.",
+        ],
+        bouton=Bouton("Ouvrir mon espace", f"{settings.site_origine}/mon-espace"),
+    )
+
+
 def code_visiteur(prenom: str, code: str, minutes: int) -> Courriel:
     return rendre(
         f"Ton code de confirmation : {code}",

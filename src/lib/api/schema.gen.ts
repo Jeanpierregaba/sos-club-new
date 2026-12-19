@@ -8946,6 +8946,7 @@ export interface components {
             /** Commune */
             commune?: string | null;
             etablissement: components["schemas"]["EtablissementRattache"];
+            etablissement_precedent?: components["schemas"]["EtablissementRattache"] | null;
             etat: components["schemas"]["EtatVerification"];
             /**
              * Demande Le
@@ -9668,6 +9669,7 @@ export interface components {
             /** Telephone */
             telephone: string | null;
             etablissement: components["schemas"]["EtablissementRattache"];
+            etablissement_precedent?: components["schemas"]["EtablissementRattache"] | null;
             /** Version */
             version: number;
             points: components["schemas"]["ResumePoints"] | null;
@@ -12900,6 +12902,7 @@ export interface components {
             /** Charte Version */
             charte_version: string;
             etablissement: components["schemas"]["EtablissementRattache"];
+            etablissement_precedent?: components["schemas"]["EtablissementRattache"] | null;
             etat: components["schemas"]["EtatVerification"];
             /**
              * Demande Le

@@ -43,6 +43,7 @@ HISTORIQUE = [
     "mot_de_passe_reinitialise",
     "inscription_encadreur",
     "profil_encadreur_modifie",
+    "encadreur_change_etablissement",
     "encadreur_active",
     "encadreur_refuse",
     "encadreur_redemande",
@@ -262,6 +263,11 @@ async def _profil_encadreur(db: AsyncSession, utilisateur_id: UUID) -> ProfilEnc
         commune=encadreur.commune,
         charte_version=encadreur.charte_version,
         etablissement=await etablissement_rattache(db, encadreur.etablissement_id),
+        etablissement_precedent=(
+            await etablissement_rattache(db, encadreur.etablissement_precedent_id)
+            if encadreur.etablissement_precedent_id
+            else None
+        ),
         etat=encadreur.etat,
         demande_le=encadreur.demande_le,
         decide_le=encadreur.decide_le,

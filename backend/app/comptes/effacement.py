@@ -33,7 +33,7 @@ from app.comptes.models import LienMotDePasse, Role, StatutCompte, TentativeConn
 from app.comptes.motdepasse import hacher, verifier
 from app.comptes.service import TropDEssais, _reserver_essai, _supprimer_essai, couper_sessions, empreinte
 from app.eleves.models import Eleve, FicheEleve, FicheEleveAxe, FicheEleveParcours
-from app.encadreurs.models import Encadreur, Fonction
+from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.genie_imhotep.models import Participant
 from app.moderation.models import Contenu, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.service import retirer_definitivement
@@ -212,7 +212,9 @@ async def effacer(
             fonction_precision=case((Encadreur.fonction == Fonction.autre, "Non précisée"), else_=None),
             discipline=None,
             commune=None,
-            motif_refus=None,
+            # De même, un refus garde toujours un motif.
+            motif_refus=case((Encadreur.etat == EtatVerification.refuse, "Compte effacé"), else_=None),
+            etablissement_precedent_id=None,
         )
     )
     await db.execute(

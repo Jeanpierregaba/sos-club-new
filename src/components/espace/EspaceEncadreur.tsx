@@ -108,11 +108,22 @@ export function EspaceEncadreur({
                 <span className="text-logo-blue">Et</span>{" "}
                 <span className="text-primary">ensuite ?</span>
               </h2>
-              <ol className="mt-4 space-y-3 font-medium text-ink/80">
-                <li>1. L'équipe vérifie ton nom, ta fonction et ton établissement.</li>
-                <li>2. Tu reçois un email dès que ton compte est activé.</li>
-                <li>3. Tes points de bienvenue sont crédités à l'activation.</li>
-              </ol>
+              {espace.etablissement_precedent ? (
+                <ol className="mt-4 space-y-3 font-medium text-ink/80">
+                  <li>1. L'équipe vérifie ton nouvel établissement.</li>
+                  <li>2. Tu reçois un email et une notification dès qu'elle a décidé.</li>
+                  <li>
+                    3. Une fois ton changement validé, tu rejoins le club de ton nouvel
+                    établissement et tu retrouves tes points.
+                  </li>
+                </ol>
+              ) : (
+                <ol className="mt-4 space-y-3 font-medium text-ink/80">
+                  <li>1. L'équipe vérifie ton nom, ta fonction et ton établissement.</li>
+                  <li>2. Tu reçois un email dès que ton compte est activé.</li>
+                  <li>3. Tes points de bienvenue sont crédités à l'activation.</li>
+                </ol>
+              )}
             </section>
           )}
 
@@ -131,6 +142,12 @@ export function EspaceEncadreur({
                 terme="Établissement"
                 valeur={<EtablissementAffiche etablissement={espace.etablissement} />}
               />
+              {espace.etablissement_precedent && (
+                <Info
+                  terme="Ancien établissement"
+                  valeur={<EtablissementAffiche etablissement={espace.etablissement_precedent} />}
+                />
+              )}
               <Info terme="Région (DRE)" valeur={espace.etablissement.dre} />
               <Info terme="Ville du lycée" valeur={espace.etablissement.localite ?? "—"} />
               <Info terme="Commune" valeur={espace.commune ?? "—"} />
@@ -168,15 +185,30 @@ export function EspaceEncadreur({
   );
 }
 
+// Spec 077 : un encadrant déjà validé qui a changé d'établissement attend, comme à son inscription.
 function EnAttente({ espace }: { espace: Espace }) {
+  const precedent = espace.etablissement_precedent;
+  const retour = precedent?.id === espace.etablissement.id;
   return (
     <div className="mt-6 flex items-start gap-3 rounded-3xl bg-sun/20 p-5 ring-1 ring-sun/60">
       <Hourglass aria-hidden className="mt-0.5 size-6 shrink-0 text-ink" />
       <div>
-        <p className="font-bold text-ink">Ton inscription est en cours de vérification.</p>
+        <p className="font-bold text-ink">
+          {precedent
+            ? "Ton changement d'établissement est en cours de vérification."
+            : "Ton inscription est en cours de vérification."}
+        </p>
+        {precedent && (
+          <p className="mt-1 font-semibold text-ink">
+            {retour
+              ? `Retour à ${precedent.nom}`
+              : `De ${precedent.nom} à ${espace.etablissement.nom}`}
+          </p>
+        )}
         <p className="mt-1 font-medium text-ink/80">
           Demande envoyée le {dateCourte(espace.demande_le)}. L'équipe des Clubs Santé vérifie tes
           informations, puis t'écrit à {espace.email}. Tu peux corriger ton profil en attendant.
+          {precedent && " D'ici là, tu n'as plus accès à Mon Club Santé ; tes points sont gardés."}
         </p>
       </div>
     </div>
@@ -206,10 +238,16 @@ function Refuse({ espace }: { espace: Espace }) {
       <div className="flex items-start gap-3">
         <CircleAlert aria-hidden className="mt-0.5 size-6 shrink-0 text-logo-red" />
         <div>
-          <p className="font-bold text-ink">L'équipe n'a pas pu valider ton inscription.</p>
+          <p className="font-bold text-ink">
+            {espace.etablissement_precedent
+              ? "L'équipe n'a pas validé ton changement d'établissement."
+              : "L'équipe n'a pas pu valider ton inscription."}
+          </p>
           <p className="mt-1 font-medium text-ink/80">Motif : {espace.motif_refus}</p>
           <p className="mt-1 font-medium text-ink/80">
-            Corrige ton profil si besoin, puis renvoie ta demande.
+            {espace.etablissement_precedent
+              ? "Corrige ton établissement (tu peux remettre l'ancien), puis renvoie ta demande."
+              : "Corrige ton profil si besoin, puis renvoie ta demande."}
           </p>
         </div>
       </div>
@@ -246,6 +284,11 @@ function DialogueProfil({
   const [etablissement, setEtablissement] = useState<EtablissementChoisi | null>(actuel);
   const [telephone, setTelephone] = useState(espace.telephone ?? "");
   const [discipline, setDiscipline] = useState(espace.discipline ?? "");
+  // Spec 077 : quitter l'établissement où l'équipe l'a validé demande une nouvelle validation.
+  const revalidation =
+    espace.etat === "actif" &&
+    etablissement !== null &&
+    etablissement.id !== espace.etablissement.id;
 
   return (
     <DialogueFormulaire
@@ -261,7 +304,7 @@ function DialogueProfil({
         onOuvert(o);
       }}
       titre="Modifier mon profil"
-      bouton="Enregistrer"
+      bouton={revalidation ? "Changer d'établissement" : "Enregistrer"}
       onEnvoie={async () => {
         if (!etablissement) throw new ErreurApi(422, "Choisis ton établissement dans la liste.");
         if (fonction === "autre" && !precision.trim())
@@ -305,10 +348,22 @@ function DialogueProfil({
           />
         </Champ>
       )}
-      <div className="grid gap-1.5 text-sm font-bold">
+      <div className="grid grid-cols-1 gap-1.5 text-sm font-bold">
         Établissement
         <ChoixEtablissement valeur={etablissement} onChoix={setEtablissement} />
       </div>
+      {revalidation && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-2xl bg-sun/25 p-3 text-sm ring-1 ring-sun"
+        >
+          <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0 text-ink" />
+          <p className="font-semibold text-ink">
+            Si tu changes d'établissement, l'équipe doit de nouveau valider ton compte. En
+            attendant, tu quittes ton club actuel et tu n'as plus accès à Mon Club Santé.
+          </p>
+        </div>
+      )}
       <Champ libelle="Discipline, matière ou spécialité (facultatif)">
         <input
           value={discipline}

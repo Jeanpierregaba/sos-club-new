@@ -543,6 +543,15 @@ function SectionEncadreur({ encadreur }: { encadreur: ProfilEncadreurAdmin }) {
       </>,
     ],
     ["IESG et DRE", `${encadreur.etablissement.iesg} · ${encadreur.etablissement.dre}`],
+    // Spec 077 : un changement d'établissement que l'équipe n'a pas encore validé.
+    ...(encadreur.etablissement_precedent
+      ? ([
+          [
+            "Ancien établissement",
+            `${encadreur.etablissement_precedent.nom} (${encadreur.etablissement_precedent.iesg} · ${encadreur.etablissement_precedent.dre})`,
+          ],
+        ] as [string, React.ReactNode][])
+      : []),
     ["Demande", dateHeure(encadreur.demande_le)],
     [
       "Décision",

@@ -241,6 +241,7 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   export_suivi_certification: "Export du suivi des certifications",
   inscription_encadreur: "Inscription d'un encadrant",
   profil_encadreur_modifie: "Profil d'encadrant modifié",
+  encadreur_change_etablissement: "Changement d'établissement à valider",
   encadreur_active: "Encadrant activé",
   encadreur_refuse: "Encadrant refusé",
   encadreur_redemande: "Demande d'encadrant renvoyée",

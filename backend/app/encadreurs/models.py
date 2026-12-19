@@ -46,6 +46,11 @@ class Encadreur(Suivi, Base):
 
     utilisateur_id: Mapped[UUID] = mapped_column(ForeignKey("utilisateur.id", ondelete="CASCADE"), primary_key=True)
     etablissement_id: Mapped[UUID] = mapped_column(ForeignKey("etablissement.id", ondelete="RESTRICT"), index=True)
+    # Spec 077 : l'établissement où l'encadrant avait été validé, tant que l'équipe n'a pas validé le suivant. Sa
+    # présence distingue un changement d'établissement d'une inscription.
+    etablissement_precedent_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("etablissement.id", ondelete="RESTRICT"), index=True
+    )
     fonction: Mapped[Fonction] = mapped_column(_enum_texte(Fonction, "fonction"))
     fonction_precision: Mapped[str | None] = mapped_column(String(100))
     # Discipline ou spécialité (spec 030), facultative.

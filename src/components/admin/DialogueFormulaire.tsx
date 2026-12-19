@@ -67,7 +67,8 @@ export function DialogueFormulaire({
       }}
     >
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-3xl">
-        <form onSubmit={envoyer} className="grid gap-4">
+        {/* Colonne bornée : un nom long tenu sur une ligne ne fait pas déborder le dialogue sur un téléphone. */}
+        <form onSubmit={envoyer} className="grid min-w-0 grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle className="text-2xl text-logo-blue">{titre}</DialogTitle>
             {description && <DialogDescription>{description}</DialogDescription>}

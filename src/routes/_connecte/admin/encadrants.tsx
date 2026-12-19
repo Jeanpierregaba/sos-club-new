@@ -5,6 +5,7 @@ import { useState } from "react";
 import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { EtablissementDemande } from "@/components/admin/EtablissementDemande";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Button } from "@/components/ui/button";
 import { peut, peutVoirInscrits } from "@/lib/admin";
@@ -62,7 +63,8 @@ function Encadreurs() {
     <div className="space-y-6">
       <EnTeteAdmin sur="Comptes encadrants" bleu="Encadrants" vert="à vérifier">
         Vérifie le nom, la fonction et l'établissement de chaque personne avant d'activer son
-        compte. L'activation crédite ses points de bienvenue.
+        compte. L'activation d'une inscription crédite ses points de bienvenue ; un encadrant déjà
+        validé qui change d'établissement repasse ici.
         {admin.perimetre_dre &&
           ` Tu vois les demandes de la DRE ${catalogue.dre[admin.perimetre_dre]}.`}
       </EnTeteAdmin>
@@ -105,6 +107,11 @@ function Encadreurs() {
             <li key={d.id} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-border">
               <div className="flex flex-wrap items-start gap-4">
                 <div className="min-w-0 flex-1 space-y-1">
+                  {d.etablissement_precedent && (
+                    <p className="mb-1 inline-block rounded-full bg-logo-blue/10 px-3 py-1 text-xs font-extrabold text-logo-blue">
+                      Changement d'établissement
+                    </p>
+                  )}
                   <p className="text-lg font-extrabold text-logo-blue">
                     {peutVoirInscrits(admin) ? (
                       <Link
@@ -124,18 +131,7 @@ function Encadreurs() {
                       <span className="font-medium text-muted-foreground"> · {d.discipline}</span>
                     )}
                   </p>
-                  <p className="text-sm font-semibold text-ink">
-                    {d.etablissement.nom}
-                    {d.etablissement.statut === "propose" && (
-                      <span className="ml-2 rounded-full bg-sun/30 px-2 py-0.5 text-xs font-extrabold">
-                        Proposé
-                      </span>
-                    )}
-                    <span className="block font-medium text-muted-foreground">
-                      {d.etablissement.iesg} · {d.etablissement.dre}
-                      {d.commune && <> · Commune : {d.commune}</>}
-                    </span>
-                  </p>
+                  <EtablissementDemande demande={d} />
                   <p className="flex flex-wrap gap-x-4 gap-y-1 pt-1 text-sm font-semibold">
                     {d.email && (
                       <a
@@ -189,12 +185,20 @@ function Encadreurs() {
       <DialogueFormulaire
         ouvert={activation !== null}
         onOuvert={(o) => !o && setActivation(null)}
-        titre="Activer ce compte encadrant ?"
+        titre={
+          activation?.etablissement_precedent
+            ? "Valider ce changement d'établissement ?"
+            : "Activer ce compte encadrant ?"
+        }
         description={
           activation &&
-          `${activation.prenom} ${activation.nom}, ${activation.etablissement.nom}. Ses points de bienvenue sont crédités et un email lui est envoyé.`
+          `${activation.prenom} ${activation.nom}, ${activation.etablissement.nom}. ${
+            activation.etablissement_precedent
+              ? "Son compte redevient actif, il rejoint le club de cet établissement et un email lui est envoyé."
+              : "Ses points de bienvenue sont crédités et un email lui est envoyé."
+          }`
         }
-        bouton="Activer"
+        bouton={activation?.etablissement_precedent ? "Valider" : "Activer"}
         onEnvoie={async () => {
           if (!activation) return;
           await decider(() => adminActiverEncadreur(activation.id, activation.version));

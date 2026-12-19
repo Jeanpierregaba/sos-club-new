@@ -303,6 +303,12 @@ async def fusionner(db: AsyncSession, acces: Acces, garde_id: UUID, entree: Fusi
             .returning(Encadreur.utilisateur_id)
         )
     ).all()
+    # Spec 077 : l'ancien établissement d'un changement en attente suit aussi l'établissement gardé.
+    await db.execute(
+        update(Encadreur)
+        .where(Encadreur.etablissement_precedent_id == absorbe.id)
+        .values(etablissement_precedent_id=garde.id)
+    )
 
     # L'absorbé libère son nom avant que le gardé ne le reprenne.
     absorbe.statut = StatutEtablissement.inactif

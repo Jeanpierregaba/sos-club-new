@@ -407,6 +407,8 @@ class ProfilEncadreurAdmin(BaseModel):
     commune: str | None = None
     charte_version: str
     etablissement: EtablissementRattache
+    # Spec 077 : l'établissement où il avait été validé, tant que son changement n'est pas validé.
+    etablissement_precedent: EtablissementRattache | None = None
     etat: EtatVerification
     demande_le: datetime
     decide_le: datetime | None

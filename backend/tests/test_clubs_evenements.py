@@ -133,7 +133,8 @@ def test_un_encadreur_qui_change_d_etablissement_fait_passer_l_ancien_club_sous_
     assert changer_detablissement(connecter(client, "prof"), "/api/encadreurs/moi", kara) == 200
 
     assert club(en_base, etab).etat is EtatClub.en_regularisation
-    assert club(en_base, kara).etat is EtatClub.en_constitution
+    # Spec 077 : le club du nouvel établissement attend la validation de l'équipe.
+    assert club(en_base, kara) is None
 
 
 # Gel d'un club suspendu --------------------------------------------------------------------------------------

@@ -125,6 +125,11 @@ async def espace(db: AsyncSession, utilisateur: Utilisateur) -> EspaceEncadreur:
         email=utilisateur.email,
         telephone=utilisateur.telephone,
         etablissement=await etablissement_rattache(db, encadreur.etablissement_id),
+        etablissement_precedent=(
+            await etablissement_rattache(db, encadreur.etablissement_precedent_id)
+            if encadreur.etablissement_precedent_id
+            else None
+        ),
         version=encadreur.version,
         points=await points.resume(db, utilisateur.id, 20) if actif else None,
     )
@@ -146,6 +151,7 @@ async def modifier_profil(
         raise Refus(MESSAGE_VERSION, 409)
     avant: dict[str, str | None] = {}
     apres: dict[str, str | None] = {}
+    a_revalider = False
     if "telephone" in entree.model_fields_set and entree.telephone is None and utilisateur.telephone:
         raise Refus("Ton téléphone est obligatoire : remplace-le plutôt que de l'effacer.")
     if "telephone" in entree.model_fields_set and entree.telephone != utilisateur.telephone:
@@ -155,13 +161,17 @@ async def modifier_profil(
         utilisateur.telephone = entree.telephone
     if entree.etablissement_id and entree.etablissement_id != encadreur.etablissement_id:
         await etablissement_actif(db, entree.etablissement_id)
-        # Spec 033 : le rattachement suit l'établissement (un seul club par encadreur).
-        from app.clubs.affiliations import changer_etablissement_encadreur
-
-        await changer_etablissement_encadreur(db, utilisateur, encadreur, entree.etablissement_id, adresse_ip)
         avant["etablissement_id"], apres["etablissement_id"] = (
             str(encadreur.etablissement_id), str(entree.etablissement_id)
         )  # fmt: skip
+        if encadreur.etat is EtatVerification.actif:
+            # Spec 077 : l'équipe avait validé la personne dans son ancien établissement ; elle valide le nouveau.
+            a_revalider = True
+            encadreur.etat = EtatVerification.en_attente
+            encadreur.etablissement_precedent_id = encadreur.etablissement_id
+            encadreur.demande_le = datetime.now(UTC)
+            encadreur.decide_le = None
+            encadreur.decide_par = None
         encadreur.etablissement_id = entree.etablissement_id
     fonction = entree.fonction or encadreur.fonction
     precision = (
@@ -181,8 +191,14 @@ async def modifier_profil(
         # Le verrou optimiste ne voit que les colonnes du profil : le téléphone seul doit aussi faire monter la version.
         encadreur.modifie_le = datetime.now(UTC)
         await _ecrire(db)
+        if "etablissement_id" in apres:
+            # Après l'écriture du profil : le club quitté se recalcule sans cet encadrant.
+            from app.clubs.affiliations import quitter_clubs
+
+            await quitter_clubs(db, utilisateur, adresse_ip)
         journaliser(
-            db, "profil_encadreur_modifie", utilisateur, cible_type="utilisateur", cible_id=utilisateur.id,
+            db, "encadreur_change_etablissement" if a_revalider else "profil_encadreur_modifie", utilisateur,
+            cible_type="utilisateur", cible_id=utilisateur.id,
             perimetre=await _dre(db, encadreur.etablissement_id), details={"avant": avant, "apres": apres},
             adresse_ip=adresse_ip,
         )  # fmt: skip

@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 from app.admin.models import JournalAudit
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatClub
 from app.eleves.models import Eleve
-from app.encadreurs.models import Encadreur
+from app.encadreurs.models import Encadreur, EtatVerification
 from tests.activation import ajouter_eleves, ajouter_encadreur, peupler, recalculer
 from tests.conftest import connecter_admin
 
@@ -211,6 +211,26 @@ def test_sans_club_les_eleves_et_encadreurs_rejoignent_le_garde(
     deplace = en_base(lambda db: db.get(Encadreur, encadreur))
     assert (deplace.etablissement_id, deplace.version) == (garde, 2)
     assert clubs_de(en_base, garde) == clubs_de(en_base, absorbe) == []
+
+
+def test_un_encadreur_en_revalidation_suit_aussi_la_fusion(
+    national: TestClient, en_base: Callable[..., Any], paire: tuple[UUID, UUID]
+) -> None:
+    """Spec 077 : la fusion laisse un encadrant actif, et l'ancien établissement d'une revalidation suit le gardé."""
+    garde, absorbe = paire
+    actif = ajouter_encadreur(en_base, absorbe)
+    en_attente = ajouter_encadreur(en_base, garde, etat=EtatVerification.en_attente, rattache=False)
+    en_base(
+        lambda db: db.execute(
+            update(Encadreur).where(Encadreur.utilisateur_id == en_attente).values(etablissement_precedent_id=absorbe)
+        )
+    )
+
+    assert fusionner(national, GARDE, ABSORBE).status_code == 200
+
+    assert en_base(lambda db: db.get(Encadreur, actif)).etat is EtatVerification.actif
+    assert en_base(lambda db: db.get(Encadreur, actif)).etablissement_precedent_id is None
+    assert en_base(lambda db: db.get(Encadreur, en_attente)).etablissement_precedent_id == garde
 
 
 def test_le_club_en_constitution_de_labsorbe_rejoint_le_garde_sans_club(

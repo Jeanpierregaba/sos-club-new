@@ -74,6 +74,8 @@ class EspaceEncadreur(BaseModel):
     email: str | None
     telephone: str | None
     etablissement: EtablissementRattache
+    # Spec 077 : l'établissement où il avait été validé, tant que son changement attend ou a été refusé.
+    etablissement_precedent: EtablissementRattache | None = None
     version: int
     # Seulement pour un compte actif : rien n'est gagné avant la vérification.
     points: ResumePoints | None
@@ -109,6 +111,8 @@ class DemandeEncadreur(BaseModel):
     discipline: str | None
     commune: str | None = None
     etablissement: EtablissementRattache
+    # Spec 077 : rempli pour un changement d'établissement, vide pour une inscription.
+    etablissement_precedent: EtablissementRattache | None = None
     etat: EtatVerification
     demande_le: datetime
     decide_le: datetime | None

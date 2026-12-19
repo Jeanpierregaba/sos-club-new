@@ -20,7 +20,7 @@ from app.clubs.models import Adhesion, EtatAdhesion
 from app.comptes import effacement
 from app.comptes.models import Role, Session, StatutCompte, Utilisateur
 from app.eleves.models import Eleve, FicheEleve, FicheEleveAxe, FicheEleveParcours
-from app.encadreurs.models import Encadreur, Fonction
+from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.moderation.models import Contenu, EtatContenu
 from app.notifications.models import Notification
 from app.referentiel.models import Axe
@@ -372,6 +372,32 @@ def test_un_encadreur_et_un_visiteur_sont_effaces_aussi(
     for utilisateur in (encadreur, visiteur):
         effacee = compte(en_base, utilisateur.id)
         assert (effacee.statut, effacee.email) == (StatutCompte.efface, None)
+
+
+def test_un_encadrant_refuse_apres_un_changement_detablissement_est_efface(
+    client: TestClient, creer_encadreur: Callable[..., Utilisateur], en_base: Callable[..., Any]
+) -> None:
+    """Spec 077 : un refus garde toujours un motif (contrainte de la table) ; le texte de l'équipe disparaît."""
+    encadreur = creer_encadreur("prof")
+    en_base(
+        lambda db: db.execute(
+            update(Encadreur)
+            .where(Encadreur.utilisateur_id == encadreur.id)
+            .values(
+                etat=EtatVerification.refuse,
+                motif_refus="Inconnu au lycée",
+                etablissement_precedent_id=Encadreur.etablissement_id,
+            )
+        )
+    )
+    assert demander(connecter(client, "prof")).status_code == 200
+    echoir(en_base, encadreur.id)
+
+    assert tache(en_base) == 1
+
+    profil = en_base(lambda db: db.get(Encadreur, encadreur.id, populate_existing=True))
+    assert (profil.motif_refus, profil.etablissement_precedent_id) == ("Compte effacé", None)
+    assert compte(en_base, encadreur.id).statut == StatutCompte.efface
 
 
 # Ce qui reste, sans nom ---------------------------------------------------------------------------------------

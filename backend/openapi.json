@@ -26919,6 +26919,16 @@
           "etablissement": {
             "$ref": "#/components/schemas/EtablissementRattache"
           },
+          "etablissement_precedent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtablissementRattache"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "etat": {
             "$ref": "#/components/schemas/EtatVerification"
           },
@@ -29123,6 +29133,16 @@
           },
           "etablissement": {
             "$ref": "#/components/schemas/EtablissementRattache"
+          },
+          "etablissement_precedent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtablissementRattache"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "version": {
             "type": "integer",
@@ -39070,6 +39090,16 @@
           },
           "etablissement": {
             "$ref": "#/components/schemas/EtablissementRattache"
+          },
+          "etablissement_precedent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtablissementRattache"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "etat": {
             "$ref": "#/components/schemas/EtatVerification"

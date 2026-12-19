@@ -64,7 +64,10 @@ async def eligible(db: AsyncSession, utilisateur: Utilisateur) -> bool:
         return utilisateur.email_confirme_le is not None
     if utilisateur.role is Role.encadreur:
         encadreur = await db.get(Encadreur, utilisateur.id)
-        return encadreur is not None and encadreur.etat is EtatVerification.actif
+        # Spec 077 : un changement d'établissement à valider ne retire pas sa confiance à une adresse déjà validée.
+        return encadreur is not None and (
+            encadreur.etat is EtatVerification.actif or encadreur.etablissement_precedent_id is not None
+        )
     return False
 
 

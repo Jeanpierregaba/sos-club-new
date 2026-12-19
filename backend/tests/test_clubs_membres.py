@@ -168,13 +168,13 @@ def test_un_president_ne_change_pas_detablissement_avant_un_successeur(
     assert president.etablissement_id == club.etablissement_id
 
 
-def test_un_encadreur_qui_change_detablissement_suit_son_etablissement(
+def test_un_encadreur_qui_change_detablissement_quitte_son_club_sans_rejoindre_le_nouveau(
     client: TestClient,
     club: Any,
     creer_encadreur: Callable[..., Utilisateur],
     en_base: Callable[..., Any],
 ) -> None:
-    """Spec 033 : un seul club par encadrant ; son rattachement suit l'établissement de son profil."""
+    """Spec 077 : le rattachement au nouveau club attend la validation de l'équipe."""
     prof = creer_encadreur("prof", etablissement_id=club.etablissement_id)
     local = rattacher(en_base, prof, club)
     savanes = etablissement_de(en_base, "savanes")
@@ -192,5 +192,4 @@ def test_un_encadreur_qui_change_detablissement_suit_son_etablissement(
     ).all()
     assert {(ligne.id == local.id, ligne.etat, ligne.etablissement_id) for ligne in lignes} == {
         (True, EtatRattachement.retire, club.etablissement_id),
-        (False, EtatRattachement.actif, savanes),
     }
