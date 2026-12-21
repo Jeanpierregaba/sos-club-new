@@ -16,8 +16,9 @@ from app.clubs.models import Club
 from app.clubs.verification import compter_en_attente as compter_clubs_en_attente
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.encadreurs.verification import compter_en_attente as compter_encadreurs_en_attente
-from app.moderation.decisions import compter_en_attente as compter_contenus_en_attente
-from app.moderation.models import Contenu, EtatContenu
+from app.moderation.file import a_moderer
+from app.moderation.file import compter_en_attente as compter_contenus_en_attente
+from app.moderation.models import Contenu
 from app.points.service import semestre_en_cours
 from app.quiz.models import EtatTentative, TentativeQuiz
 from app.referentiel.models import Dre, Etablissement, StatutEtablissement
@@ -73,9 +74,7 @@ async def calculer(db: AsyncSession, acces: Acces) -> TableauDeBord:
     )
     clubs_actifs = await db.scalar(select(func.count()).select_from(Club).where(en_service()))
     # Des chiffres nationaux, sans donnée personnelle : la file elle-même reste soumise à ses droits.
-    contenus_en_attente = await db.scalar(
-        select(func.count()).select_from(Contenu).where(Contenu.etat == EtatContenu.en_attente)
-    )
+    contenus_en_attente = await db.scalar(select(func.count()).select_from(Contenu).where(a_moderer()))
     # Les parties de test des collaborateurs ne comptent pas.
     quiz_joues = await db.scalar(
         select(func.count())

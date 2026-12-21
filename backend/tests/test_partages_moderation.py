@@ -1,5 +1,5 @@
-"""Décisions sur les partages d'articles (spec 044) : +10 ou +50 au registre à l'approbation seulement, part du club,
-refus sans point, ni correction ni retrait, droit `partages:approuver` et périmètre DRE.
+"""Décisions sur les partages déclarés avant la spec 078, encore en attente : +10 ou +50 au registre à l'approbation
+seulement, part du club, refus sans point, pas de correction, droit `partages:approuver` et périmètre DRE.
 
 Écrits avant le code : la modération crédite des points (docs/TESTING.md)."""
 
@@ -20,13 +20,19 @@ from tests.commentaires import (
     notifications,
     publier_article,
 )
-from tests.partages import PARTAGES_MOI, declare, moderateur_partages
+from tests.partages import PARTAGES_MOI, declare, moderateur_partages, sans_validation_d_office
 
 pytestmark = [pytest.mark.usefixtures("annuaire"), pytest.mark.eleves_membres]
 
 
 @pytest.fixture
-def scene(client: TestClient, creer_eleve: Callable[..., Utilisateur], creer_collaborateur: Callable[..., Any]) -> Any:
+def scene(
+    client: TestClient,
+    creer_eleve: Callable[..., Utilisateur],
+    creer_collaborateur: Callable[..., Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> Any:
+    sans_validation_d_office(monkeypatch)
     redactrice = creer_eleve()
     lecteur = creer_eleve("eleve2", affiche="Kofi des Plateaux")
     navigateur_redactrice = connecter(client, "eleve1")
@@ -105,13 +111,10 @@ def test_un_refus_ne_rapporte_rien_et_montre_son_motif(scene: Any, en_base: Call
     assert (mien["etat"], mien["motif"], mien["points"]) == ("refuse", "Le lien ne s'ouvre pas.", None)
 
 
-def test_un_partage_ne_se_corrige_ni_ne_se_retire(scene: Any) -> None:
+def test_un_partage_ne_se_corrige_pas(scene: Any) -> None:
     partage = declare(scene["nav_lecteur"], scene["adresse"], "facebook")
 
     assert decider(scene["admin"], partage["id"], "corriger", "Autre lien.").status_code == 409
-    decider(scene["admin"], partage["id"], "approuver")
-    assert decider(scene["admin"], partage["id"], "depublier", "Retrait.").status_code != 200
-    assert scene["admin"].get(f"{FILE}/{partage['id']}").json()["etat"] == "publie"
 
 
 def test_une_deuxieme_approbation_ne_credite_pas_deux_fois(scene: Any, en_base: Callable[..., Any]) -> None:

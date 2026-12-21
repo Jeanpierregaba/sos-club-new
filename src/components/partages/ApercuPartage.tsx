@@ -29,7 +29,8 @@ export function ApercuPartage({ champs }: { champs: Record<string, string> }) {
       )}
       <p className="text-sm text-muted-foreground">
         Ouvre la publication et vérifie qu'elle existe, qu'elle est visible et qu'elle relaie bien
-        cet article. Sinon, refuse avec un motif : la personne pourra déclarer un autre lien.
+        cet article. Sinon, retire le partage (ou refuse-le s'il attend encore) avec un motif : la
+        personne pourra déclarer un autre lien.
       </p>
     </div>
   );

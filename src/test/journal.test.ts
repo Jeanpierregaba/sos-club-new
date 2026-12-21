@@ -135,8 +135,8 @@ describe("libellés du journal d'audit", () => {
     for (const type of TYPES)
       for (const etape of ["soumis", "approuve", "refuse"])
         expect(ACTIONS_JOURNAL).toHaveProperty(`${type}_${etape}`);
-    // Un contenu qui se retire du site se republie (spec 074).
-    for (const type of TYPES.filter((t) => `${t}_depublie` in ACTIONS_JOURNAL))
+    // Un contenu qui se retire du site se republie (spec 074), sauf un partage : ses points sont annulés (spec 078).
+    for (const type of TYPES.filter((t) => t !== "partage" && `${t}_depublie` in ACTIONS_JOURNAL))
       expect(ACTIONS_JOURNAL).toHaveProperty(`${type}_republie`);
   });
 });

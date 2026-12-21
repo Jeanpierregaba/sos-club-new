@@ -132,3 +132,17 @@ droit d'approuver ce type (et le droit du domaine, pour l'agenda) peut :
 
 Si l'auteur préparait déjà une nouvelle version au moment du retrait, seul le renvoi pour correction reste possible,
 pour ne jamais écraser son travail.
+
+## Note (2026-12-21, spec 078)
+
+Le partage rejoint le commentaire parmi les types publiés d'office ([ADR-0023](0023-partages-valides-d-office.md)).
+`publication_d_office` décide seul de ce qui est « à modérer » : ces types ne sont ni dans la file, ni dans la pastille
+du menu, ni dans les compteurs du tableau de bord, et se lisent dans l'onglet « Commentaires et partages ». Trois
+réglages de plus :
+
+- `crediter` reçoit un modérateur absent (`None`) quand le type est publié d'office ;
+- `retrait_par_approbation` : « <domaine> : approuver » suffit pour retirer, quand le domaine n'a pas de « dépublier » ;
+- `republication` : faux pour un partage, dont le retrait a annulé les points.
+
+La file, ses filtres et ses compteurs sont dans `moderation/file.py`, séparés des décisions. Elle va du plus récent au
+plus ancien par défaut, par pages de 50.

@@ -51,7 +51,7 @@ class PartageAuteur(BaseModel):
     reseau: ReseauPartage
     lien: str
     nature: Nature
-    etat: Literal["en_attente", "approuve", "refuse"]
+    etat: Literal["en_attente", "approuve", "refuse", "retire"]
     motif: str | None
     points: int | None
     declare_le: datetime

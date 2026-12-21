@@ -968,7 +968,7 @@ export const retirerCommentaire = (id: string) =>
 export const retirerCommentaireEquipe = (id: string, motif: string) =>
   envoyerJson<void>(`/api/admin/commentaires/${id}/retirer`, { motif });
 
-// Partages d'articles vérifiés (spec 044) -----------------------------------------------------------------------
+// Partages d'articles (specs 044 et 078) -----------------------------------------------------------------------
 
 export type ReseauPartage = Schemas["ReseauPartage"];
 export type PartageAuteur = Schemas["PartageAuteur"];
@@ -1016,7 +1016,7 @@ export async function chargerCarteClassement(options: OptionsCarteClassement): P
 }
 
 const MODERATION = "/api/admin/moderation";
-export const chargerFileModeration = (filtres: Record<string, string | undefined> = {}) =>
+export const chargerFileModeration = (filtres: Record<string, string | number | undefined> = {}) =>
   requeteApi<FileModeration>(avecParametres(MODERATION, filtres));
 export const chargerApercuModeration = (id: string) =>
   requeteApi<ApercuModeration>(`${MODERATION}/${id}`);

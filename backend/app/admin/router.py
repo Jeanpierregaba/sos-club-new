@@ -91,7 +91,7 @@ from app.eleves import fiche as fiche_eleve
 from app.eleves.schemas_fiche import FicheSortie
 from app.encadreurs.verification import compter_en_attente as compter_encadreurs_en_attente
 from app.maintenance.service import annonce_active
-from app.moderation.decisions import compter_en_attente as compter_contenus_en_attente
+from app.moderation.file import compter_en_attente as compter_contenus_en_attente
 from app.moderation.models import EtatContenu
 from app.referentiel.models import Dre
 

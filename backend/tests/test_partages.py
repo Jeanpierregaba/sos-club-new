@@ -1,7 +1,7 @@
 """Déclaration des partages d'articles (spec 044, R17) : la nature selon l'auteur de l'article, l'article publié,
 le lien vérifiable, une fois par réseau ou par article, 3 déclarations par jour, et les droits.
 
-Écrits avant le code : aucun point sans vérification, rien de public (docs/RULES.md, docs/TESTING.md)."""
+Écrits avant le code : rien de public (docs/RULES.md, docs/TESTING.md)."""
 
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -17,7 +17,15 @@ from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.encadreurs.models import EtatVerification
 from app.moderation.models import Contenu
 from tests.commentaires import ARTICLES, connecter, decider, publier_article
-from tests.partages import LIENS, PARTAGES_MOI, declare, declarer, etat_article, moderateur_partages
+from tests.partages import (
+    LIENS,
+    PARTAGES_MOI,
+    declare,
+    declarer,
+    etat_article,
+    moderateur_partages,
+    sans_validation_d_office,
+)
 
 pytestmark = pytest.mark.usefixtures("annuaire")
 
@@ -45,12 +53,12 @@ def _partages(en_base: Callable[..., Any]) -> int:
 # Nature et état -------------------------------------------------------------------------------------------------
 
 
-def test_un_lecteur_declare_une_republication_en_attente(scene: Any) -> None:
+def test_un_lecteur_declare_une_republication_validee(scene: Any) -> None:
     partage = declare(scene["lecteur"], scene["adresse"], "facebook")
 
     assert partage["nature"] == "republication"
     assert partage["reseau"] == "facebook"
-    assert partage["etat"] == "en_attente"
+    assert partage["etat"] == "approuve"
     assert partage["points"] is None
 
 
@@ -165,21 +173,24 @@ def test_deux_publications_facebook_distinctes_par_leur_identifiant(scene: Any) 
         scene["redactrice"], scene["adresse"], "facebook", "https://www.facebook.com/story.php?story_fbid=2&id=9"
     )
 
-    assert autre["etat"] == "en_attente"
+    assert autre["etat"] == "approuve"
 
 
-def test_trois_declarations_en_attente_ferment_le_formulaire(scene: Any, en_base: Callable[..., Any]) -> None:
-    for reseau in ("facebook", "instagram", "tiktok"):
-        declare(scene["redactrice"], scene["adresse"], reseau)
-    # Le lendemain, le plafond du jour repart, mais les trois déclarations attendent toujours leur vérification.
+def test_danciennes_declarations_en_attente_ne_bloquent_plus(
+    scene: Any, en_base: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    with monkeypatch.context() as avant:
+        sans_validation_d_office(avant)
+        for reseau in ("facebook", "instagram", "tiktok"):
+            declare(scene["redactrice"], scene["adresse"], reseau)
     en_base(
         lambda db: db.execute(
             update(Contenu).where(Contenu.type == "partage").values(cree_le=func.now() - text("interval '1 day'"))
         )
     )
 
-    assert etat_article(scene["redactrice"], scene["adresse"]).json()["restantes_aujourdhui"] == 0
-    assert declarer(scene["redactrice"], scene["adresse"], "linkedin").status_code == 409
+    assert etat_article(scene["redactrice"], scene["adresse"]).json()["restantes_aujourdhui"] == 3
+    assert declarer(scene["redactrice"], scene["adresse"], "linkedin").status_code == 201
 
 
 def test_un_lien_deja_declare_est_refuse_meme_par_une_autre_personne(scene: Any) -> None:
@@ -208,21 +219,19 @@ def test_une_republication_ne_se_declare_quune_fois_par_article(scene: Any) -> N
     assert declarer(scene["lecteur"], scene["adresse"], "instagram").status_code == 409
 
 
-def test_un_refus_libere_le_reseau_et_le_lien(scene: Any) -> None:
+def test_un_retrait_libere_le_reseau_et_le_lien(scene: Any) -> None:
     partage = declare(scene["redactrice"], scene["adresse"], "facebook")
-    assert decider(scene["admin"], partage["id"], "refuser", "Le lien ne s'ouvre pas.").status_code == 200
+    assert decider(scene["admin"], partage["id"], "depublier", "Le lien ne s'ouvre pas.").status_code == 200
 
-    again = declare(scene["redactrice"], scene["adresse"], "facebook")
-
-    assert again["etat"] == "en_attente"
+    assert declare(scene["redactrice"], scene["adresse"], "facebook")["etat"] == "approuve"
 
 
 # Plafond du jour ------------------------------------------------------------------------------------------------
 
 
-def test_trois_declarations_par_jour_refus_compris(scene: Any) -> None:
+def test_trois_declarations_par_jour_retraits_compris(scene: Any) -> None:
     premiere = declare(scene["redactrice"], scene["adresse"], "facebook")
-    assert decider(scene["admin"], premiere["id"], "refuser", "Lien privé.").status_code == 200
+    assert decider(scene["admin"], premiere["id"], "depublier", "Lien privé.").status_code == 200
     declare(scene["redactrice"], scene["adresse"], "instagram")
     declare(scene["redactrice"], scene["adresse"], "tiktok")
 

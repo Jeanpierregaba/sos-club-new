@@ -122,7 +122,7 @@ def eleve1(en_base: Callable[..., Any]) -> Utilisateur:
 # File ----------------------------------------------------------------------------------------------------------
 
 
-def test_la_file_montre_les_contenus_en_attente_des_plus_anciens_aux_plus_recents(
+def test_la_file_montre_les_contenus_en_attente_des_plus_recents_aux_plus_anciens(
     moderateur: TestClient, auteur: Navigateur
 ) -> None:
     premier = soumettre(auteur, titre="Premier article")
@@ -133,8 +133,8 @@ def test_la_file_montre_les_contenus_en_attente_des_plus_anciens_aux_plus_recent
 
     assert file.status_code == 200, file.text
     contenus = file.json()["contenus"]
-    assert [c["id"] for c in contenus] == [premier["id"], second["id"]]
-    assert contenus[0]["titre"] == "Premier article"
+    assert [c["id"] for c in contenus] == [second["id"], premier["id"]]
+    assert contenus[0]["titre"] == "Second article"
     # Le modérateur voit qui écrit : nom complet, profil, établissement et DRE.
     assert contenus[0]["auteur"]["nom"] == "Jean Kodjo"
     assert contenus[0]["auteur"]["profil"] == "eleve"

@@ -50,7 +50,7 @@ def cles(rapport: Rapport, auteur_id: UUID) -> tuple[str, str | None]:
     )
 
 
-async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID) -> None:
+async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID | None) -> None:
     rapport = await db.get(Rapport, contenu.id)
     assert rapport is not None
     if rapport.doublon_de_id is not None:

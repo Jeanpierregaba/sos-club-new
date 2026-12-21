@@ -129,7 +129,7 @@ const CONTENUS_MODERES: [code: string, libelle: string, accord: "" | "e", etapes
   ["actualite", "Actualité du club", "e", MODIFIABLE],
   ["fiche_club", "Fiche du club", "e", ["soumis", "approuve", "refuse", "retire"]],
   ["evenement", "Événement", "", PUBLIE],
-  ["partage", "Partage", "", ["soumis", "approuve", "refuse"]],
+  ["partage", "Partage", "", ["soumis", "approuve", "publie_d_office", "refuse", "depublie"]],
   ["forum", "Forum public", "", PUBLIE],
   [
     "message_forum",

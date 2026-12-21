@@ -42,9 +42,9 @@ const declare: PartageAuteur = {
   reseau: "facebook",
   lien: "https://facebook.com/ama/posts/1",
   nature: "partage",
-  etat: "en_attente",
+  etat: "approuve",
   motif: null,
-  points: null,
+  points: 50,
   declare_le: "2026-11-19T10:00:00Z",
 };
 
@@ -99,7 +99,7 @@ describe("PartagerArticle", () => {
       "facebook",
       "https://facebook.com/ama/posts/1",
     );
-    expect(await screen.findByRole("status")).toHaveTextContent(/vérifié par l'équipe/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/validé : \+50 points/);
     expect(await screen.findByText(/Déjà déclaré : Facebook/)).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: "Facebook" })).not.toBeInTheDocument();
   });
@@ -124,7 +124,23 @@ describe("PartagerArticle", () => {
     api.chargerEtatPartages.mockResolvedValue({ ...libre, restantes_aujourdhui: 0 });
     await afficher();
 
-    expect(await screen.findByText(/3 par jour, et 3 en attente/)).toBeInTheDocument();
+    expect(await screen.findByText(/3 par jour\. Reviens demain/)).toBeInTheDocument();
+  });
+
+  it("dit qu'un partage est validé, sans promettre de points quand il n'en rapporte pas", async () => {
+    api.chargerMoi.mockResolvedValue(eleve);
+    api.declarerPartage.mockResolvedValue({ ...declare, points: null });
+    await afficher();
+
+    fireEvent.change(await screen.findByLabelText("Réseau"), { target: { value: "facebook" } });
+    fireEvent.change(screen.getByLabelText("Lien de ta publication"), {
+      target: { value: "https://facebook.com/ama/posts/1" },
+    });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /Déclarer/ })));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      /^Merci ! Ton partage est validé\.$/,
+    );
   });
 
   it("montre le refus de l'API", async () => {

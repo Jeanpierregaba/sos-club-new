@@ -30,6 +30,7 @@ from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.forums.models import Forum
 from app.moderation.models import VersionContenu
 from app.quiz.models import Quiz
+from app.recherche import contient
 from app.referentiel.models import Etablissement, Iesg
 
 # « aucun » : les opérations sans auteur (tâches automatiques, demandes d'effacement).
@@ -55,16 +56,6 @@ class Filtres:
     concerne: UUID | None = None
     cible_type: str | None = None
     cible_id: str | None = None
-
-
-def _motif(texte: str) -> str:
-    """Le texte cherché, au milieu de n'importe quoi : ses `%` et `_` se cherchent tels quels."""
-    echappe = texte.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{echappe}%"
-
-
-def _sans_accents(colonne: ColumnElement) -> ColumnElement:
-    return func.lower(func.unaccent(colonne))
 
 
 def _conditions_de_base(c: Any, f: Filtres) -> list[ColumnElement]:
@@ -109,7 +100,7 @@ def _conditions_de_contexte(c: Any, f: Filtres) -> list[ColumnElement]:
             " ", c.auteur_libelle, c.auteur_pseudonyme, c.concerne_prenom, c.concerne_nom, c.concerne_identifiant,
             c.concerne_pseudonyme, c.club_nom, c.etablissement_nom, c.iesg_nom, c.cible_libelle, _valeurs(c.details),
         )  # fmt: skip
-        conditions.append(_sans_accents(texte).like(_sans_accents(literal(_motif(f.q), Text)), escape="\\"))
+        conditions.append(contient(texte, f.q))
     return conditions
 
 

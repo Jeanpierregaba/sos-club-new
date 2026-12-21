@@ -6,6 +6,8 @@ import { BrouillonEquipe } from "@/components/admin/BrouillonEquipe";
 import { DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { Pages } from "@/components/admin/filtres/Pages";
+import { FiltresModeration } from "@/components/admin/moderation/FiltresModeration";
 import { EtatContenu } from "@/components/articles/EtatContenu";
 import { GaleriePhotos } from "@/components/articles/Photos";
 import { TexteArticle } from "@/components/articles/TexteArticle";
@@ -28,6 +30,7 @@ import {
   plageEvenement,
 } from "@/lib/agenda";
 import { peut, peutVoirInscrits } from "@/lib/admin";
+import { chargerAnnuaireUneFois } from "@/lib/annuaire";
 import {
   abandonnerBrouillonEquipe,
   chargerApercuModeration,
@@ -50,58 +53,21 @@ import {
   type RapportModeration,
   urlDocumentModeration,
   urlPhotoModeration,
-  type EtatContenu as Etat,
 } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
 import { nomDuReseau } from "@/lib/partages";
 import { ApercuPartage } from "@/components/partages/ApercuPartage";
-import { actionsRetire } from "@/lib/moderation";
+import {
+  actionsRetire,
+  changerDOnglet,
+  lireRecherche,
+  ONGLETS_MODERATION,
+  parametresApi,
+  type RechercheModeration,
+} from "@/lib/moderation";
 import { MODELES } from "@/lib/rapports";
 
-type Recherche = {
-  etat?: Etat | undefined;
-  type?: TypeContenu | undefined;
-  axe?: string | undefined;
-  profil?: "eleve" | "encadreur" | undefined;
-  dre?: string | undefined;
-  club?: string | undefined;
-  du?: string | undefined;
-  au?: string | undefined;
-};
 type Decision = "corriger" | "refuser" | "depublier" | "renvoyer";
-// Les types du moteur de modération (specs 023, 025 et 026).
-type TypeContenu =
-  | "article"
-  | "commentaire"
-  | "actualite"
-  | "fiche_club"
-  | "rapport_activite"
-  | "rapport_mensuel"
-  | "bilan_semestriel"
-  | "evenement"
-  | "partage"
-  | "forum"
-  | "message_forum"
-  | "article_equipe";
-const TYPES: { code: TypeContenu; libelle: string }[] = [
-  { code: "article", libelle: "Articles" },
-  { code: "actualite", libelle: "Actualités des clubs" },
-  { code: "fiche_club", libelle: "Fiches des clubs" },
-  { code: "commentaire", libelle: "Commentaires" },
-  // Spec 038 : privés, approuvés sans publication.
-  { code: "rapport_activite", libelle: "Rapports d'activité" },
-  { code: "rapport_mensuel", libelle: "Rapports mensuels" },
-  { code: "bilan_semestriel", libelle: "Bilans semestriels" },
-  // Spec 041 : décidés avec le droit « agenda : approuver ».
-  { code: "evenement", libelle: "Événements de l'agenda" },
-  // Spec 044 : décidés avec le droit « partages : approuver ».
-  { code: "partage", libelle: "Partages déclarés" },
-  // Spec 058 : les forums publics et chacun de leurs messages.
-  { code: "forum", libelle: "Forums publics" },
-  { code: "message_forum", libelle: "Messages des forums" },
-  // Spec 061 : décidés avec le droit « Contenus : approuver ».
-  { code: "article_equipe", libelle: "Articles de l'équipe" },
-];
 const BADGES: Partial<Record<string, string>> = {
   commentaire: "Commentaire",
   forum: "Forum public",
@@ -115,15 +81,6 @@ const BADGES: Partial<Record<string, string>> = {
   partage: "Partage",
   article_equipe: "Article de l'équipe",
 };
-
-const ONGLETS: { etat: Etat; libelle: string }[] = [
-  { etat: "en_attente", libelle: "À modérer" },
-  { etat: "publie", libelle: "Publiés" },
-  { etat: "a_corriger", libelle: "À corriger" },
-  { etat: "refuse", libelle: "Refusés" },
-  { etat: "depublie", libelle: "Retirés" },
-];
-const ETATS = new Set<string>(ONGLETS.map((o) => o.etat));
 
 const CHAMPS: { cle: string; libelle: string }[] = [
   { cle: "titre", libelle: "Titre" },
@@ -159,49 +116,18 @@ const DECISIONS: Record<Decision, { titre: string; bouton: string; aide: string 
 };
 
 export const Route = createFileRoute("/_connecte/admin/moderation")({
-  validateSearch: (search: Record<string, unknown>): Recherche => {
-    const etat =
-      typeof search["etat"] === "string" && ETATS.has(search["etat"]) ? search["etat"] : null;
-    const axe = typeof search["axe"] === "string" ? search["axe"] : null;
-    const dre = typeof search["dre"] === "string" ? search["dre"] : null;
-    const profil =
-      search["profil"] === "eleve" || search["profil"] === "encadreur" ? search["profil"] : null;
-    const type = TYPES.find((t) => t.code === search["type"])?.code ?? null;
-    const club = typeof search["club"] === "string" ? search["club"].slice(0, 100) : null;
-    const jour = (v: unknown) =>
-      typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null;
-    const du = jour(search["du"]);
-    const au = jour(search["au"]);
-    return {
-      ...(etat && etat !== "en_attente" ? { etat: etat as Etat } : {}),
-      ...(type ? { type } : {}),
-      ...(axe ? { axe } : {}),
-      ...(profil ? { profil } : {}),
-      ...(dre ? { dre } : {}),
-      ...(club ? { club } : {}),
-      ...(du ? { du } : {}),
-      ...(au ? { au } : {}),
-    };
-  },
+  validateSearch: lireRecherche,
   beforeLoad: ({ context }) => {
     if (!peut(context.admin, "moderation", "consulter")) throw redirect({ to: "/admin" });
   },
   loaderDeps: ({ search }) => search,
   loader: async ({ deps }) => {
-    const [file, axes] = await Promise.all([
-      chargerFileModeration({
-        etat: deps.etat ?? "en_attente",
-        type: deps.type,
-        axe: deps.axe,
-        profil: deps.profil,
-        dre: deps.dre,
-        club: deps.club,
-        du: deps.du,
-        au: deps.au,
-      }),
+    const [file, axes, annuaire] = await Promise.all([
+      chargerFileModeration(parametresApi(deps)),
       chargerAxes().catch(() => []),
+      chargerAnnuaireUneFois(),
     ]);
-    return { file, axes };
+    return { file, axes, annuaire };
   },
   gcTime: 0,
   errorComponent: ServiceIndisponible,
@@ -210,10 +136,12 @@ export const Route = createFileRoute("/_connecte/admin/moderation")({
 
 function Moderation() {
   const { admin, catalogue } = Route.useRouteContext();
-  const { file, axes } = Route.useLoaderData();
+  const { file, axes, annuaire } = Route.useLoaderData();
   const recherche = Route.useSearch();
-  const etat = recherche.etat ?? "en_attente";
+  const onglet = recherche.etat ?? "en_attente";
   const navigate = useNavigate({ from: "/admin/moderation" });
+  const filtrer = (changement: Partial<RechercheModeration>) =>
+    void navigate({ search: (avant) => ({ ...avant, ...changement, page: undefined }) });
   const [ouvert, setOuvert] = useState<string | null>(null);
   const libelleAxe = (code: string | null | undefined) =>
     axes.find((a) => a.code === code)?.libelle ?? code ?? "";
@@ -221,135 +149,55 @@ function Moderation() {
   return (
     <div className="space-y-6">
       <EnTeteAdmin sur="Publications" bleu="Centre de" vert="modération">
-        Relis chaque contenu avant sa publication : rien n'est visible sur le site sans ta
-        validation. L'approbation crédite les points de l'auteur, une seule fois.
+        Relis chaque contenu avant sa publication : l'approbation crédite les points de l'auteur,
+        une seule fois. Les commentaires et les partages, eux, sont validés d'office : tu peux les
+        retirer après coup.
         {admin.perimetre_dre &&
           ` Tu vois les contenus des auteurs de la DRE ${catalogue.dre[admin.perimetre_dre]}.`}
       </EnTeteAdmin>
 
       <nav aria-label="États" className="flex flex-wrap gap-2">
-        {ONGLETS.map((o) => (
+        {ONGLETS_MODERATION.map((o) => (
           <Link
-            key={o.etat}
+            key={o.code}
             to="/admin/moderation"
-            search={{ ...recherche, etat: o.etat === "en_attente" ? undefined : o.etat }}
+            // Lue au clic, pas à l'affichage : un filtre effacé pendant un chargement ne revient pas.
+            search={(avant) => changerDOnglet(lireRecherche(avant), o.code)}
+            aria-current={onglet === o.code ? "page" : undefined}
             className={`rounded-full px-4 py-2 text-sm font-bold ring-1 transition ${
-              etat === o.etat
+              onglet === o.code
                 ? "bg-night text-white ring-night"
                 : "bg-white ring-border hover:ring-night/30"
             }`}
           >
             {o.libelle}
-            {etat === o.etat && ` (${file.total})`}
           </Link>
         ))}
       </nav>
 
-      <div className="flex flex-wrap gap-3">
-        <select
-          aria-label="Filtrer par type"
-          value={recherche.type ?? ""}
-          onChange={(e) =>
-            void navigate({
-              search: {
-                ...recherche,
-                type: (e.target.value || undefined) as Recherche["type"],
-              },
-            })
-          }
-          className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-        >
-          <option value="">Tous les contenus</option>
-          {TYPES.map((t) => (
-            <option key={t.code} value={t.code}>
-              {t.libelle}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filtrer par axe"
-          value={recherche.axe ?? ""}
-          onChange={(e) =>
-            void navigate({ search: { ...recherche, axe: e.target.value || undefined } })
-          }
-          className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-        >
-          <option value="">Tous les axes</option>
-          {axes.map((a) => (
-            <option key={a.code} value={a.code}>
-              {a.libelle}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filtrer par profil"
-          value={recherche.profil ?? ""}
-          onChange={(e) =>
-            void navigate({
-              search: {
-                ...recherche,
-                profil: (e.target.value || undefined) as Recherche["profil"],
-              },
-            })
-          }
-          className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-        >
-          <option value="">Élèves et encadrants</option>
-          <option value="eleve">Élèves</option>
-          <option value="encadreur">Encadrants</option>
-        </select>
-        {/* Un collaborateur de DRE ne voit que la sienne : le filtre ne sert qu'au niveau national. */}
-        {!admin.perimetre_dre && (
-          <select
-            aria-label="Filtrer par DRE"
-            value={recherche.dre ?? ""}
-            onChange={(e) =>
-              void navigate({ search: { ...recherche, dre: e.target.value || undefined } })
-            }
-            className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-          >
-            <option value="">Toutes les DRE</option>
-            {Object.entries(catalogue.dre).map(([code, nom]) => (
-              <option key={code} value={code}>
-                {nom}
-              </option>
-            ))}
-          </select>
-        )}
-        <FiltreClub
-          valeur={recherche.club ?? ""}
-          onChange={(club) => void navigate({ search: { ...recherche, club: club || undefined } })}
-        />
-        <label className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          Soumis du
-          <input
-            type="date"
-            aria-label="Soumis à partir du"
-            value={recherche.du ?? ""}
-            max={recherche.au}
-            onChange={(e) =>
-              void navigate({ search: { ...recherche, du: e.target.value || undefined } })
-            }
-            className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-          />
-          au
-          <input
-            type="date"
-            aria-label="Soumis jusqu'au"
-            value={recherche.au ?? ""}
-            min={recherche.du}
-            onChange={(e) =>
-              void navigate({ search: { ...recherche, au: e.target.value || undefined } })
-            }
-            className="h-10 rounded-full border bg-white px-4 text-sm font-semibold"
-          />
-        </label>
-      </div>
+      <FiltresModeration
+        recherche={recherche}
+        axes={axes}
+        annuaire={annuaire}
+        dreImposee={admin.perimetre_dre}
+        nomEtablissement={file.contenus[0]?.auteur.etablissement}
+        total={file.total}
+        onChange={filtrer}
+      />
 
       {file.contenus.length === 0 ? (
-        <p className="rounded-3xl bg-white p-6 font-medium text-muted-foreground ring-1 ring-border">
-          {etat === "en_attente" ? "Aucun contenu à modérer pour l'instant." : "Aucun contenu ici."}
-        </p>
+        <div className="space-y-3 rounded-3xl bg-white p-6 font-medium text-muted-foreground ring-1 ring-border">
+          <p>{messageVide(recherche, file.total)}</p>
+          {file.total > 0 && (
+            <Button
+              variant="outline"
+              className="rounded-full font-bold"
+              onClick={() => filtrer({})}
+            >
+              Revenir à la première page
+            </Button>
+          )}
+        </div>
       ) : (
         <ul className="grid gap-3">
           {file.contenus.map((c) => (
@@ -390,7 +238,7 @@ function Moderation() {
                 <p className="text-sm font-semibold text-ink">
                   {c.auteur.nom}{" "}
                   <span className="font-medium text-muted-foreground">
-                    · {c.auteur.profil === "eleve" ? "élève" : "encadreur"}
+                    · {profilAuteur(c.auteur.profil)}
                     {c.auteur.etablissement && ` · ${c.auteur.etablissement}`}
                     {c.auteur.dre_code &&
                       ` · ${catalogue.dre[c.auteur.dre_code] ?? c.auteur.dre_code}`}
@@ -407,6 +255,13 @@ function Moderation() {
         </ul>
       )}
 
+      <Pages
+        page={file.page}
+        total={file.total}
+        parPage={file.par_page}
+        onPage={(page) => void navigate({ search: (avant) => ({ ...avant, page }) })}
+      />
+
       <Apercu
         id={ouvert}
         onFerme={() => setOuvert(null)}
@@ -419,6 +274,19 @@ function Moderation() {
     </div>
   );
 }
+
+function messageVide(
+  { etat, ordre: _o, page: _p, ...filtres }: RechercheModeration,
+  total: number,
+) {
+  if (total > 0) return "Cette page est vide.";
+  if (Object.values(filtres).some(Boolean)) return "Aucun contenu pour ces filtres.";
+  return etat ? "Aucun contenu ici." : "Aucun contenu à modérer pour l'instant.";
+}
+
+const profilAuteur = (profil: string) =>
+  ({ eleve: "élève", encadreur: "encadrant", admin: "équipe", visiteur: "visiteur" })[profil] ??
+  profil;
 
 function Apercu({
   id,
@@ -567,7 +435,7 @@ function Apercu({
           </DialogTitle>
           <DialogDescription>
             {apercu
-              ? `${apercu.auteur.nom} · ${apercu.auteur.profil === "eleve" ? "élève" : "encadreur"}${apercu.auteur.etablissement ? ` · ${apercu.auteur.etablissement}` : ""}`
+              ? `${apercu.auteur.nom} · ${profilAuteur(apercu.auteur.profil)}${apercu.auteur.etablissement ? ` · ${apercu.auteur.etablissement}` : ""}`
               : "Chargement du contenu."}
           </DialogDescription>
         </DialogHeader>
@@ -799,7 +667,9 @@ function Apercu({
                     <li key={i}>
                       <strong>
                         {d.decision === "approuver" && !d.decide_par
-                          ? "Publié d'office"
+                          ? partage
+                            ? "Validé d'office"
+                            : "Publié d'office"
                           : d.republication
                             ? "Republié"
                             : LIBELLES_DECISIONS[d.decision]}
@@ -849,7 +719,7 @@ function Apercu({
                   className="rounded-full font-bold text-logo-red"
                   onClick={() => setDecision("depublier")}
                 >
-                  <EyeOff className="size-4" /> Retirer du site
+                  <EyeOff className="size-4" /> {partage ? "Retirer le partage" : "Retirer du site"}
                 </Button>
               )}
               {retire.includes("republier") && (
@@ -935,9 +805,27 @@ function Apercu({
         <DialogueMotif
           ouvert={decision !== null}
           onOuvert={(o) => !o && setDecision(null)}
-          titre={decision ? DECISIONS[decision].titre : ""}
-          description={decision ? DECISIONS[decision].aide : ""}
-          bouton={decision ? DECISIONS[decision].bouton : ""}
+          titre={
+            decision === "depublier" && partage
+              ? "Retirer ce partage ?"
+              : decision
+                ? DECISIONS[decision].titre
+                : ""
+          }
+          description={
+            decision === "depublier" && partage
+              ? "Le partage est retiré et ses points sont annulés, ceux du club aussi. L'auteur lit ce motif ; il peut déclarer un bon lien."
+              : decision
+                ? DECISIONS[decision].aide
+                : ""
+          }
+          bouton={
+            decision === "depublier" && partage
+              ? "Retirer le partage"
+              : decision
+                ? DECISIONS[decision].bouton
+                : ""
+          }
           danger={decision !== "corriger" && decision !== "renvoyer"}
           onConfirme={async (motif) => {
             if (!apercu || !decision) return;
@@ -1132,27 +1020,5 @@ function ApercuEvenement({
       {texte("objectif") && <p className="font-medium">Objectif : {texte("objectif")}</p>}
       <p className="whitespace-pre-line font-medium text-ink/80">{texte("description")}</p>
     </article>
-  );
-}
-
-// Le nom du club, ou une partie : la recherche part quand la saisie s'arrête, pour ne pas recharger à chaque lettre.
-function FiltreClub({ valeur, onChange }: { valeur: string; onChange: (club: string) => void }) {
-  const [saisie, setSaisie] = useState(valeur);
-  useEffect(() => setSaisie(valeur), [valeur]);
-  useEffect(() => {
-    if (saisie.trim() === valeur) return;
-    const minuterie = setTimeout(() => onChange(saisie.trim()), 400);
-    return () => clearTimeout(minuterie);
-  }, [saisie, valeur, onChange]);
-  return (
-    <input
-      type="search"
-      aria-label="Filtrer par club"
-      placeholder="Nom du club"
-      maxLength={100}
-      value={saisie}
-      onChange={(e) => setSaisie(e.target.value)}
-      className="h-10 w-48 rounded-full border bg-white px-4 text-sm font-semibold"
-    />
   );
 }

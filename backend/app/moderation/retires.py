@@ -97,6 +97,8 @@ async def abandonner(db: AsyncSession, acces: Acces, contenu_id: UUID, version: 
 
 async def republier(db: AsyncSession, acces: Acces, contenu_id: UUID, version: int, ip: str) -> None:
     contenu = await _retire(db, acces, contenu_id, version)
+    if not type_de(contenu.type).republication:
+        raise Refus("Un partage retiré ne se remet pas en ligne : son auteur en déclare un nouveau.", 409)
     _sans_version_auteur(contenu)
     brouillon = await moteur.brouillon_de(db, contenu)
     # Marquée `par_equipe` : l'historique y lit une republication, pas une approbation de l'auteur.

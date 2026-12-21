@@ -1,6 +1,7 @@
 """Aides communes aux tests des partages (spec 044) : un article publié, une déclaration de partage."""
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from tests.commentaires import MODERATION
@@ -39,3 +40,10 @@ def moderateur_partages(
     navigateur = Navigateur(client)
     connecter_admin(navigateur, identifiant)  # type: ignore[arg-type]
     return navigateur
+
+
+def sans_validation_d_office(monkeypatch: Any) -> None:
+    """Les partages déclarés avant la spec 078 attendaient en file : on en recrée pour tester leur décision."""
+    from app.moderation import types
+
+    monkeypatch.setitem(types.TYPES, "partage", replace(types.TYPES["partage"], publication_d_office=False))

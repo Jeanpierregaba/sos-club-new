@@ -1,10 +1,10 @@
-"""Partages d'articles vérifiés (spec 044, R17) : un type du moteur de modération (ADR-0009), rattaché à l'article
-partagé comme un commentaire.
+"""Partages d'articles (spec 044, R17) : un type du moteur de modération (ADR-0009), rattaché à l'article partagé
+comme un commentaire, et validé d'office comme lui (spec 078, ADR-0023).
 
 Une déclaration se crée et se soumet en une fois. Sa nature est fixée à la déclaration : « partage » quand la personne
-est l'autrice de l'article (+50 par réseau distinct), « republication » sinon (+10 une fois par article). Aucun point
-avant la décision d'un modérateur, qui ouvre lui-même le lien : l'API ne le visite jamais. Plafond : 3 déclarations
-par jour UTC (l'heure de Lomé), refusées comprises.
+est l'autrice de l'article (+50 par réseau distinct), « republication » sinon (+10 une fois par article). Les points
+sont crédités aussitôt, sans que l'API visite jamais le lien ; l'équipe retire un faux partage, et ses points avec.
+Plafond : 3 déclarations par jour UTC (l'heure de Lomé), refusées et retirées comprises.
 """
 
 from datetime import UTC, datetime
@@ -19,9 +19,10 @@ from sqlalchemy.orm import aliased
 from app.articles.service import TYPE as ARTICLE
 from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
+from app.moderation import decisions
 from app.moderation import service as moteur
 from app.moderation.models import Contenu, DecisionModeration, EtatContenu, EtatVersion, VersionContenu
-from app.moderation.types import TypeContenu, enregistrer
+from app.moderation.types import TypeContenu, enregistrer, type_de
 from app.partages.schemas import (
     LIEN_MAX,
     ChampsPartage,
@@ -53,9 +54,16 @@ NOMS = {
     ReseauPartage.tiktok: "TikTok",
     ReseauPartage.linkedin: "LinkedIn",
 }
-# Une déclaration « vivante » : en attente ou approuvée. Un refus libère le réseau, l'article et le lien.
+# Une déclaration « vivante » : approuvée, ou en attente depuis avant la spec 078. Un refus ou un retrait libère le
+# réseau, l'article et le lien.
 VIVANTS = (EtatContenu.en_attente, EtatContenu.publie)
-ETATS = {EtatContenu.en_attente: "en_attente", EtatContenu.publie: "approuve", EtatContenu.refuse: "refuse"}
+ETATS = {
+    EtatContenu.en_attente: "en_attente",
+    EtatContenu.publie: "approuve",
+    EtatContenu.refuse: "refuse",
+    EtatContenu.depublie: "retire",
+}
+MOTIF_RETRAIT = "Partage retiré par l'équipe."
 
 
 # Les paramètres qui désignent une publication Facebook ; tous les autres (suivi, partage) sont retirés de la clé.
@@ -117,20 +125,44 @@ def _titre(donnees: dict[str, Any]) -> str:
     return f"{nature} sur {NOMS[ReseauPartage(donnees['reseau'])]}"
 
 
-async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID) -> None:
-    """À la première approbation : +10 (republication) ou +50 (partage) au barème actuel, sous une clé propre à
-    l'article, à la personne et au réseau. Un article retiré du site entre-temps rend l'approbation impossible."""
+def _cles(contenu: Contenu, donnees: dict[str, Any]) -> tuple[str, str]:
+    """La clé d'un gain au registre, et celle d'une déclaration faite après un retrait : la première reste prise par
+    la ligne annulée."""
+    assert contenu.parent_id is not None
+    cle = cle_points(donnees["nature"], contenu.parent_id, contenu.auteur_id, ReseauPartage(donnees["reseau"]))
+    return cle, f"{cle}:{contenu.id}"
+
+
+async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID | None) -> None:
+    """À la validation : +10 (republication) ou +50 (partage) au barème actuel, sous une clé propre à l'article, à la
+    personne et au réseau. Un article retiré du site entre-temps rend la validation impossible."""
     article = await db.get(Contenu, contenu.parent_id) if contenu.parent_id else None
     if article is None or article.version_publiee_id is None:
-        raise Refus("L'article n'est plus en ligne : refuse ce partage.", 409)
+        raise Refus("L'article n'est plus en ligne" + (" : refuse ce partage." if valide_par else "."), 409)
     auteur = await db.get(Utilisateur, contenu.auteur_id)
     version = await db.get(VersionContenu, contenu.version_publiee_id)
     assert auteur is not None and version is not None
-    champs = ChampsPartage.model_validate(version.donnees)
-    action = f"{auteur.role.value}.{champs.nature}"
-    await points.crediter(
-        db, action, auteur.id, cle_points(champs.nature, article.id, auteur.id, champs.reseau), valide_par=valide_par
+    cle, cle_suivante = _cles(contenu, version.donnees)
+    # Seul un gain déjà annulé libère une seconde clé : un gain en cours bloque toujours le doublon.
+    annulation = aliased(MouvementPoints)
+    annule = await db.scalar(
+        select(annulation.id)
+        .join(MouvementPoints, MouvementPoints.id == annulation.annule_id)
+        .where(MouvementPoints.cle == cle)
     )
+    await points.crediter(
+        db, f"{auteur.role.value}.{version.donnees['nature']}", auteur.id, cle_suivante if annule else cle,
+        valide_par=valide_par,
+    )  # fmt: skip
+
+
+async def _annuler_points(db: AsyncSession, contenu: Contenu) -> None:
+    """Crochet `au_retrait` : les points du partage retiré sont annulés, part du club comprise, dans la transaction du
+    retrait. Une ligne déjà annulée ne l'est pas deux fois."""
+    version = await moteur.version_retiree(db, contenu)
+    gains = await db.scalars(select(MouvementPoints).where(MouvementPoints.cle.in_(_cles(contenu, version.donnees))))
+    for gain in gains.all():
+        await points.annuler(db, gain, motif=MOTIF_RETRAIT)
 
 
 PARTAGE = enregistrer(
@@ -143,11 +175,14 @@ PARTAGE = enregistrer(
         lien_auteur=lambda _contenu_id: "/mon-espace#mes-partages",
         adresse=False,
         correction=False,
-        depublication=False,
         avis_approbation="est validé",
+        avis_retrait="a été retiré, avec les points qu'il a pu rapporter",
         domaine_droit="partages",
-        max_en_attente=PAR_JOUR,
+        retrait_par_approbation=True,
+        republication=False,
+        publication_d_office=True,
         crediter=_crediter,
+        au_retrait=_annuler_points,
     )
 )
 
@@ -200,22 +235,10 @@ async def _reseaux_declares(db: AsyncSession, article_id: UUID, auteur_id: UUID)
 # Déclaration ---------------------------------------------------------------------------------------------------
 
 
-async def _en_attente(db: AsyncSession, auteur_id: UUID) -> int:
-    return int(
-        await db.scalar(
-            select(func.count())
-            .select_from(Contenu)
-            .where(Contenu.auteur_id == auteur_id, Contenu.type == TYPE, Contenu.etat == EtatContenu.en_attente)
-        )
-        or 0
-    )
-
-
 async def etat_article(db: AsyncSession, auteur: Utilisateur, adresse: str) -> EtatPartagesArticle:
     article = await _article_publie(db, adresse)
     nature = _nature(article, auteur)
-    # Deux plafonds : 3 déclarations par jour, et 3 en attente de vérification à la fois.
-    restantes = min(PAR_JOUR - await _du_jour(db, auteur.id), PAR_JOUR - await _en_attente(db, auteur.id))
+    restantes = PAR_JOUR - await _du_jour(db, auteur.id)
     ligne = await db.get(LigneBareme, f"{auteur.role.value}.{nature}")
     return EtatPartagesArticle(
         nature=nature,
@@ -260,6 +283,9 @@ async def declarer(
     donnees = ChampsPartage(reseau=reseau, lien=lien, cle_lien=cle, nature=nature).model_dump(mode="json")
     contenu = await moteur.creer(db, auteur, TYPE, donnees, parent_id=article.id)
     await moteur.soumettre(db, contenu, auteur, adresse_ip)
+    if type_de(TYPE).publication_d_office:
+        # La page dit aussitôt à son auteur que le partage est validé : pas de notification en plus.
+        await decisions.mettre_en_ligne(db, None, contenu, adresse_ip, avis=False)
     await db.commit()
     return (await _miens(db, auteur.id, contenu.id))[0]
 
@@ -297,11 +323,7 @@ async def _miens(db: AsyncSession, auteur_id: UUID, contenu_id: UUID | None = No
     if contenu_id is not None:
         requete = requete.where(Contenu.id == contenu_id)
     lignes = (await db.execute(requete.order_by(Contenu.cree_le.desc(), Contenu.id.desc()).limit(LIMITE_MIENS))).all()
-    cles = {
-        cle_points(v.donnees["nature"], c.parent_id, auteur_id, ReseauPartage(v.donnees["reseau"])): c.id
-        for c, v, *_ in lignes
-        if c.etat is EtatContenu.publie
-    }
+    cles = {cle: c.id for c, v, *_ in lignes if c.etat is EtatContenu.publie for cle in _cles(c, v.donnees)}
     montants: dict[UUID, int] = {}
     if cles:
         # Le gain, moins une éventuelle annulation motivée au registre (spec 036).
@@ -311,7 +333,7 @@ async def _miens(db: AsyncSession, auteur_id: UUID, contenu_id: UUID | None = No
             .outerjoin(annulation, annulation.annule_id == MouvementPoints.id)
             .where(MouvementPoints.utilisateur_id == auteur_id, MouvementPoints.cle.in_(list(cles)))
         ):
-            montants[cles[cle]] = montant + int(annule)
+            montants[cles[cle]] = montants.get(cles[cle], 0) + montant + int(annule)
     return [
         PartageAuteur(
             id=contenu.id,
@@ -322,7 +344,7 @@ async def _miens(db: AsyncSession, auteur_id: UUID, contenu_id: UUID | None = No
             lien=str(version.donnees["lien"]),
             nature=version.donnees["nature"],
             etat=ETATS[contenu.etat],  # type: ignore[arg-type]
-            motif=motif if contenu.etat is EtatContenu.refuse else None,
+            motif=motif if contenu.etat in (EtatContenu.refuse, EtatContenu.depublie) else None,
             points=montants.get(contenu.id),
             declare_le=contenu.cree_le,
         )

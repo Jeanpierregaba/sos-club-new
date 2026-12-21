@@ -4565,7 +4565,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** File Moderation */
+        /**
+         * File Moderation
+         * @description `automatiques` montre les types publiés d'office (commentaires, partages), que les onglets « à modérer » et « en
+         *     ligne » laissent de côté ; `etat` est alors sans effet.
+         */
         get: operations["file_moderation_api_admin_moderation_get"];
         put?: never;
         post?: never;
@@ -10621,6 +10625,10 @@ export interface components {
         FileModeration: {
             /** Total */
             total: number;
+            /** Page */
+            page: number;
+            /** Par Page */
+            par_page: number;
             /** Contenus */
             contenus: components["schemas"]["ElementFile"][];
         };
@@ -12497,7 +12505,7 @@ export interface components {
              * Etat
              * @enum {string}
              */
-            etat: "en_attente" | "approuve" | "refuse";
+            etat: "en_attente" | "approuve" | "refuse" | "retire";
             /** Motif */
             motif: string | null;
             /** Points */
@@ -24194,10 +24202,18 @@ export interface operations {
                 type?: string | null;
                 axe?: string | null;
                 dre?: string | null;
-                profil?: ("eleve" | "encadreur") | null;
+                iesg?: string | null;
+                etablissement?: string | null;
+                profil?: ("eleve" | "encadreur" | "collaborateur" | "visiteur") | null;
                 club?: string | null;
+                q?: string | null;
+                version?: ("premiere" | "nouvelle") | null;
+                photos?: ("avec" | "sans") | null;
                 du?: string | null;
                 au?: string | null;
+                automatiques?: boolean;
+                ordre?: "recent" | "ancien";
+                page?: number;
             };
             header?: never;
             path?: never;

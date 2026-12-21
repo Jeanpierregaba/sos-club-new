@@ -43,8 +43,9 @@ class TypeContenu:
     # La fin de la notification d'approbation : « est approuvé » plutôt que « est publié » pour un contenu privé.
     avis_approbation: str | None = None
     # Remplace le crédit par défaut (`actions_auteur`, clé `<type>:<contenu>`) à la première approbation : reçoit le
-    # modérateur, pour des clés et des bénéficiaires propres au type (club, mois, semestre).
-    crediter: Callable[[AsyncSession, Contenu, UUID], Awaitable[None]] | None = None
+    # modérateur (absent pour un type publié d'office), pour des clés et des bénéficiaires propres au type (club, mois,
+    # semestre).
+    crediter: Callable[[AsyncSession, Contenu, UUID | None], Awaitable[None]] | None = None
     # L'approbation « comme doublon » d'un autre contenu : vérifie et enregistre le lien, avant le crédit.
     lier_doublon: Callable[[AsyncSession, Contenu, UUID], Awaitable[None]] | None = None
     # Les autres destinataires des notifications de soumission et de décision (encadreurs du club…).
@@ -68,21 +69,30 @@ class TypeContenu:
     # Le contenu appartient à l'équipe, pas à son créateur : tout collaborateur qui a le droit du domaine le modifie,
     # et le compte du créateur (désactivé depuis) ne bloque pas sa publication.
     collectif: bool = False
-    # Spec 062 (commentaires) --------------------------------------------------------------------------------------
-    # Publié dès l'envoi, sans file de modération (ADR-0018) : le plafond d'attente ne s'applique pas, l'équipe retire
-    # après coup.
+    # Spec 062 (commentaires) et 078 (partages) --------------------------------------------------------------------
+    # Publié dès l'envoi, sans file de modération (ADR-0018, ADR-0023) : le plafond d'attente ne s'applique pas, rien
+    # n'est à compter dans « À modérer », et l'équipe retire après coup.
     publication_d_office: bool = False
+    # Le droit « <domaine> : approuver » suffit pour retirer un contenu de ce domaine, qui n'a pas de « dépublier ».
+    retrait_par_approbation: bool = False
+    # Un contenu retiré du site se remet en ligne (spec 074) ; pas un partage, dont les points sont annulés.
+    republication: bool = True
+    # La fin de la notification d'un retrait : « « … » a été retiré du site ».
+    avis_retrait: str = "a été retiré du site"
 
 
 TYPES: dict[str, TypeContenu] = {}
 
 
 def enregistrer(type_contenu: TypeContenu) -> TypeContenu:
-    if type_contenu.publication_d_office and type_contenu.crediter is not None:
-        raise ValueError(f"{type_contenu.code} : un type publié d'office ne crédite pas par un modérateur.")
     TYPES[type_contenu.code] = type_contenu
     return type_contenu
 
 
 def type_de(code: str) -> TypeContenu:
     return TYPES[code]
+
+
+def types_d_office() -> list[str]:
+    """Les types publiés dès l'envoi : ils n'attendent personne, donc ne se comptent pas comme contenus à modérer."""
+    return [code for code, type_contenu in TYPES.items() if type_contenu.publication_d_office]

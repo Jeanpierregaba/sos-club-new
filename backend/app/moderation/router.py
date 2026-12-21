@@ -18,7 +18,7 @@ from app.comptes.inscription import Refus
 from app.comptes.models import Role
 from app.db import get_session
 from app.fichiers import reponse
-from app.moderation import decisions, photos, photos_equipe, retires
+from app.moderation import decisions, file, photos, photos_equipe, retires
 from app.moderation.models import EtatContenu
 from app.moderation.schemas import (
     ApercuModeration,
@@ -36,6 +36,13 @@ Base = Annotated[AsyncSession, Depends(get_session)]
 Lecteur = Annotated[Acces, Depends(exiger_permission("moderation", Action.consulter))]
 Decideur = Annotated[Acces, Depends(exiger_permission("moderation", Action.approuver))]
 Depublieur = Annotated[Acces, Depends(exiger_permission("moderation", Action.depublier))]
+
+PROFILS = {
+    "eleve": Role.eleve,
+    "encadreur": Role.encadreur,
+    "collaborateur": Role.admin,
+    "visiteur": Role.visiteur,
+}
 
 router_admin = APIRouter(prefix="/admin/moderation", tags=["admin"])
 
@@ -64,26 +71,29 @@ async def file_moderation(
     type: str | None = None,
     axe: str | None = None,
     dre: str | None = None,
-    profil: Literal["eleve", "encadreur"] | None = None,
+    iesg: UUID | None = None,
+    etablissement: UUID | None = None,
+    profil: Literal["eleve", "encadreur", "collaborateur", "visiteur"] | None = None,
     club: Annotated[str | None, Query(max_length=100)] = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    version: Literal["premiere", "nouvelle"] | None = None,
+    photos: Literal["avec", "sans"] | None = None,
     du: date | None = None,
     au: date | None = None,
+    automatiques: bool = False,
+    ordre: Literal["recent", "ancien"] = "recent",
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
 ) -> FileModeration:
+    """`automatiques` montre les types publiés d'office (commentaires, partages), que les onglets « à modérer » et « en
+    ligne » laissent de côté ; `etat` est alors sans effet."""
     if du and au and du > au:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La date de début suit la date de fin.")
+    filtres = file.Filtres(
+        type=type, axe=axe, dre=dre, iesg=iesg, etablissement=etablissement,
+        profil=PROFILS[profil] if profil else None, club=club, q=q, version=version, photos=photos, du=du, au=au,
+    )  # fmt: skip
     with _traduire():
-        return await decisions.file_attente(
-            db,
-            acces,
-            etat,
-            type=type,
-            axe=axe,
-            dre=dre,
-            profil=Role(profil) if profil else None,
-            club=club,
-            du=du,
-            au=au,
-        )
+        return await file.file_attente(db, acces, etat, filtres, automatiques=automatiques, ordre=ordre, page=page)
 
 
 @router_admin.get("/{contenu_id}")

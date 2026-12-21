@@ -92,6 +92,8 @@ class ElementFile(BaseModel):
 
 class FileModeration(BaseModel):
     total: int
+    page: int
+    par_page: int
     contenus: list[ElementFile]
 
 

@@ -34,3 +34,5 @@ Le porteur du projet a retenu l'option 3, le 2026-12-02.
 - Visiteurs (spec 065, 2026-12-04) : un visiteur au compte confirmé commente aussi, sans points, signé
   « Prénom I. · Visiteur ». Souvent un adulte inconnu de l'équipe : la limite de 20 envois par jour et le refus des
   coordonnées sont ses garde-fous principaux ; sans DRE, son commentaire ne se retire que depuis l'équipe nationale.
+- Partages (spec 078, 2026-12-21) : ils sont à leur tour validés d'office, sans rien publier sur le site
+  ([ADR-0023](0023-partages-valides-d-office.md)). Les commentaires ne se comptent plus comme contenus à modérer.

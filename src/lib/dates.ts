@@ -12,3 +12,7 @@ export const dateCourte = (iso: string) =>
 // Date et heure courtes, pour les étapes datées de l'admin.
 export const dateHeure = (iso: string) =>
   new Date(iso).toLocaleString(formatDeLaLangue(), { dateStyle: "short", timeStyle: "short" });
+
+// Le libellé d'un filtre de dates (jours « AAAA-MM-JJ »), ou rien sans date.
+export const libellePeriode = (du: string | undefined, au: string | undefined) =>
+  du && au ? `Du ${du} au ${au}` : du ? `Depuis le ${du}` : au ? `Jusqu'au ${au}` : null;

@@ -62,9 +62,9 @@ MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
     "points": ("Points et classements", (C, M)),
     # Vérification des encadreurs (spec 018) : un collaborateur de DRE ne voit que les demandes de sa DRE.
     "encadreurs": ("Encadrants à vérifier", (C, A)),
-    # Partages d'articles vérifiés (spec 044) : décider exige aussi la modération, dans son périmètre.
+    # Partages d'articles (specs 044 et 078) : les retirer exige aussi la modération, dans son périmètre.
     # La file elle-même se lit avec « modération : consulter » : ce module ne porte que la décision.
-    "partages": ("Partages vérifiés", (A,)),
+    "partages": ("Partages d'articles", (A,)),
     # Forums (spec 058) : lire les forums, privés compris, et modérer les privés. Les forums publics et leurs messages
     # se décident avec « modération ».
     "forums": ("Forums", (C, M)),

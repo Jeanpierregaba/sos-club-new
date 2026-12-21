@@ -1,5 +1,9 @@
 # 044 — Partages : carte de classement et partages d'articles vérifiés (R17)
 
+> Révisée le 2026-12-21 (spec 078, [ADR-0023](../../decisions/0023-partages-valides-d-office.md)) : un partage est
+> validé d'office, ses points sont crédités dès la déclaration, et l'équipe retire un faux partage après coup. Ce qui
+> suit décrit la vérification préalable, abandonnée.
+
 ## Objectif
 
 Couvrir R17 du PRD (« Partage du classement en visuel, republication et partage d'articles avec preuve vérifiée »),

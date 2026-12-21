@@ -14134,6 +14134,7 @@
           "admin"
         ],
         "summary": "File Moderation",
+        "description": "`automatiques` montre les types publiés d'office (commentaires, partages), que les onglets « à modérer » et « en\nligne » laissent de côté ; `etat` est alors sans effet.",
         "operationId": "file_moderation_api_admin_moderation_get",
         "parameters": [
           {
@@ -14194,6 +14195,40 @@
             }
           },
           {
+            "name": "iesg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iesg"
+            }
+          },
+          {
+            "name": "etablissement",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Etablissement"
+            }
+          },
+          {
             "name": "profil",
             "in": "query",
             "required": false,
@@ -14202,7 +14237,9 @@
                 {
                   "enum": [
                     "eleve",
-                    "encadreur"
+                    "encadreur",
+                    "collaborateur",
+                    "visiteur"
                   ],
                   "type": "string"
                 },
@@ -14228,6 +14265,63 @@
                 }
               ],
               "title": "Club"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "premiere",
+                    "nouvelle"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          },
+          {
+            "name": "photos",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "avec",
+                    "sans"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Photos"
             }
           },
           {
@@ -14262,6 +14356,42 @@
                 }
               ],
               "title": "Au"
+            }
+          },
+          {
+            "name": "automatiques",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Automatiques"
+            }
+          },
+          {
+            "name": "ordre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "recent",
+                "ancien"
+              ],
+              "type": "string",
+              "default": "recent",
+              "title": "Ordre"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
             }
           }
         ],
@@ -32166,6 +32296,14 @@
             "type": "integer",
             "title": "Total"
           },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "par_page": {
+            "type": "integer",
+            "title": "Par Page"
+          },
           "contenus": {
             "items": {
               "$ref": "#/components/schemas/ElementFile"
@@ -32177,6 +32315,8 @@
         "type": "object",
         "required": [
           "total",
+          "page",
+          "par_page",
           "contenus"
         ],
         "title": "FileModeration"
@@ -37918,7 +38058,8 @@
             "enum": [
               "en_attente",
               "approuve",
-              "refuse"
+              "refuse",
+              "retire"
             ],
             "title": "Etat"
           },

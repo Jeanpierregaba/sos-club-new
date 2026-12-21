@@ -92,7 +92,7 @@ function Article() {
         )}
         <TexteArticle texte={article.texte} />
         <Galerie adresse={article.adresse} photos={article.photos} />
-        {/* Le partage vérifié (spec 044) et les commentaires portent sur les articles personnels et ceux de l'équipe (spec 061), pas sur les
+        {/* Le partage déclaré (spec 044) et les commentaires portent sur les articles personnels et ceux de l'équipe (spec 061), pas sur les
             actualités d'un club. */}
         {article.nature !== "actualite" && (
           <PartagerArticle adresse={article.adresse} titre={article.titre} />

@@ -1,14 +1,15 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useRef } from "react";
 
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
+import { Pages } from "@/components/admin/filtres/Pages";
 import { FicheJournal } from "@/components/admin/journal/FicheJournal";
 import { FiltresJournal, type NomsFiltres } from "@/components/admin/journal/FiltresJournal";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { dateHeure } from "@/lib/admin";
+import { chargerAnnuaireUneFois } from "@/lib/annuaire";
 import {
-  chargerAnnuaire,
   chargerJournal,
   type DreAnnuaire,
   type OperationJournal,
@@ -25,17 +26,6 @@ import {
   parametresApi,
   type RechercheJournal,
 } from "@/lib/journal";
-
-// Les DRE et leurs IESG changent rarement : chargées une fois par visite, dans le navigateur seulement (le serveur
-// du site sert tout le monde et ne garde rien). Un échec n'est pas gardé : la visite suivante réessaie.
-let annuaire: Promise<DreAnnuaire[]> | null = null;
-const chargerAnnuaireUneFois = () => {
-  if (typeof window === "undefined") return chargerAnnuaire().catch(() => []);
-  return (annuaire ??= chargerAnnuaire().catch(() => {
-    annuaire = null;
-    return [];
-  }));
-};
 
 export const Route = createFileRoute("/_connecte/admin/journal")({
   validateSearch: lireRecherche,
@@ -83,7 +73,6 @@ function Journal() {
       search: (avant) => ({ ...avant, ...changement, page: undefined, entree: undefined }),
     });
   };
-  const pages = Math.max(1, Math.ceil(journal.total / journal.par_page));
 
   // Les noms des pastilles « Opérations de… », « Concernant… », lus dans les lignes affichées.
   const lignes = journal.evenements;
@@ -161,31 +150,12 @@ function Journal() {
         </table>
       </div>
 
-      {pages > 1 && (
-        <div className="flex items-center justify-end gap-2 text-sm font-semibold">
-          <button
-            type="button"
-            disabled={journal.page <= 1}
-            onClick={() => naviguer({ search: (a) => ({ ...a, page: journal.page - 1 }) })}
-            aria-label="Page précédente"
-            className="inline-flex size-9 items-center justify-center rounded-full border bg-white disabled:opacity-40"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          <span>
-            {journal.page} / {pages}
-          </span>
-          <button
-            type="button"
-            disabled={journal.page >= pages}
-            onClick={() => naviguer({ search: (a) => ({ ...a, page: journal.page + 1 }) })}
-            aria-label="Page suivante"
-            className="inline-flex size-9 items-center justify-center rounded-full border bg-white disabled:opacity-40"
-          >
-            <ChevronRight className="size-4" />
-          </button>
-        </div>
-      )}
+      <Pages
+        page={journal.page}
+        total={journal.total}
+        parPage={journal.par_page}
+        onPage={(page) => naviguer({ search: (a) => ({ ...a, page }) })}
+      />
 
       <FicheJournal id={recherche.entree} onFermer={fermer} onFiltrer={filtrerDepuisFiche} />
     </div>

@@ -57,7 +57,7 @@ describe("MesPartages", () => {
     expect(await screen.findByText(/déclare le lien de ta publication/)).toBeInTheDocument();
   });
 
-  it("montre l'état, les points et le motif d'un refus", async () => {
+  it("montre l'état, les points et le motif d'un refus ou d'un retrait", async () => {
     api.chargerMesPartages.mockResolvedValue({
       partages: [
         base,
@@ -72,6 +72,14 @@ describe("MesPartages", () => {
           article_adresse: null,
         },
         { ...base, id: "p3", reseau: "instagram", etat: "en_attente", points: null },
+        {
+          ...base,
+          id: "p4",
+          reseau: "linkedin",
+          etat: "retire",
+          points: null,
+          motif: "Faux lien.",
+        },
       ],
     });
     await afficher();
@@ -81,5 +89,7 @@ describe("MesPartages", () => {
     expect(screen.getByText("Republication sur TikTok")).toBeInTheDocument();
     expect(screen.getByText("Motif : Le lien ne s'ouvre pas.")).toBeInTheDocument();
     expect(screen.getByText("En vérification")).toBeInTheDocument();
+    expect(screen.getByText("Retiré")).toBeInTheDocument();
+    expect(screen.getByText("Motif : Faux lien.")).toBeInTheDocument();
   });
 });

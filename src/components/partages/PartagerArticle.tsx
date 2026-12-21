@@ -16,11 +16,8 @@ import {
 } from "@/lib/api/client";
 import { RESEAUX } from "@/lib/partages";
 
-const CONFIRMATION =
-  "Merci ! Ton partage sera vérifié par l'équipe ; tes points arrivent à la validation.";
-
 // Partager un article publié (spec 044) : les liens de partage pour tout le monde, et pour un élève ou un encadreur
-// connecté, la déclaration de sa publication. Les points ne viennent qu'après la vérification d'un modérateur.
+// connecté, la déclaration de sa publication, validée d'office (spec 078) : l'équipe retire un faux partage après coup.
 export function PartagerArticle({ adresse, titre }: { adresse: string; titre: string }) {
   const { data: moi } = useMoi();
   const peutDeclarer = moi?.role === "eleve" || moi?.role === "encadreur";
@@ -95,13 +92,14 @@ function Declaration({ adresse }: { adresse: string }) {
   });
   const [reseau, setReseau] = useState<ReseauPartage | "">("");
   const [lien, setLien] = useState("");
-  const [confirme, setConfirme] = useState(false);
+  // Les points du dernier partage déclaré : nuls si le barème ou la fiche de la personne n'en donne pas.
+  const [valide, setValide] = useState<{ points: number | null } | null>(null);
   const envoi = useMutation({
     mutationFn: () => declarerPartage(adresse, reseau as ReseauPartage, lien.trim()),
-    onSuccess: async () => {
+    onSuccess: async (partage) => {
       setReseau("");
       setLien("");
-      setConfirme(true);
+      setValide({ points: partage.points ?? null });
       await client.invalidateQueries({ queryKey: ["partages-article", adresse] });
       await client.invalidateQueries({ queryKey: ["mes-partages"] });
     },
@@ -135,13 +133,16 @@ function Declaration({ adresse }: { adresse: string }) {
       <h3 className="font-display text-lg text-ink">J'ai partagé cet article</h3>
       <p className="mt-1 text-sm text-muted-foreground">
         {nature === "partage"
-          ? `C'est ton article : ${points ? `+${points} points` : "des points"} par réseau, une fois chacun, après vérification.`
-          : `Relaie-le sur un réseau : ${points ? `+${points} points` : "des points"} une fois, après vérification.`}{" "}
-        Colle le lien de ta publication : un simple clic sur un bouton ne suffit pas.
+          ? `C'est ton article : ${points ? `+${points} points` : "des points"} par réseau, une fois chacun.`
+          : `Relaie-le sur un réseau : ${points ? `+${points} points` : "des points"} une fois.`}{" "}
+        Colle le lien de ta publication : un simple clic sur un bouton ne suffit pas. L'équipe
+        retire un faux partage, et ses points avec.
       </p>
-      {confirme && (
+      {valide && (
         <p role="status" className="mt-3 rounded-2xl bg-leaf/10 p-3 text-sm font-semibold text-ink">
-          {CONFIRMATION}
+          {valide.points
+            ? `Merci ! Ton partage est validé : +${valide.points} points.`
+            : "Merci ! Ton partage est validé."}
         </p>
       )}
       {republicationFaite ? (
@@ -154,15 +155,14 @@ function Declaration({ adresse }: { adresse: string }) {
         </p>
       ) : restantes === 0 ? (
         <p className="mt-3 text-sm font-semibold">
-          Tu as atteint le nombre de déclarations possibles pour l'instant : 3 par jour, et 3 en
-          attente de vérification à la fois. Reviens plus tard.
+          Tu as atteint le nombre de déclarations possibles : 3 par jour. Reviens demain.
         </p>
       ) : (
         <form
           className="mt-4 grid gap-3 sm:grid-cols-[12rem_1fr_auto] sm:items-end"
           onSubmit={(e) => {
             e.preventDefault();
-            setConfirme(false);
+            setValide(null);
             envoi.mutate();
           }}
         >

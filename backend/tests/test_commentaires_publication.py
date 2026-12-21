@@ -307,7 +307,9 @@ def ancien(scene: Any, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
 def test_un_ancien_commentaire_en_file_se_decide_comme_avant(
     client: TestClient, scene: Any, ancien: dict[str, Any], en_base: Callable[..., Any]
 ) -> None:
-    element = next(c for c in scene["admin"].get(FILE).json()["contenus"] if c["id"] == ancien["id"])
+    # Un commentaire se lit dans l'onglet des contenus automatiques, même s'il attend encore (spec 078).
+    file = scene["admin"].get(FILE, params={"automatiques": True}).json()["contenus"]
+    element = next(c for c in file if c["id"] == ancien["id"])
     assert element["parent"] == {"adresse": scene["adresse"], "titre": "Le lavage des mains au lycée"}
     assert decider(scene["admin"], ancien["id"], "corriger", "Reformule ton message.").status_code == 409
 

@@ -10,10 +10,12 @@ const ETATS: Record<PartageAuteur["etat"], { libelle: string; classe: string }> 
   en_attente: { libelle: "En vérification", classe: "bg-sun/30 text-ink" },
   approuve: { libelle: "Validé", classe: "bg-leaf/15 text-leaf" },
   refuse: { libelle: "Refusé", classe: "bg-logo-red/10 text-logo-red" },
+  // Spec 078 : validé d'office, puis retiré par l'équipe avec ses points.
+  retire: { libelle: "Retiré", classe: "bg-logo-red/10 text-logo-red" },
 };
 
-// « Mes partages » (spec 044) : les déclarations de la personne, leur état, le motif d'un refus et les points
-// crédités. Le lien déclaré n'est montré qu'ici et au modérateur.
+// « Mes partages » (spec 044) : les déclarations de la personne, leur état, le motif d'un refus ou d'un retrait
+// et les points crédités. Le lien déclaré n'est montré qu'ici et au modérateur.
 export function MesPartages() {
   const partages = useQuery({ queryKey: ["mes-partages"], queryFn: chargerMesPartages });
   const liste = partages.data?.partages ?? [];
@@ -35,7 +37,7 @@ export function MesPartages() {
       ) : partages.isPending ? null : liste.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">
           Partage un article sur tes réseaux, puis déclare le lien de ta publication depuis la page
-          de l'article : tu gagnes des points une fois le partage vérifié.{" "}
+          de l'article : tu gagnes des points aussitôt.{" "}
           <Link to="/magazine" className="font-bold text-logo-blue hover:underline">
             Voir les articles
           </Link>
