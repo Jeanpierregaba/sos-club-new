@@ -72,6 +72,7 @@ from app.points.places import verifier_regulierement as verifier_places_regulier
 from app.points.router import router as router_points
 from app.points.router import router_admin as router_points_admin
 from app.points.router import router_classements, router_palmares
+from app.points.router_gestion import router as router_classement
 from app.quiz.router import router as router_quiz
 from app.quiz.router_banque import router_banque as router_quiz_banque
 from app.rapports.pieces import purger_regulierement as purger_pieces_regulierement
@@ -140,6 +141,7 @@ api.include_router(router_referentiel)
 api.include_router(router_referentiel_admin)
 api.include_router(router_points_admin)
 api.include_router(router_demandes)
+api.include_router(router_classement)
 api.include_router(router_points)
 api.include_router(router_classements)
 api.include_router(router_palmares)

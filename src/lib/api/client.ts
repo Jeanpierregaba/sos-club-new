@@ -1812,3 +1812,44 @@ export const arreterAnnonce = (id: string, version: number) =>
   envoyerJson<AnnonceAdmin>(`${ANNONCES}/${id}/arreter?version=${version}`);
 export const supprimerAnnonce = (id: string, version: number) =>
   requeteApi<void>(`${ANNONCES}/${id}?version=${version}`, { method: "DELETE" });
+
+// Le module « Classement » (spec 079) : super-administrateur seulement.
+const CLASSEMENT_ADMIN = "/api/admin/classement";
+export type ClassementGestion = Schemas["ClassementGestion"];
+export type LigneGestion = Schemas["LigneGestion"];
+export type DemandeClassement = Schemas["DemandeClassement"];
+export type DemandesClassement = Schemas["DemandesClassement"];
+export type DecisionsClassement = Schemas["DecisionsClassement"];
+export type DecisionClassement = Schemas["DecisionClassement"];
+export type ResumeClassement = Schemas["ResumeClassement"];
+export type BilanLot = Schemas["BilanLot"];
+export type GesteClassement = Schemas["GesteEntree"]["geste"];
+type Parametres = Record<string, string | number | readonly string[] | null | undefined>;
+
+export const chargerClassementGestion = (filtres: Parametres) =>
+  requeteApi<ClassementGestion>(avecParametres(CLASSEMENT_ADMIN, filtres));
+export const agirSurLeClassement = (corps: Schemas["GesteEntree"]) =>
+  envoyerJson<void>(`${CLASSEMENT_ADMIN}/gestes`, corps);
+export const chargerClassementAValider = (filtres: Parametres) =>
+  requeteApi<DemandesClassement>(avecParametres(`${CLASSEMENT_ADMIN}/a-valider`, filtres));
+export const deciderClassement = (corps: Schemas["LotClassementEntree"]) =>
+  envoyerJson<BilanLot>(`${CLASSEMENT_ADMIN}/a-valider/decision`, corps);
+export const chargerDecisionsClassement = (filtres: Parametres) =>
+  requeteApi<DecisionsClassement>(avecParametres(`${CLASSEMENT_ADMIN}/decisions`, filtres));
+export const chargerResumeClassement = () =>
+  requeteApi<ResumeClassement>(`${CLASSEMENT_ADMIN}/resume`);
+
+// L'écran « Demandes » (spec 079) : suppressions de compte et départs d'un club.
+const DEMANDES = "/api/admin/demandes";
+export type DemandesListe = Schemas["DemandesListe"];
+export type DemandeLigne = Schemas["DemandeLigne"];
+export type DemandesComptes = Schemas["DemandesComptes"];
+export type FileDemandes = "suppressions" | "departs";
+
+export const chargerDemandes = (filtres: Parametres) =>
+  requeteApi<DemandesListe>(avecParametres(DEMANDES, filtres));
+export const compterDemandes = () => requeteApi<DemandesComptes>(`${DEMANDES}/compte`);
+export const deciderDemande = (
+  id: string,
+  corps: Schemas["app__validations__schemas__DecisionEntree"],
+) => envoyerJson<DemandesComptes>(`${DEMANDES}/${id}/decision`, corps);

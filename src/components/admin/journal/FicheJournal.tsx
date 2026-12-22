@@ -6,6 +6,7 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/
 import { dateHeure, detailJournal, libelleCleJournal } from "@/lib/admin";
 import { chargerEntreeJournal, type EntreeJournal } from "@/lib/api/client";
 import {
+  auteurSansNom,
   categorieAction,
   comparaison,
   libelleAction,
@@ -153,7 +154,11 @@ function Contenu({
             )}
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Opération automatique, sans auteur.</p>
+          <p className="text-sm text-muted-foreground">
+            {auteurSansNom(e.action) === "Automatique"
+              ? "Opération automatique, sans auteur."
+              : "La personne elle-même, depuis son espace."}
+          </p>
         )}
       </Bloc>
 

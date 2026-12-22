@@ -57,6 +57,7 @@ import { Route as ConnecteAdminAnnoncesRouteImport } from './routes/_connecte/ad
 import { Route as ConnecteAdminArticlesRouteImport } from './routes/_connecte/admin/articles'
 import { Route as ConnecteAdminBibliothequeRouteImport } from './routes/_connecte/admin/bibliotheque'
 import { Route as ConnecteAdminCertificationRouteImport } from './routes/_connecte/admin/certification'
+import { Route as ConnecteAdminClassementRouteImport } from './routes/_connecte/admin/classement'
 import { Route as ConnecteAdminClubsRouteImport } from './routes/_connecte/admin/clubs'
 import { Route as ConnecteAdminDoubleAuthentificationRouteImport } from './routes/_connecte/admin/double-authentification'
 import { Route as ConnecteAdminEncadrantsRouteImport } from './routes/_connecte/admin/encadrants'
@@ -374,6 +375,11 @@ const ConnecteAdminCertificationRoute =
     path: '/certification',
     getParentRoute: () => ConnecteAdminRoute,
   } as any)
+const ConnecteAdminClassementRoute = ConnecteAdminClassementRouteImport.update({
+  id: '/classement',
+  path: '/classement',
+  getParentRoute: () => ConnecteAdminRoute,
+} as any)
 const ConnecteAdminClubsRoute = ConnecteAdminClubsRouteImport.update({
   id: '/clubs',
   path: '/clubs',
@@ -840,6 +846,7 @@ export interface FileRoutesByFullPath {
   '/admin/articles': typeof ConnecteAdminArticlesRouteWithChildren
   '/admin/bibliotheque': typeof ConnecteAdminBibliothequeRouteWithChildren
   '/admin/certification': typeof ConnecteAdminCertificationRouteWithChildren
+  '/admin/classement': typeof ConnecteAdminClassementRoute
   '/admin/clubs': typeof ConnecteAdminClubsRoute
   '/admin/double-authentification': typeof ConnecteAdminDoubleAuthentificationRoute
   '/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
@@ -959,6 +966,7 @@ export interface FileRoutesByTo {
   '/admin/activite': typeof ConnecteAdminActiviteRoute
   '/admin/agenda': typeof ConnecteAdminAgendaRoute
   '/admin/annonces': typeof ConnecteAdminAnnoncesRoute
+  '/admin/classement': typeof ConnecteAdminClassementRoute
   '/admin/clubs': typeof ConnecteAdminClubsRoute
   '/admin/double-authentification': typeof ConnecteAdminDoubleAuthentificationRoute
   '/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
@@ -1080,6 +1088,7 @@ export interface FileRoutesById {
   '/_connecte/admin/articles': typeof ConnecteAdminArticlesRouteWithChildren
   '/_connecte/admin/bibliotheque': typeof ConnecteAdminBibliothequeRouteWithChildren
   '/_connecte/admin/certification': typeof ConnecteAdminCertificationRouteWithChildren
+  '/_connecte/admin/classement': typeof ConnecteAdminClassementRoute
   '/_connecte/admin/clubs': typeof ConnecteAdminClubsRoute
   '/_connecte/admin/double-authentification': typeof ConnecteAdminDoubleAuthentificationRoute
   '/_connecte/admin/encadrants': typeof ConnecteAdminEncadrantsRoute
@@ -1205,6 +1214,7 @@ export interface FileRouteTypes {
     | '/admin/articles'
     | '/admin/bibliotheque'
     | '/admin/certification'
+    | '/admin/classement'
     | '/admin/clubs'
     | '/admin/double-authentification'
     | '/admin/encadrants'
@@ -1324,6 +1334,7 @@ export interface FileRouteTypes {
     | '/admin/activite'
     | '/admin/agenda'
     | '/admin/annonces'
+    | '/admin/classement'
     | '/admin/clubs'
     | '/admin/double-authentification'
     | '/admin/encadrants'
@@ -1444,6 +1455,7 @@ export interface FileRouteTypes {
     | '/_connecte/admin/articles'
     | '/_connecte/admin/bibliotheque'
     | '/_connecte/admin/certification'
+    | '/_connecte/admin/classement'
     | '/_connecte/admin/clubs'
     | '/_connecte/admin/double-authentification'
     | '/_connecte/admin/encadrants'
@@ -1896,6 +1908,13 @@ declare module '@tanstack/react-router' {
       path: '/certification'
       fullPath: '/admin/certification'
       preLoaderRoute: typeof ConnecteAdminCertificationRouteImport
+      parentRoute: typeof ConnecteAdminRoute
+    }
+    '/_connecte/admin/classement': {
+      id: '/_connecte/admin/classement'
+      path: '/classement'
+      fullPath: '/admin/classement'
+      preLoaderRoute: typeof ConnecteAdminClassementRouteImport
       parentRoute: typeof ConnecteAdminRoute
     }
     '/_connecte/admin/clubs': {
@@ -2564,6 +2583,7 @@ interface ConnecteAdminRouteChildren {
   ConnecteAdminArticlesRoute: typeof ConnecteAdminArticlesRouteWithChildren
   ConnecteAdminBibliothequeRoute: typeof ConnecteAdminBibliothequeRouteWithChildren
   ConnecteAdminCertificationRoute: typeof ConnecteAdminCertificationRouteWithChildren
+  ConnecteAdminClassementRoute: typeof ConnecteAdminClassementRoute
   ConnecteAdminClubsRoute: typeof ConnecteAdminClubsRoute
   ConnecteAdminDoubleAuthentificationRoute: typeof ConnecteAdminDoubleAuthentificationRoute
   ConnecteAdminEncadrantsRoute: typeof ConnecteAdminEncadrantsRoute
@@ -2595,6 +2615,7 @@ const ConnecteAdminRouteChildren: ConnecteAdminRouteChildren = {
   ConnecteAdminArticlesRoute: ConnecteAdminArticlesRouteWithChildren,
   ConnecteAdminBibliothequeRoute: ConnecteAdminBibliothequeRouteWithChildren,
   ConnecteAdminCertificationRoute: ConnecteAdminCertificationRouteWithChildren,
+  ConnecteAdminClassementRoute: ConnecteAdminClassementRoute,
   ConnecteAdminClubsRoute: ConnecteAdminClubsRoute,
   ConnecteAdminDoubleAuthentificationRoute:
     ConnecteAdminDoubleAuthentificationRoute,

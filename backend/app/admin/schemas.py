@@ -48,6 +48,9 @@ class AdminMoi(BaseModel):
     clubs_a_valider: int | None = None
     # Contenus en attente de modération dans le périmètre (spec 023).
     contenus_a_moderer: int | None = None
+    # Spec 079 : demandes de suppression et de départ à décider, sorties et baisses du classement à valider.
+    demandes_a_decider: int | None = None
+    classement_a_valider: int | None = None
     # L'annonce du site officiel remplace la bêta (spec 054, preprod seulement).
     annonce_active: bool = False
     # Spec 060 : il entre pendant une maintenance (super-administrateur, ou « Maintenance : modifier »).

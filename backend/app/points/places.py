@@ -448,6 +448,65 @@ async def maintenir(
     )  # fmt: skip
 
 
+@dataclass(frozen=True)
+class Situation:
+    """Les conditions du moment d'une personne ou d'un club, et sa place."""
+
+    cause: str | None
+    club_vif: UUID | None
+    dre_vive: str
+    place: PlaceClassement | None
+
+
+async def situation(db: AsyncSession, *, utilisateur_id: UUID | None, club_id: UUID | None) -> Situation | None:
+    """None si la cible n'est ni un élève, ni un encadrant, ni un club. La place est verrouillée."""
+    situations = _situations([utilisateur_id] if utilisateur_id else [], [club_id] if club_id else [])
+    s = (union_all(*situations) if len(situations) > 1 else situations[0]).subquery()
+    ligne = (await db.execute(select(s.c.cause, s.c.club_vif, s.c.dre_vive))).first()
+    if ligne is None:
+        return None
+    place = await db.scalar(
+        select(PlaceClassement)
+        .where(_la_place(utilisateur_id, club_id))
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return Situation(ligne.cause, ligne.club_vif, ligne.dre_vive, place)
+
+
+async def _poser(db: AsyncSession, cible: Situation, valeurs: dict[str, object], **ids: UUID | None) -> None:
+    if cible.place is None:
+        db.add(PlaceClassement(club_fige_id=cible.club_vif, dre_code=cible.dre_vive, **ids, **valeurs))
+    else:
+        for champ, valeur in valeurs.items():
+            setattr(cible.place, champ, valeur)
+    await db.flush()
+
+
+async def exclure(
+    db: AsyncSession, cible: Situation, *, utilisateur_id: UUID | None, club_id: UUID | None, par: UUID, motif: str
+) -> None:
+    """Sortie voulue par le super-administrateur : la place ne revient que s'il la remet. Ne valide pas la
+    transaction."""
+    valeurs = {"etat": EtatPlace.exclue, "motif": motif, "decide_le": datetime.now(UTC), "decide_par": par}
+    await _poser(db, cible, valeurs, utilisateur_id=utilisateur_id, club_id=club_id)
+
+
+async def remettre(
+    db: AsyncSession, cible: Situation, *, utilisateur_id: UUID | None, club_id: UUID | None, par: UUID, motif: str
+) -> None:
+    """De retour au classement : maintenue malgré la cause du moment, qui ne rouvrira pas de sortie ; classée s'il
+    n'y en a pas. Ne valide pas la transaction."""
+    causes = [c for c in (cible.place.causes_maintenues if cible.place else []) if c != cible.cause]
+    if cible.cause is not None:
+        causes.append(cible.cause)
+    valeurs = {
+        "etat": EtatPlace.maintenue if cible.cause else EtatPlace.classee, "causes_maintenues": causes,
+        "motif": motif, "decide_le": datetime.now(UTC), "decide_par": par,
+    }  # fmt: skip
+    await _poser(db, cible, valeurs, utilisateur_id=utilisateur_id, club_id=club_id)
+
+
 # La vérification régulière -----------------------------------------------------------------------------------------
 
 

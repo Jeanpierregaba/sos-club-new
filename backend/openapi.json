@@ -6336,6 +6336,641 @@
         }
       }
     },
+    "/api/admin/classement": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister",
+        "operationId": "lister_api_admin_classement_get",
+        "parameters": [
+          {
+            "name": "categorie",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Categorie",
+              "default": "eleves"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Periode",
+              "default": "semestre"
+            }
+          },
+          {
+            "name": "recherche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "name": "dre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dre"
+            }
+          },
+          {
+            "name": "iesg",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Iesg"
+            }
+          },
+          {
+            "name": "etablissement",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Etablissement"
+            }
+          },
+          {
+            "name": "club",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Club"
+            }
+          },
+          {
+            "name": "etat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EtatLigne"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Etat"
+            }
+          },
+          {
+            "name": "cause",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CauseDemande"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cause"
+            }
+          },
+          {
+            "name": "points_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Points Min"
+            }
+          },
+          {
+            "name": "points_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Points Max"
+            }
+          },
+          {
+            "name": "rang_min",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rang Min"
+            }
+          },
+          {
+            "name": "rang_max",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rang Max"
+            }
+          },
+          {
+            "name": "tri",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Tri",
+              "default": "rang"
+            }
+          },
+          {
+            "name": "inverse",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Inverse"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassementGestion"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/classement/gestes": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Agir",
+        "operationId": "agir_api_admin_classement_gestes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GesteEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/classement/a-valider": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "A Valider",
+        "operationId": "a_valider_api_admin_classement_a_valider_get",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TypeDemande"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "cause",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CauseDemande"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cause"
+            }
+          },
+          {
+            "name": "recherche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "name": "du",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Du"
+            }
+          },
+          {
+            "name": "au",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Au"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandesClassement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/classement/a-valider/decision": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decider",
+        "description": "Jusqu'à 50 demandes d'un coup, avec le même motif ; un refus exige un motif.",
+        "operationId": "decider_api_admin_classement_a_valider_decision_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LotClassementEntree"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BilanLot"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/classement/decisions": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decisions",
+        "operationId": "decisions_api_admin_classement_decisions_get",
+        "parameters": [
+          {
+            "name": "action",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 10
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "name": "recherche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "name": "du",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Du"
+            }
+          },
+          {
+            "name": "au",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Au"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsClassement"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/classement/resume": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Resume",
+        "operationId": "resume_api_admin_classement_resume_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeClassement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/points/mon-club": {
       "get": {
         "tags": [
@@ -20695,6 +21330,28 @@
             ],
             "title": "Contenus A Moderer"
           },
+          "demandes_a_decider": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demandes A Decider"
+          },
+          "classement_a_valider": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Classement A Valider"
+          },
           "annonce_active": {
             "type": "boolean",
             "title": "Annonce Active",
@@ -22623,6 +23280,27 @@
           "chiffres"
         ],
         "title": "Bibliotheque"
+      },
+      "BilanLot": {
+        "properties": {
+          "traitees": {
+            "type": "integer",
+            "title": "Traitees"
+          },
+          "erreurs": {
+            "items": {
+              "$ref": "#/components/schemas/ErreurLot"
+            },
+            "type": "array",
+            "title": "Erreurs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "traitees",
+          "erreurs"
+        ],
+        "title": "BilanLot"
       },
       "Bloc": {
         "properties": {
@@ -24850,6 +25528,52 @@
         ],
         "title": "ClassementClubsPublic"
       },
+      "ClassementGestion": {
+        "properties": {
+          "categorie": {
+            "$ref": "#/components/schemas/Categorie"
+          },
+          "periode": {
+            "$ref": "#/components/schemas/Periode"
+          },
+          "semestre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semestre"
+          },
+          "lignes": {
+            "items": {
+              "$ref": "#/components/schemas/LigneGestion"
+            },
+            "type": "array",
+            "title": "Lignes"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "par_page": {
+            "type": "integer",
+            "title": "Par Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categorie",
+          "periode",
+          "semestre",
+          "lignes",
+          "total",
+          "par_page"
+        ],
+        "title": "ClassementGestion"
+      },
       "ClassementPersonnel": {
         "properties": {
           "categorie": {
@@ -26896,6 +27620,146 @@
         ],
         "title": "CreationForum"
       },
+      "DecisionClassement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "quand": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Quand"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "auteur_libelle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auteur Libelle"
+          },
+          "details": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Details"
+          },
+          "concerne_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concerne Id"
+          },
+          "concerne_prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concerne Prenom"
+          },
+          "concerne_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concerne Nom"
+          },
+          "concerne_pseudonyme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concerne Pseudonyme"
+          },
+          "concerne_profil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "club_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Nom"
+          },
+          "dre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "quand",
+          "action",
+          "auteur_libelle",
+          "details",
+          "concerne_id",
+          "concerne_prenom",
+          "concerne_nom",
+          "concerne_pseudonyme",
+          "concerne_profil",
+          "club_id",
+          "club_nom",
+          "dre_code"
+        ],
+        "title": "DecisionClassement"
+      },
       "DecisionGenieEntree": {
         "properties": {
           "version": {
@@ -27028,6 +27892,32 @@
         ],
         "title": "DecisionSignalementEntree"
       },
+      "DecisionsClassement": {
+        "properties": {
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionClassement"
+            },
+            "type": "array",
+            "title": "Elements"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "par_page": {
+            "type": "integer",
+            "title": "Par Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elements",
+          "total",
+          "par_page"
+        ],
+        "title": "DecisionsClassement"
+      },
       "DeclarationPartage": {
         "properties": {
           "reseau": {
@@ -27154,6 +28044,212 @@
           "options"
         ],
         "title": "DefiDuJour"
+      },
+      "DemandeADecider": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "DemandeADecider"
+      },
+      "DemandeClassement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeDemande"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CauseDemande"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "par": {
+            "$ref": "#/components/schemas/Demandeur"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "en_retard": {
+            "type": "boolean",
+            "title": "En Retard"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "utilisateur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Id"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prenom"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "identifiant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identifiant"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pseudonyme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pseudonyme"
+          },
+          "club_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Nom"
+          },
+          "montant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Montant"
+          },
+          "mouvement_motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mouvement Motif"
+          },
+          "effet": {
+            "$ref": "#/components/schemas/EffetDecision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "cause",
+          "motif",
+          "par",
+          "cree_le",
+          "en_retard",
+          "version",
+          "utilisateur_id",
+          "club_id",
+          "prenom",
+          "nom",
+          "identifiant",
+          "role",
+          "pseudonyme",
+          "club_nom",
+          "montant",
+          "mouvement_motif",
+          "effet"
+        ],
+        "title": "DemandeClassement"
       },
       "DemandeEncadreur": {
         "properties": {
@@ -27517,6 +28613,32 @@
         ],
         "title": "DemandeLigne",
         "description": "Une demande, vue par l'équipe : nom complet de la personne, réservé à l'espace administrateur."
+      },
+      "DemandesClassement": {
+        "properties": {
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/DemandeClassement"
+            },
+            "type": "array",
+            "title": "Elements"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "par_page": {
+            "type": "integer",
+            "title": "Par Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elements",
+          "total",
+          "par_page"
+        ],
+        "title": "DemandesClassement"
       },
       "DemandesComptes": {
         "properties": {
@@ -28743,6 +29865,62 @@
         "title": "EffacementInscrit",
         "description": "Spec 079 : effacé tout de suite par qui peut valider les suppressions ; sinon, une demande attend l'équipe."
       },
+      "EffetDecision": {
+        "properties": {
+          "rang_avant": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rang Avant"
+          },
+          "points_avant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Avant"
+          },
+          "rang_apres": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rang Apres"
+          },
+          "points_apres": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points Apres"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rang_avant",
+          "points_avant",
+          "rang_apres",
+          "points_apres"
+        ],
+        "title": "EffetDecision"
+      },
       "ElementFile": {
         "properties": {
           "id": {
@@ -29421,6 +30599,25 @@
           "attestation"
         ],
         "title": "EnvoiGenieEntree"
+      },
+      "ErreurLot": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message"
+        ],
+        "title": "ErreurLot"
       },
       "ErreurPartie": {
         "properties": {
@@ -30545,6 +31742,17 @@
           "valide"
         ],
         "title": "EtatLien"
+      },
+      "EtatLigne": {
+        "type": "string",
+        "enum": [
+          "classe",
+          "a_valider",
+          "maintenu",
+          "masque",
+          "sorti"
+        ],
+        "title": "EtatLigne"
       },
       "EtatMaintenance": {
         "properties": {
@@ -33537,6 +34745,59 @@
         "title": "Fusion",
         "description": "Fusionne `absorbe_id` dans l'établissement de la route (le gardé). `nom` : le nom final, celui du gardé ou\ncelui de l'absorbé ; les versions protègent d'une modification faite entre l'aperçu et la confirmation."
       },
+      "Geste": {
+        "type": "string",
+        "enum": [
+          "masquer",
+          "reafficher",
+          "sortir",
+          "remettre"
+        ],
+        "title": "Geste"
+      },
+      "GesteEntree": {
+        "properties": {
+          "geste": {
+            "$ref": "#/components/schemas/Geste"
+          },
+          "utilisateur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Id"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "motif": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "geste",
+          "motif"
+        ],
+        "title": "GesteEntree"
+      },
       "Grille": {
         "properties": {
           "cle": {
@@ -35425,6 +36686,240 @@
         ],
         "title": "LigneEntonnoir"
       },
+      "LigneGestion": {
+        "properties": {
+          "utilisateur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Id"
+          },
+          "club_cible_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Cible Id"
+          },
+          "prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prenom"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "identifiant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identifiant"
+          },
+          "pseudonyme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pseudonyme"
+          },
+          "efface": {
+            "type": "boolean",
+            "title": "Efface"
+          },
+          "masque": {
+            "type": "boolean",
+            "title": "Masque"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club"
+          },
+          "etablissement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etablissement"
+          },
+          "iesg": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iesg"
+          },
+          "dre_code": {
+            "type": "string",
+            "title": "Dre Code"
+          },
+          "dre": {
+            "type": "string",
+            "title": "Dre"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "rang": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rang"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatLigne"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CauseDemande"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "motif_place": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Place"
+          },
+          "decide_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide Le"
+          },
+          "sortie_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortie Id"
+          },
+          "sortie_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sortie Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "utilisateur_id",
+          "club_cible_id",
+          "prenom",
+          "nom",
+          "identifiant",
+          "pseudonyme",
+          "efface",
+          "masque",
+          "club_id",
+          "club",
+          "etablissement",
+          "iesg",
+          "dre_code",
+          "dre",
+          "points",
+          "rang",
+          "etat",
+          "cause",
+          "motif_place",
+          "decide_le",
+          "sortie_id",
+          "sortie_version"
+        ],
+        "title": "LigneGestion",
+        "description": "Une personne (`utilisateur_id`) ou un club (`club_cible_id`). Un rang nul : hors du classement."
+      },
       "LigneJournalClub": {
         "properties": {
           "ancien": {
@@ -35969,6 +37464,42 @@
           "quiz"
         ],
         "title": "ListeQuiz"
+      },
+      "LotClassementEntree": {
+        "properties": {
+          "demandes": {
+            "items": {
+              "$ref": "#/components/schemas/DemandeADecider"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Demandes"
+          },
+          "valider": {
+            "type": "boolean",
+            "title": "Valider"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          }
+        },
+        "type": "object",
+        "required": [
+          "demandes",
+          "valider"
+        ],
+        "title": "LotClassementEntree"
       },
       "LotEntree": {
         "properties": {
@@ -43143,6 +44674,42 @@
         ],
         "title": "ResumeArticleEquipe"
       },
+      "ResumeClassement": {
+        "properties": {
+          "a_valider": {
+            "type": "integer",
+            "title": "A Valider"
+          },
+          "en_retard": {
+            "type": "integer",
+            "title": "En Retard"
+          },
+          "derniere_verification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniere Verification"
+          },
+          "verification_en_retard": {
+            "type": "boolean",
+            "title": "Verification En Retard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "a_valider",
+          "en_retard",
+          "derniere_verification",
+          "verification_en_retard"
+        ],
+        "title": "ResumeClassement"
+      },
       "ResumePoints": {
         "properties": {
           "semestre": {
@@ -45053,6 +46620,16 @@
           "total"
         ],
         "title": "TotauxInscrit"
+      },
+      "Tri": {
+        "type": "string",
+        "enum": [
+          "rang",
+          "points",
+          "nom",
+          "date"
+        ],
+        "title": "Tri"
       },
       "TypeActivite": {
         "properties": {

@@ -161,7 +161,7 @@ def _points_par_utilisateur(periode: Periode, semestre: Semestre | None) -> Sele
 NON_MASQUE = Utilisateur.masquer_des_classements.is_(False)
 
 
-def _conditions_eleve() -> ColumnElement[bool]:
+def conditions_eleve() -> ColumnElement[bool]:
     """Spec 053 : membre d'un club en service, fiche complète. Un ancien élève garde son total historique."""
     return and_(
         Utilisateur.statut == StatutCompte.actif,
@@ -169,7 +169,7 @@ def _conditions_eleve() -> ColumnElement[bool]:
     )
 
 
-def _conditions_encadreur() -> ColumnElement[bool]:
+def conditions_encadreur() -> ColumnElement[bool]:
     return and_(Utilisateur.statut == StatutCompte.actif, Encadreur.etat == EtatVerification.actif)
 
 
@@ -199,7 +199,7 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publ
         .where(
             Utilisateur.role == Role.eleve,
             points.c.points > 0,
-            garde_sa_place(_conditions_eleve()),
+            garde_sa_place(conditions_eleve()),
         )
     )
     if periode is Periode.semestre:
@@ -243,7 +243,7 @@ def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = Fa
         .where(
             Utilisateur.role == Role.encadreur,
             points.c.points > 0,
-            garde_sa_place(_conditions_encadreur()),
+            garde_sa_place(conditions_encadreur()),
         )
     )
     if dre_code is not None:

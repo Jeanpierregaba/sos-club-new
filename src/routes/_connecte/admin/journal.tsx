@@ -16,6 +16,7 @@ import {
   type PageJournal,
 } from "@/lib/api/client";
 import {
+  auteurSansNom,
   categorieAction,
   libelleAction,
   libelleCategorie,
@@ -222,7 +223,7 @@ function Ligne({
             {e.auteur_libelle ?? "—"}
           </button>
         ) : (
-          <span className="font-semibold">{e.auteur_libelle ?? "Automatique"}</span>
+          <span className="font-semibold">{e.auteur_libelle ?? auteurSansNom(e.action)}</span>
         )}
         {libelleProfil(e.auteur_profil) && (
           <p className="text-xs text-muted-foreground">{libelleProfil(e.auteur_profil)}</p>

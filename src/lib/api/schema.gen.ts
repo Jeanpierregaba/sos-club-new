@@ -1943,6 +1943,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/classement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_classement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/classement/gestes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Agir */
+        post: operations["agir_api_admin_classement_gestes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/classement/a-valider": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A Valider */
+        get: operations["a_valider_api_admin_classement_a_valider_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/classement/a-valider/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decider
+         * @description Jusqu'à 50 demandes d'un coup, avec le même motif ; un refus exige un motif.
+         */
+        post: operations["decider_api_admin_classement_a_valider_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/classement/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Decisions */
+        get: operations["decisions_api_admin_classement_decisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/classement/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Resume */
+        get: operations["resume_api_admin_classement_resume_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/points/mon-club": {
         parameters: {
             query?: never;
@@ -6522,6 +6627,10 @@ export interface components {
             clubs_a_valider?: number | null;
             /** Contenus A Moderer */
             contenus_a_moderer?: number | null;
+            /** Demandes A Decider */
+            demandes_a_decider?: number | null;
+            /** Classement A Valider */
+            classement_a_valider?: number | null;
             /**
              * Annonce Active
              * @default false
@@ -7243,6 +7352,13 @@ export interface components {
             /** Ressources */
             ressources: components["schemas"]["RessourcePublique"][];
             chiffres: components["schemas"]["Chiffres"];
+        };
+        /** BilanLot */
+        BilanLot: {
+            /** Traitees */
+            traitees: number;
+            /** Erreurs */
+            erreurs: components["schemas"]["ErreurLot"][];
         };
         /** Bloc */
         Bloc: {
@@ -8081,6 +8197,19 @@ export interface components {
             /** Lignes */
             lignes: components["schemas"]["LigneClubPublic"][];
         };
+        /** ClassementGestion */
+        ClassementGestion: {
+            categorie: components["schemas"]["Categorie"];
+            periode: components["schemas"]["Periode"];
+            /** Semestre */
+            semestre: string | null;
+            /** Lignes */
+            lignes: components["schemas"]["LigneGestion"][];
+            /** Total */
+            total: number;
+            /** Par Page */
+            par_page: number;
+        };
         /** ClassementPersonnel */
         ClassementPersonnel: {
             /**
@@ -8886,6 +9015,42 @@ export interface components {
             presentation: string;
             visibilite: components["schemas"]["VisibiliteForum"];
         };
+        /** DecisionClassement */
+        DecisionClassement: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Quand
+             * Format: date-time
+             */
+            quand: string;
+            /** Action */
+            action: string;
+            /** Auteur Libelle */
+            auteur_libelle: string | null;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Concerne Id */
+            concerne_id: string | null;
+            /** Concerne Prenom */
+            concerne_prenom: string | null;
+            /** Concerne Nom */
+            concerne_nom: string | null;
+            /** Concerne Pseudonyme */
+            concerne_pseudonyme: string | null;
+            concerne_profil: components["schemas"]["Role"] | null;
+            /** Club Id */
+            club_id: string | null;
+            /** Club Nom */
+            club_nom: string | null;
+            /** Dre Code */
+            dre_code: string | null;
+        };
         /** DecisionGenieEntree */
         DecisionGenieEntree: {
             /** Version */
@@ -8938,6 +9103,15 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** DecisionsClassement */
+        DecisionsClassement: {
+            /** Elements */
+            elements: components["schemas"]["DecisionClassement"][];
+            /** Total */
+            total: number;
+            /** Par Page */
+            par_page: number;
+        };
         /** DeclarationPartage */
         DeclarationPartage: {
             reseau: components["schemas"]["ReseauPartage"];
@@ -8987,6 +9161,58 @@ export interface components {
              * @default true
              */
             points_possibles: boolean;
+        };
+        /** DemandeADecider */
+        DemandeADecider: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+        };
+        /** DemandeClassement */
+        DemandeClassement: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["TypeDemande"];
+            cause: components["schemas"]["CauseDemande"] | null;
+            /** Motif */
+            motif: string | null;
+            par: components["schemas"]["Demandeur"];
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** En Retard */
+            en_retard: boolean;
+            /** Version */
+            version: number;
+            /** Utilisateur Id */
+            utilisateur_id: string | null;
+            /** Club Id */
+            club_id: string | null;
+            /** Prenom */
+            prenom: string | null;
+            /** Nom */
+            nom: string | null;
+            /** Identifiant */
+            identifiant: string | null;
+            role: components["schemas"]["Role"] | null;
+            /** Pseudonyme */
+            pseudonyme: string | null;
+            /** Club Nom */
+            club_nom: string | null;
+            /** Montant */
+            montant: number | null;
+            /** Mouvement Motif */
+            mouvement_motif: string | null;
+            effet: components["schemas"]["EffetDecision"];
         };
         /**
          * DemandeEncadreur
@@ -9083,6 +9309,15 @@ export interface components {
             } | null;
             /** Version */
             version: number;
+        };
+        /** DemandesClassement */
+        DemandesClassement: {
+            /** Elements */
+            elements: components["schemas"]["DemandeClassement"][];
+            /** Total */
+            total: number;
+            /** Par Page */
+            par_page: number;
         };
         /** DemandesComptes */
         DemandesComptes: {
@@ -9469,6 +9704,17 @@ export interface components {
             /** Efface */
             efface: boolean;
         };
+        /** EffetDecision */
+        EffetDecision: {
+            /** Rang Avant */
+            rang_avant: number | null;
+            /** Points Avant */
+            points_avant: number | null;
+            /** Rang Apres */
+            rang_apres: number | null;
+            /** Points Apres */
+            points_apres: number | null;
+        };
         /** ElementFile */
         ElementFile: {
             /**
@@ -9718,6 +9964,16 @@ export interface components {
             version: number;
             /** Attestation */
             attestation: boolean;
+        };
+        /** ErreurLot */
+        ErreurLot: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Message */
+            message: string;
         };
         /**
          * ErreurPartie
@@ -10091,6 +10347,11 @@ export interface components {
             /** Valide */
             valide: boolean;
         };
+        /**
+         * EtatLigne
+         * @enum {string}
+         */
+        EtatLigne: "classe" | "a_valider" | "maintenu" | "masque" | "sorti";
         /** EtatMaintenance */
         EtatMaintenance: {
             /** Maintenance Active */
@@ -11024,6 +11285,21 @@ export interface components {
             nom: "garde" | "absorbe";
         };
         /**
+         * Geste
+         * @enum {string}
+         */
+        Geste: "masquer" | "reafficher" | "sortir" | "remettre";
+        /** GesteEntree */
+        GesteEntree: {
+            geste: components["schemas"]["Geste"];
+            /** Utilisateur Id */
+            utilisateur_id?: string | null;
+            /** Club Id */
+            club_id?: string | null;
+            /** Motif */
+            motif: string;
+        };
+        /**
          * Grille
          * @description Une heatmap jour de la semaine (0 = lundi) × heure (0 à 23, heure de Lomé).
          */
@@ -11614,6 +11890,54 @@ export interface components {
             /** Tentatives Avant Reussite */
             tentatives_avant_reussite: number | null;
         };
+        /**
+         * LigneGestion
+         * @description Une personne (`utilisateur_id`) ou un club (`club_cible_id`). Un rang nul : hors du classement.
+         */
+        LigneGestion: {
+            /** Utilisateur Id */
+            utilisateur_id: string | null;
+            /** Club Cible Id */
+            club_cible_id: string | null;
+            /** Prenom */
+            prenom: string | null;
+            /** Nom */
+            nom: string | null;
+            /** Identifiant */
+            identifiant: string | null;
+            /** Pseudonyme */
+            pseudonyme: string | null;
+            /** Efface */
+            efface: boolean;
+            /** Masque */
+            masque: boolean;
+            /** Club Id */
+            club_id: string | null;
+            /** Club */
+            club: string | null;
+            /** Etablissement */
+            etablissement: string | null;
+            /** Iesg */
+            iesg: string | null;
+            /** Dre Code */
+            dre_code: string;
+            /** Dre */
+            dre: string;
+            /** Points */
+            points: number;
+            /** Rang */
+            rang: number | null;
+            etat: components["schemas"]["EtatLigne"];
+            cause: components["schemas"]["CauseDemande"] | null;
+            /** Motif Place */
+            motif_place: string | null;
+            /** Decide Le */
+            decide_le: string | null;
+            /** Sortie Id */
+            sortie_id: string | null;
+            /** Sortie Version */
+            sortie_version: number | null;
+        };
         /** LigneJournalClub */
         LigneJournalClub: {
             /** Ancien */
@@ -11783,6 +12107,15 @@ export interface components {
             quiz_restants?: number | null;
             /** Quiz */
             quiz: components["schemas"]["QuizJoueur"][];
+        };
+        /** LotClassementEntree */
+        LotClassementEntree: {
+            /** Demandes */
+            demandes: components["schemas"]["DemandeADecider"][];
+            /** Valider */
+            valider: boolean;
+            /** Motif */
+            motif?: string | null;
         };
         /** LotEntree */
         LotEntree: {
@@ -14127,6 +14460,17 @@ export interface components {
             /** A La Une */
             a_la_une: boolean;
         };
+        /** ResumeClassement */
+        ResumeClassement: {
+            /** A Valider */
+            a_valider: number;
+            /** En Retard */
+            en_retard: number;
+            /** Derniere Verification */
+            derniere_verification: string | null;
+            /** Verification En Retard */
+            verification_en_retard: boolean;
+        };
         /** ResumePoints */
         ResumePoints: {
             semestre: components["schemas"]["SemestreResume"] | null;
@@ -14850,6 +15194,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * Tri
+         * @enum {string}
+         */
+        Tri: "rang" | "points" | "nom" | "date";
         /** TypeActivite */
         TypeActivite: {
             /** Code */
@@ -19002,6 +19351,207 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_classement_get: {
+        parameters: {
+            query?: {
+                categorie?: components["schemas"]["Categorie"];
+                periode?: components["schemas"]["Periode"];
+                recherche?: string | null;
+                dre?: string[] | null;
+                iesg?: string[] | null;
+                etablissement?: string[] | null;
+                club?: string[] | null;
+                etat?: components["schemas"]["EtatLigne"][] | null;
+                cause?: components["schemas"]["CauseDemande"][] | null;
+                points_min?: number | null;
+                points_max?: number | null;
+                rang_min?: number | null;
+                rang_max?: number | null;
+                tri?: components["schemas"]["Tri"];
+                inverse?: boolean;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassementGestion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agir_api_admin_classement_gestes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GesteEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    a_valider_api_admin_classement_a_valider_get: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["TypeDemande"][] | null;
+                cause?: components["schemas"]["CauseDemande"][] | null;
+                recherche?: string | null;
+                du?: string | null;
+                au?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandesClassement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decider_api_admin_classement_a_valider_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LotClassementEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BilanLot"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decisions_api_admin_classement_decisions_get: {
+        parameters: {
+            query?: {
+                action?: string[] | null;
+                recherche?: string | null;
+                du?: string | null;
+                au?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionsClassement"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_admin_classement_resume_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResumeClassement"];
                 };
             };
         };

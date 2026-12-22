@@ -94,7 +94,9 @@ from app.encadreurs.verification import compter_en_attente as compter_encadreurs
 from app.maintenance.service import annonce_active
 from app.moderation.file import compter_en_attente as compter_contenus_en_attente
 from app.moderation.models import EtatContenu
+from app.points import gestion as gestion_classement
 from app.referentiel.models import Dre
+from app.validations import service as validations
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 router_activation = APIRouter(prefix="/activation", tags=["admin"])
@@ -142,6 +144,12 @@ async def moi(acces: Collaborateur_, db: Base) -> AdminMoi:
         else None,
         contenus_a_moderer=await compter_contenus_en_attente(db, acces)
         if acces.a("moderation", Action.consulter) and not acces.double_auth_requise
+        else None,
+        demandes_a_decider=(await validations.compter(db, acces))["en_cours"]
+        if not acces.double_auth_requise
+        else None,
+        classement_a_valider=(await gestion_classement.resume(db))["a_valider"]
+        if c.super_admin and not acces.double_auth_requise
         else None,
         annonce_active=await annonce_active(db),
         # Même règle que la garde de maintenance, lue ici dans les droits déjà chargés.

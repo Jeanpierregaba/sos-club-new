@@ -19,6 +19,7 @@ import {
   LayoutDashboard,
   LibraryBig,
   LogOut,
+  Medal,
   MapPinned,
   Megaphone,
   Menu,
@@ -193,6 +194,14 @@ function entrees(admin: AdminMoi): Entree[] {
       libelle: "Points",
       i: Star,
       visible: peut(admin, "points", "consulter"),
+    },
+    {
+      // Spec 079 : le super-administrateur seul tranche les sorties et les baisses.
+      to: "/admin/classement",
+      libelle: "Classement",
+      i: Medal,
+      visible: admin.super_admin,
+      compteur: admin.classement_a_valider ?? 0,
     },
     {
       to: "/admin/journal",

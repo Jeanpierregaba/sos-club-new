@@ -30,7 +30,7 @@ const REGLES: [CategorieJournal, RegExp][] = [
   ["referentiel", /^(referentiel_|etablissement_|doublon_|club_fusionne)/],
   [
     "points",
-    /^(points_|semestre_|bareme_|cloture_|validation_annulee|palmares_|candidat_|annee_|quiz_|certificat_|certification_|carte_|ancien_eleve)/,
+    /^(points_|classement_|semestre_|bareme_|cloture_|validation_annulee|palmares_|candidat_|annee_|quiz_|certificat_|certification_|carte_|ancien_eleve)/,
   ],
   [
     "comptes",
@@ -270,3 +270,9 @@ export function parametresApi(r: RechercheJournal) {
     page: r.page,
   };
 }
+
+// Une ligne sans auteur : un traitement automatique, sauf l'opposition aux classements que la personne faisait
+// elle-même avant la spec 079.
+const PAR_SOI = new Set(["classements_masques", "classements_montres"]);
+export const auteurSansNom = (action: string) =>
+  PAR_SOI.has(action) ? "La personne elle-même" : "Automatique";

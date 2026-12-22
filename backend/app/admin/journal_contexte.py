@@ -88,7 +88,7 @@ def requete() -> Select:
     forum_id = func.coalesce(_uuid("forum"), message.forum_id)
     club_id = func.coalesce(
         _uuid("club"), adhesion.club_id, contenu.club_id, forum.club_id, inscription.club_id, rattachement.club_id,
-        evenement.club_id,
+        evenement.club_id, demande.club_id,
     )  # fmt: skip
     # L'établissement du club, sinon la cible elle-même, sinon celui de la personne concernée, sinon celui de l'auteur.
     # Un établissement absorbé par une fusion (spec 042) mène à celui qui l'a absorbé.
