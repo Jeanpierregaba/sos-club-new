@@ -16,6 +16,7 @@ import {
   Download,
   ExternalLink,
   Flag,
+  Inbox,
   LayoutDashboard,
   LibraryBig,
   LogOut,
@@ -44,6 +45,7 @@ import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CLE_MOI } from "@/hooks/use-moi";
 import { peut, peutExporter, peutNational, peutVoirInscrits } from "@/lib/admin";
+import { filesVisibles } from "@/lib/demandes";
 import {
   chargerAdminMoi,
   chargerCatalogue,
@@ -143,6 +145,14 @@ function entrees(admin: AdminMoi): Entree[] {
       libelle: "Bibliothèque",
       i: LibraryBig,
       visible: peut(admin, "bibliotheque", "consulter"),
+    },
+    {
+      // Spec 079 : suppressions de compte et départs d'un club, validés avant d'agir.
+      to: "/admin/demandes",
+      libelle: "Demandes",
+      i: Inbox,
+      visible: filesVisibles(admin).length > 0,
+      compteur: admin.demandes_a_decider ?? 0,
     },
     {
       to: "/admin/encadrants",

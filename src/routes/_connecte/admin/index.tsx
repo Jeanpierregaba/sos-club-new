@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
+  AlertTriangle,
   ArrowRight,
   CalendarX,
   Clock,
@@ -21,17 +22,28 @@ import {
   peutExporter,
   peutVoirInscrits,
 } from "@/lib/admin";
-import { chargerTableauDeBord, ErreurApi } from "@/lib/api/client";
+import {
+  chargerResumeClassement,
+  chargerTableauDeBord,
+  compterDemandes,
+  ErreurApi,
+} from "@/lib/api/client";
+import { filesVisibles } from "@/lib/demandes";
 
 export const Route = createFileRoute("/_connecte/admin/")({
   // Sans le droit, pas d'erreur : le tableau de bord se réduit aux raccourcis.
-  loader: async () => {
-    try {
-      return await chargerTableauDeBord();
-    } catch (erreur) {
-      if (erreur instanceof ErreurApi && erreur.statut === 403) return null;
-      throw erreur;
-    }
+  loader: async ({ context }) => {
+    // Spec 079 : les demandes qui attendent depuis plus de 7 jours, pour qui peut les décider. Une panne de ces
+    // compteurs ne cache pas le tableau de bord.
+    const [tableau, demandes, classement] = await Promise.all([
+      chargerTableauDeBord().catch((erreur: unknown) => {
+        if (erreur instanceof ErreurApi && erreur.statut === 403) return null;
+        throw erreur;
+      }),
+      filesVisibles(context.admin).length ? compterDemandes().catch(() => null) : null,
+      context.admin.super_admin ? chargerResumeClassement().catch(() => null) : null,
+    ]);
+    return { tableau, demandes, classement };
   },
   gcTime: 0,
   errorComponent: ServiceIndisponible,
@@ -42,7 +54,7 @@ const nombre = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, " ");
 
 function TableauDeBordPage() {
   const { admin } = Route.useRouteContext();
-  const tableau = Route.useLoaderData();
+  const { tableau, demandes, classement } = Route.useLoaderData();
 
   const raccourcis = [
     {
@@ -89,6 +101,18 @@ function TableauDeBordPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {Boolean(demandes?.en_retard) && (
+        <EnRetard to="/admin/demandes" nombre={demandes!.en_retard} quoi="Demandes" />
+      )}
+      {(Boolean(classement?.en_retard) || classement?.verification_en_retard) && (
+        <EnRetard
+          to="/admin/classement"
+          nombre={classement!.en_retard}
+          quoi="Classement"
+          verification={classement!.verification_en_retard}
+        />
       )}
 
       {tableau && (
@@ -292,5 +316,38 @@ function Barres({ jours }: { jours: [string, number][] }) {
         <span>{jours.at(-1)?.[0].slice(5)}</span>
       </div>
     </div>
+  );
+}
+
+// Une file de la spec 079 qui attend depuis plus de 7 jours, ou la vérification du classement arrêtée.
+function EnRetard({
+  to,
+  nombre,
+  quoi,
+  verification = false,
+}: {
+  to: "/admin/demandes" | "/admin/classement";
+  nombre: number;
+  quoi: string;
+  verification?: boolean;
+}) {
+  return (
+    <Link
+      to={to}
+      role="alert"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-logo-red/10 px-4 py-3 text-sm font-semibold text-ink ring-1 ring-logo-red/30 transition hover:ring-logo-red/60"
+    >
+      <AlertTriangle aria-hidden className="size-5 shrink-0 text-logo-red" />
+      <span>
+        {nombre > 0 &&
+          (nombre === 1
+            ? "1 demande attend depuis plus de 7 jours."
+            : `${nombre} demandes attendent depuis plus de 7 jours.`)}
+        {verification && " La vérification régulière du classement ne tourne plus."}
+      </span>
+      <span className="ml-auto inline-flex items-center gap-1 font-bold text-logo-blue">
+        {quoi} <ArrowRight aria-hidden className="size-4" />
+      </span>
+    </Link>
   );
 }

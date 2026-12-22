@@ -206,6 +206,9 @@ def test_le_compte_des_demandes_et_celles_en_retard(
     connecter(client, "ama").post(EFFACEMENT, json={"mot_de_passe": MOT_DE_PASSE})
     lecteur = equipe(client, creer_collaborateur, "suppressions", droits=SUPPRESSIONS)
     assert lecteur.get(f"{DEMANDES}/compte").json() == {"en_cours": 1, "en_retard": 0}
+    # La pastille du menu : le classement reste au super-administrateur.
+    moi = lecteur.get("/api/admin/moi").json()
+    assert (moi["demandes_a_decider"], moi["classement_a_valider"]) == (1, None)
 
     il_y_a_8_jours = datetime.now(UTC) - timedelta(days=8)
     en_base(lambda db: db.execute(update(DemandeValidation).values(cree_le=il_y_a_8_jours)))

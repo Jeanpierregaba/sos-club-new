@@ -127,6 +127,8 @@ def test_une_sortie_a_valider_se_voit_et_se_valide(
     assert (kofi["pseudonyme"], kofi["cause"], kofi["rang"]) == ("Kofi", "compte_suspendu", 2)
     assert noms(navigateur, cause="compte_suspendu") == ["Kofi"]
     assert navigateur.get(f"{CLASSEMENT}/resume").json()["a_valider"] == 1
+    moi = navigateur.get("/api/admin/moi").json()
+    assert (moi["classement_a_valider"], moi["demandes_a_decider"]) == (1, 0)
 
     (demande,) = navigateur.get(f"{CLASSEMENT}/a-valider").json()["elements"]
     assert demande["effet"] == {"rang_avant": 2, "points_avant": 60.0, "rang_apres": None, "points_apres": 60.0}
