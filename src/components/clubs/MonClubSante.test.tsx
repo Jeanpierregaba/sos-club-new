@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   designerPresident: vi.fn(),
   attribuerPoste: vi.fn(),
   retirerPoste: vi.fn(),
+  annulerRetraitAffiliation: vi.fn(),
 }));
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
@@ -274,5 +275,28 @@ describe("EspaceClubSante", () => {
       fireEvent.click(screen.getByRole("button", { name: "Retirer : Trésorier/e général/e" })),
     );
     expect(api.retirerPoste).toHaveBeenCalledWith("tresorier_general");
+  });
+
+  it("montre un retrait en attente de l'équipe et permet de l'annuler", async () => {
+    api.annulerRetraitAffiliation.mockResolvedValue(affiliations);
+    const ama = { ...affiliations.confirmees[0]!, retrait_demande: true };
+    await afficher(
+      <EspaceClubSante
+        club={club()}
+        affiliations={{ ...affiliations, confirmees: [ama] }}
+        onRafraichir={rafraichir}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Retrait demandé : en attente de l'équipe nationale/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retirer Ama Mensah" })).not.toBeInTheDocument();
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Annuler le retrait de Ama Mensah" })),
+    );
+
+    expect(api.annulerRetraitAffiliation).toHaveBeenCalledWith("a-2");
+    expect(rafraichir).toHaveBeenCalled();
   });
 });

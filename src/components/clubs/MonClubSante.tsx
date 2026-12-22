@@ -1,5 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, CalendarClock, Check, Crown, MapPin, UserMinus, UserX, X } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  Check,
+  Crown,
+  MapPin,
+  Undo2,
+  UserMinus,
+  UserX,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 
 import { Champ, CHAMP_ADMIN, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
@@ -8,6 +18,7 @@ import { ReinitialiserMembre } from "@/components/clubs/ReinitialiserMembre";
 import { Button } from "@/components/ui/button";
 import {
   attribuerPoste,
+  annulerRetraitAffiliation,
   deciderAffiliation,
   ErreurApi,
   designerPresident,
@@ -192,6 +203,15 @@ export function EspaceClubSante({
       await onRafraichir();
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : "Le retrait n'a pas abouti : réessaie.");
+    }
+  };
+  const annulerRetrait = async (affiliation: AffiliationDuClub) => {
+    setErreur(null);
+    try {
+      await annulerRetraitAffiliation(affiliation.id);
+      await onRafraichir();
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : "L'annulation n'a pas abouti : réessaie.");
     }
   };
   // Un poste va à un élève qui n'en a pas ; la présidence, à tout autre membre.
@@ -442,19 +462,36 @@ export function EspaceClubSante({
                     {libelleClasse(a.classe)} · pseudo {a.pseudonyme}
                     {a.depuis && ` · confirmé le ${dateCourte(a.depuis)}`}
                   </span>
+                  {a.retrait_demande && (
+                    <span className="mt-1 inline-block rounded-full bg-sun/30 px-2 py-0.5 text-xs font-extrabold text-ink">
+                      Retrait demandé : en attente de l'équipe nationale
+                    </span>
+                  )}
                 </span>
                 <span className="flex flex-wrap gap-2">
                   {enService && <ReinitialiserMembre affiliationId={a.id} nom={nomEleve(a)} />}
-                  {!a.president && (
+                  {a.retrait_demande ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => setARetirer(a)}
+                      onClick={() => void annulerRetrait(a)}
                       className="rounded-full font-bold"
-                      aria-label={`Retirer ${nomEleve(a)}`}
+                      aria-label={`Annuler le retrait de ${nomEleve(a)}`}
                     >
-                      <UserMinus className="size-4" /> Retirer
+                      <Undo2 className="size-4" /> Annuler le retrait
                     </Button>
+                  ) : (
+                    !a.president && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setARetirer(a)}
+                        className="rounded-full font-bold"
+                        aria-label={`Retirer ${nomEleve(a)}`}
+                      >
+                        <UserMinus className="size-4" /> Retirer
+                      </Button>
+                    )
                   )}
                 </span>
               </li>
@@ -481,7 +518,7 @@ export function EspaceClubSante({
         ouvert={aRetirer !== null}
         onOuvert={(o) => !o && setARetirer(null)}
         titre={`Retirer ${aRetirer ? nomEleve(aRetirer) : ""} du club ?`}
-        description="L'élève ne comptera plus dans les effectifs du club. Il lira ton motif dans son espace."
+        description="L'équipe nationale valide le retrait avant tout changement : d'ici là, l'élève reste membre et tu peux annuler ta demande. Une fois le retrait validé, il lira ton motif dans son espace."
         bouton="Retirer"
         danger
         onConfirme={async (motif) => {

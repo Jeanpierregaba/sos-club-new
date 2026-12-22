@@ -390,7 +390,12 @@ function EspaceDeLEleve({
               <Info terme="Classe" valeur={libelleClasse(espace.classe)} />
               <Info
                 terme="Établissement"
-                valeur={<EtablissementAffiche etablissement={espace.etablissement} />}
+                valeur={
+                  <>
+                    <EtablissementAffiche etablissement={espace.etablissement} />
+                    {espace.etablissement_demande && <ChangementEnAttente espace={espace} />}
+                  </>
+                }
               />
               {/* Le club dont l'élève est membre (spec 020), président compris : membre de droit. */}
               <Info
@@ -439,6 +444,53 @@ function EspaceDeLEleve({
   );
 }
 
+// Spec 079 : un membre confirmé garde son établissement jusqu'à la validation de l'équipe ; il retire sa demande
+// en revenant à son établissement.
+function ChangementEnAttente({ espace }: { espace: EspaceEleve }) {
+  const router = useRouter();
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const retirer = async () => {
+    setErreur(null);
+    setEnvoi(true);
+    try {
+      await modifierProfilEleve({
+        version: espace.version,
+        etablissement_id: espace.etablissement.id,
+      });
+      await router.invalidate();
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : "Le retrait n'a pas abouti : réessaie.");
+    } finally {
+      setEnvoi(false);
+    }
+  };
+  return (
+    <span className="mt-2 block rounded-2xl bg-sun/20 px-3 py-2">
+      <span className="block font-bold text-ink">
+        Changement demandé vers {espace.etablissement_demande?.nom}
+      </span>
+      <span className="block font-medium text-muted-foreground">
+        L'équipe nationale doit le valider : d'ici là, tu restes membre de ton club actuel.
+      </span>
+      <Button
+        size="sm"
+        variant="outline"
+        disabled={envoi}
+        onClick={() => void retirer()}
+        className="mt-2 rounded-full font-bold"
+      >
+        Retirer ma demande
+      </Button>
+      {erreur && (
+        <span role="alert" className="mt-1 block font-medium text-destructive">
+          {erreur}
+        </span>
+      )}
+    </span>
+  );
+}
+
 function DialogueProfil({
   espace,
   ouvert,
@@ -470,7 +522,11 @@ function DialogueProfil({
         onOuvert(o);
       }}
       titre="Modifier mon profil"
-      description="Ton pseudonyme ne change pas ici : demande-le à l'équipe nationale."
+      description={
+        espace.adhesion?.etat === "active"
+          ? "Ton pseudonyme ne change pas ici : demande-le à l'équipe nationale. Un nouvel établissement attend la validation de l'équipe : tu restes membre de ton club jusque-là."
+          : "Ton pseudonyme ne change pas ici : demande-le à l'équipe nationale."
+      }
       bouton="Enregistrer"
       onEnvoie={async () => {
         if (!etablissement) throw new ErreurApi(422, "Choisis ton établissement dans la liste.");

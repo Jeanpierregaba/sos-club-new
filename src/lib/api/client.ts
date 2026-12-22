@@ -780,6 +780,11 @@ export const deciderAffiliation = (
     `${MON_CLUB_SANTE}/affiliations/${id}/${decision}`,
     decision === "confirmer" ? { version } : { version, motif },
   );
+// Spec 079 : retire la demande de retrait encore en attente de l'équipe.
+export const annulerRetraitAffiliation = (id: string) =>
+  requeteApi<AffiliationsDuClub>(`${MON_CLUB_SANTE}/affiliations/${id}/retrait`, {
+    method: "DELETE",
+  });
 export const signalerDesistement = (encadreurId: string, motif: string) =>
   envoyerJson<SignalementResume>(`${MON_CLUB_SANTE}/desistements`, {
     encadreur_id: encadreurId,
