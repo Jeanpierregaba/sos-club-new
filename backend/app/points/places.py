@@ -33,6 +33,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
 
+from app.admin.journal import journaliser
 from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
 from app.comptes.models import Role, StatutCompte, Utilisateur
@@ -306,12 +307,20 @@ async def _accorder_demandes(db: AsyncSession, ecarts: list[_Ecart]) -> int:
                 .execution_options(synchronize_session=False)
             )
     for lot in _par_lots(a_fermer):
-        await db.execute(
+        fermees = await db.execute(
             update(DemandeValidation)
             .where(DemandeValidation.id.in_(lot), DemandeValidation.etat == EtatDemande.en_cours)
             .values(etat=EtatDemande.caduque, decide_le=datetime.now(UTC), version=DemandeValidation.version + 1)
+            .returning(DemandeValidation.id, DemandeValidation.cause)
             .execution_options(synchronize_session=False)
         )
+        # La cause a disparu (affiliation revenue, fiche à jour…) : la fermeture se lit au journal, sans auteur.
+        for demande_id, cause in fermees.all():
+            journaliser(
+                db, "demande_caduque", cible_type="demande_validation", cible_id=demande_id,
+                details={"type": TypeDemande.sortie_classement.value, "cause": cause.value if cause else None,
+                         "raison": "cause_disparue"},
+            )  # fmt: skip
     for lot in _par_lots(a_ouvrir):
         await db.execute(
             insert(DemandeValidation)

@@ -16,6 +16,7 @@ from app.comptes.models import StatutCompte, Utilisateur
 from app.eleves.models import Eleve
 from app.notifications.models import Notification
 from app.points.models import EtatPlace, PlaceClassement, Semestre
+from app.referentiel.models import Etablissement, StatutEtablissement
 from app.validations.models import DemandeValidation, EtatDemande, TypeDemande
 from tests.conftest import MOT_DE_PASSE, Navigateur, connecter_admin, etablissement_de
 from tests.espace_club import connecter
@@ -315,6 +316,51 @@ def test_un_eleve_membre_garde_son_etablissement_jusqu_a_la_validation(
     assert adhesions(en_base, ama.id) == [EtatAdhesion.en_attente_validation, EtatAdhesion.retiree]
     assert navigateur.get(ELEVE).json()["etablissement_demande"] is None
     assert any("changement d'établissement est accepté" in note for note in notes(en_base, ama.id))
+
+
+def test_un_etablissement_desactive_pendant_l_attente_se_refuse(
+    client: TestClient, ama: Utilisateur, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    navigateur = connecter(client, "ama")
+    profil = navigateur.get(ELEVE).json()
+    ailleurs = etablissement_de(en_base, "kara")
+    navigateur.patch(ELEVE, json={"version": profil["version"], "etablissement_id": str(ailleurs)})
+    en_base(
+        lambda db: db.execute(
+            update(Etablissement).where(Etablissement.id == ailleurs).values(statut=StatutEtablissement.inactif)
+        )
+    )
+    lome = equipe(client, creer_collaborateur, "lome", droits=RETRAITS, perimetre_dre="grand-lome")
+    (demande,) = file(lome, "departs")
+
+    reponse = decider(lome, demande)
+
+    # Rien n'a changé : la demande attend toujours, et le refus reste possible.
+    assert reponse.status_code == 409
+    assert "plus actif" in reponse.json()["detail"]
+    assert adhesions(en_base, ama.id) == [EtatAdhesion.active]
+    assert decider(lome, demande, False, motif="Établissement fermé.").status_code == 200
+    assert [d.etat for d in demandes(en_base)] == [EtatDemande.refusee]
+
+
+def test_devenu_president_pendant_l_attente_la_suppression_ne_passe_pas(
+    client: TestClient,
+    ama: Utilisateur,
+    creer_collaborateur: Callable[..., Any],
+    creer_club: Callable[..., Any],
+    en_base: Callable[..., Any],
+) -> None:
+    connecter(client, "ama").post(EFFACEMENT, json={"mot_de_passe": MOT_DE_PASSE})
+    creer_club(ama)
+    lecteur = equipe(client, creer_collaborateur, "suppressions", droits=SUPPRESSIONS)
+    (demande,) = file(lecteur)
+
+    reponse = decider(lecteur, demande)
+
+    assert reponse.status_code == 409
+    assert "président" in reponse.json()["detail"]
+    assert compte(en_base, ama.id).statut is StatutCompte.actif
+    assert [d.etat for d in demandes(en_base)] == [EtatDemande.en_cours]
 
 
 def test_revenir_a_son_etablissement_retire_la_demande(

@@ -88,6 +88,37 @@ def test_seul_un_super_administrateur_ouvre_le_module(
         assert reponse.status_code == 403, reponse.text
 
 
+def test_aucune_route_d_ecriture_des_points_ne_s_ouvre_a_un_collaborateur(
+    client: TestClient, creer_collaborateur: Callable[..., Any]
+) -> None:
+    """Spec 079 : même avec tous les droits « Points et classements », seul un super-administrateur écrit. Les routes se
+    lisent dans l'application : une nouvelle route d'écriture oubliée échoue ici."""
+    from uuid import uuid4
+
+    from app.main import app
+
+    tous = {(m, a) for m in ("points", "tableau_de_bord") for a in ("consulter", "modifier", "approuver")}
+    creer_collaborateur("national", droits=tous, double_auth=True)
+    navigateur = Navigateur(client)
+    connecter_admin(navigateur, "national")  # type: ignore[arg-type]
+    ecritures = [
+        (methode.upper(), chemin)
+        for chemin, operations in app.openapi()["paths"].items()
+        if chemin.startswith(("/api/admin/points", CLASSEMENT))
+        for methode in operations
+        if methode in ("post", "put", "patch", "delete")
+    ]
+    assert len(ecritures) >= 15
+
+    for methode, chemin in ecritures:
+        url = chemin
+        for parametre in ("semestre_id", "utilisateur_id", "annee_id", "eleve_id", "ligne_id"):
+            url = url.replace(f"{{{parametre}}}", str(uuid4()))
+        url = url.replace("{code}", "eleve.bienvenue")
+        reponse = navigateur.request(methode, url, json={})
+        assert reponse.status_code == 403, (methode, chemin, reponse.text)
+
+
 def test_la_liste_et_ses_filtres(
     client: TestClient, eleves: dict[str, Utilisateur], creer_collaborateur: Callable[..., Any]
 ) -> None:
@@ -178,6 +209,44 @@ def test_une_baisse_montre_son_effet(
 
     assert (demande["montant"], demande["pseudonyme"]) == (100, "Ama")
     assert demande["effet"] == {"rang_avant": 1, "points_avant": 100.0, "rang_apres": None, "points_apres": 0.0}
+
+
+def test_deux_baisses_pour_la_meme_personne_ont_chacune_leur_effet(
+    client: TestClient,
+    eleves: dict[str, Utilisateur],
+    creer_collaborateur: Callable[..., Any],
+    en_base: Callable[..., Any],
+    semestre: Semestre,  # noqa: F811
+) -> None:
+    navigateur = chef(client, creer_collaborateur)
+    # Ama : 100 + 50 = 150 ; Kofi 60 ; Yao 30.
+    second = point(en_base, eleves["ama"].id, 50, "ama-bonus", semestre_id=semestre.id)
+    premier = en_base(
+        lambda db: db.scalar(
+            select(MouvementPoints).where(
+                MouvementPoints.utilisateur_id == eleves["ama"].id, MouvementPoints.montant == 100
+            )
+        )
+    )
+
+    async def demander(db: Any) -> None:
+        for ligne in (premier, second):
+            db.add(
+                DemandeValidation(
+                    type=TypeDemande.baisse_points, utilisateur_id=eleves["ama"].id, mouvement_id=ligne.id,
+                    cause="partage_retire", par="equipe",
+                )
+            )  # fmt: skip
+
+    en_base(demander)
+
+    elements = navigateur.get(f"{CLASSEMENT}/a-valider", params={"type": "baisse_points"}).json()["elements"]
+    effets = {e["montant"]: e["effet"] for e in elements}
+    # Chacune seule : -100 la fait passer derrière Kofi ; -50 la laisse première.
+    assert effets == {
+        100: {"rang_avant": 1, "points_avant": 150.0, "rang_apres": 2, "points_apres": 50.0},
+        50: {"rang_avant": 1, "points_avant": 150.0, "rang_apres": 1, "points_apres": 100.0},
+    }
 
 
 def test_masquer_puis_reafficher(

@@ -39,7 +39,6 @@ from app.genie_imhotep.models import Participant
 from app.moderation.models import Contenu, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.service import retirer_definitivement
 from app.notifications.models import Notification
-from app.notifications.service import notifier
 from app.points import places
 from app.points.models import CandidatCloture, ClassementAnnuel, PlaceClassement
 from app.quiz.models import EtatTentative, TentativeQuiz
@@ -151,11 +150,7 @@ async def ouvrir_delai(db: AsyncSession, compte: Utilisateur, auteur: Utilisateu
         db, "effacement_demande", auteur, cible_type="utilisateur", cible_id=compte.id,
         details={"prevu_le": compte.effacement_prevu_le.isoformat()}, adresse_ip=adresse_ip,
     )  # fmt: skip
-    notifier(
-        db, compte.id, "suppression_validee", "Ta demande de suppression est acceptée",
-        f"Ton compte sera effacé le {compte.effacement_prevu_le:%d/%m/%Y}. D'ici là, tu peux encore le garder depuis"
-        " ton espace.", "/mon-espace",
-    )  # fmt: skip
+    # Pas de notification : un compte en effacement ne lit que son état, et l'écran de connexion donne la date.
     return compte.effacement_prevu_le
 
 

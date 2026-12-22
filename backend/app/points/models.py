@@ -319,6 +319,8 @@ class PlaceClassement(Suivi, Base):
         CheckConstraint("etat <> 'exclue' OR motif IS NOT NULL", name="motif_exclusion"),
         UniqueConstraint("utilisateur_id"),
         UniqueConstraint("club_id"),
+        # La suppression d'un club met à vide le club figé de ses anciens membres, sans parcourir la table.
+        Index("ix_place_classement_club_fige_id", "club_fige_id", postgresql_where=text("club_fige_id IS NOT NULL")),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)

@@ -50,7 +50,7 @@ async def appliquer(
                 db, utilisateur_id=demande.utilisateur_id, club_id=demande.club_id, par=acces.utilisateur.id,
                 motif=motif,
             )  # fmt: skip
-            return {}
+            return {"place": "liberee"}
 
 
 async def refuser(db: AsyncSession, acces: Acces, demande: DemandeValidation, motif: str) -> dict[str, Any]:
@@ -119,7 +119,16 @@ async def _retirer(
     club = await db.get(Club, adhesion.club_id, with_for_update=True)
     assert club is not None and demande.motif is not None
     par = "encadreur" if demande.par is Demandeur.encadreur else "equipe"
-    await retirer_affiliation(db, adhesion, club, acces.utilisateur, par, demande.motif, adresse_ip)
+    await retirer_affiliation(
+        db,
+        adhesion,
+        club,
+        acces.utilisateur,
+        par,
+        demande.motif,
+        adresse_ip,
+        perimetre=acces.collaborateur.perimetre_dre,
+    )
     return {"club_id": str(club.id)}
 
 

@@ -103,6 +103,13 @@ class DemandeValidation(Suivi, Base):
         Index("ix_demande_validation_etat_type_cree_le", "etat", "type", "cree_le"),
         Index("ix_demande_validation_utilisateur_id", "utilisateur_id"),
         Index("ix_demande_validation_adhesion_id", "adhesion_id"),
+        # Pour les clés étrangères : la suppression d'un club ou la fusion d'établissements ne parcourt pas la table.
+        Index("ix_demande_validation_club_id", "club_id", postgresql_where=text("club_id IS NOT NULL")),
+        Index(
+            "ix_demande_validation_etablissement_id",
+            "etablissement_id",
+            postgresql_where=text("etablissement_id IS NOT NULL"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)

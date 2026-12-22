@@ -13,6 +13,7 @@ from app.admin.models import JournalAudit
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatClub
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur, EtatVerification
+from app.validations.models import DemandeValidation, EtatDemande, TypeDemande
 from tests.activation import ajouter_eleves, ajouter_encadreur, peupler, recalculer
 from tests.conftest import connecter_admin
 
@@ -231,6 +232,30 @@ def test_un_encadreur_en_revalidation_suit_aussi_la_fusion(
     assert en_base(lambda db: db.get(Encadreur, actif)).etat is EtatVerification.actif
     assert en_base(lambda db: db.get(Encadreur, actif)).etablissement_precedent_id is None
     assert en_base(lambda db: db.get(Encadreur, en_attente)).etablissement_precedent_id == garde
+
+
+def test_un_changement_d_etablissement_en_attente_suit_la_fusion(
+    national: TestClient, en_base: Callable[..., Any], paire: tuple[UUID, UUID]
+) -> None:
+    """Spec 079 : l'établissement demandé par un élève, s'il est absorbé, devient le gardé ; la demande attend
+    toujours sa décision."""
+    garde, absorbe = paire
+    (eleve,) = ajouter_eleves(en_base, garde, 1)
+
+    async def demander(db: Any) -> UUID:
+        demande = DemandeValidation(
+            type=TypeDemande.changement_etablissement, utilisateur_id=eleve, etablissement_id=absorbe, par="soi"
+        )
+        db.add(demande)
+        await db.flush()
+        return demande.id
+
+    demande_id = en_base(demander)
+
+    assert fusionner(national, GARDE, ABSORBE).status_code == 200
+
+    demande = en_base(lambda db: db.get(DemandeValidation, demande_id, populate_existing=True))
+    assert (demande.etablissement_id, demande.etat, demande.version) == (garde, EtatDemande.en_cours, 2)
 
 
 def test_le_club_en_constitution_de_labsorbe_rejoint_le_garde_sans_club(
