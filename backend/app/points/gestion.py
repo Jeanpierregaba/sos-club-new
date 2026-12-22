@@ -79,6 +79,9 @@ class Filtres:
     points_max: float | None = None
     rang_min: int | None = None
     rang_max: int | None = None
+    # La date de la dernière décision sur la place (le tri « Dernière décision »).
+    du: date | None = None
+    au: date | None = None
     tri: Tri = Tri.rang
     inverse: bool = False
     page: int = 1
@@ -263,6 +266,7 @@ def _filtrer(v: Any, filtres: Filtres) -> list[ColumnElement[bool]]:
         conditions.append(v.c.rang >= filtres.rang_min)
     if filtres.rang_max is not None:
         conditions.append(v.c.rang <= filtres.rang_max)
+    conditions.extend(_bornes(v.c.decide_le, filtres.du, filtres.au))
     return conditions
 
 
@@ -313,6 +317,22 @@ async def lister(db: AsyncSession, filtres: Filtres) -> tuple[list[dict[str, Any
     else:
         total = await db.scalar(select(func.count()).select_from(v).where(*conditions)) or 0
     return [_ligne(ligne) for ligne in lignes], total, semestre
+
+
+async def noms_choisis(db: AsyncSession, etablissements: tuple[UUID, ...], clubs: tuple[UUID, ...]) -> dict[UUID, str]:
+    """Le nom des établissements et des clubs filtrés, pour leurs pastilles, même sans aucune ligne à l'écran."""
+    noms: dict[UUID, str] = {}
+    if etablissements:
+        noms |= dict(
+            (
+                await db.execute(
+                    select(Etablissement.id, Etablissement.nom).where(Etablissement.id.in_(etablissements))
+                )
+            ).all()
+        )
+    if clubs:
+        noms |= dict((await db.execute(select(Club.id, Club.nom).where(Club.id.in_(clubs)))).all())
+    return noms
 
 
 # Les gestes ---------------------------------------------------------------------------------------------------------
@@ -642,17 +662,20 @@ async def decisions(db: AsyncSession, filtres: FiltresDecisions) -> tuple[list[d
 
 async def resume(db: AsyncSession) -> dict[str, Any]:
     retard = datetime.now(UTC) - validations.RETARD
-    total, en_retard = (
+    # Les demandes sur des élèves changent le classement que le gel d'un semestre photographie.
+    eleve = DemandeValidation.utilisateur_id.in_(select(Utilisateur.id).where(Utilisateur.role == Role.eleve))
+    total, en_retard, eleves = (
         await db.execute(
-            select(func.count(), func.count().filter(DemandeValidation.cree_le < retard)).where(
-                DemandeValidation.type.in_(TYPES_CLASSEMENT), DemandeValidation.etat == EtatDemande.en_cours
-            )
+            select(
+                func.count(), func.count().filter(DemandeValidation.cree_le < retard), func.count().filter(eleve)
+            ).where(DemandeValidation.type.in_(TYPES_CLASSEMENT), DemandeValidation.etat == EtatDemande.en_cours)
         )
     ).one()
     verifiee = await places.derniere_verification(db)
     return {
         "a_valider": total,
         "en_retard": en_retard,
+        "eleves_a_valider": eleves,
         "derniere_verification": verifiee,
         "verification_en_retard": verifiee is None or verifiee < datetime.now(UTC) - places.RETARD,
     }

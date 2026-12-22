@@ -346,3 +346,26 @@ def test_la_pastille_alerte_sur_la_verification_et_les_demandes_anciennes(
 
     resume = navigateur.get(f"{CLASSEMENT}/resume").json()
     assert (resume["a_valider"], resume["en_retard"], resume["verification_en_retard"]) == (1, 1, False)
+    # Kofi est un élève : sa sortie à valider est signalée avant le gel d'un semestre.
+    assert resume["eleves_a_valider"] == 1
+
+
+def test_les_dates_de_decision_et_le_nom_des_filtres(
+    client: TestClient, eleves: dict[str, Utilisateur], creer_collaborateur: Callable[..., Any]
+) -> None:
+    navigateur = chef(client, creer_collaborateur)
+    assert geste(navigateur, "sortir", eleves["kofi"].id).status_code == 204
+    aujourd_hui = datetime.now(UTC).date()
+
+    # Les dates bornent la dernière décision sur la place : une place jamais décidée n'y entre pas.
+    assert noms(navigateur, du=aujourd_hui.isoformat()) == ["Kofi"]
+    assert noms(navigateur, au=(aujourd_hui - timedelta(days=1)).isoformat()) == []
+    assert noms(navigateur, etat=["classe", "sorti"], du=aujourd_hui.isoformat()) == ["Kofi"]
+    inversees = navigateur.get(CLASSEMENT, params={"du": aujourd_hui.isoformat(), "au": "2020-01-01"})
+    assert inversees.status_code == 422
+
+    # Le nom du club filtré revient même quand aucune ligne ne s'affiche.
+    yao = lignes(navigateur, recherche="yao")[0]
+    vide = navigateur.get(CLASSEMENT, params={"club": yao["club_id"], "etat": "sorti"}).json()
+    assert vide["lignes"] == []
+    assert vide["noms"] == {yao["club_id"]: yao["club"]}

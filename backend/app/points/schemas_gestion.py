@@ -47,6 +47,8 @@ class ClassementGestion(BaseModel):
     lignes: list[LigneGestion]
     total: int
     par_page: int
+    # Le nom des établissements et des clubs filtrés, par identifiant.
+    noms: dict[UUID, str] = {}
 
 
 class GesteEntree(BaseModel):
@@ -143,5 +145,6 @@ class DecisionsClassement(BaseModel):
 class ResumeClassement(BaseModel):
     a_valider: int
     en_retard: int
+    eleves_a_valider: int
     derniere_verification: datetime | None
     verification_en_retard: bool

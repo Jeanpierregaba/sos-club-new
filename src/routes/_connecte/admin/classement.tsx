@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Eye, EyeOff, LogOut, RotateCcw, X } from "lucide-
 import { useState } from "react";
 
 import { FiltresClassement, FiltresSuivi } from "@/components/admin/classement/FiltresClassement";
+import { DialogueCorrection } from "@/components/admin/DialogueCorrection";
 import { DialogueMotif } from "@/components/admin/DialogueMotif";
 import { EnTeteAdmin } from "@/components/admin/EnTeteAdmin";
 import { Pages } from "@/components/admin/filtres/Pages";
@@ -210,9 +211,9 @@ function VueClassement({
   const router = useRouter();
   const [geste, setGeste] = useState<Geste | null>(null);
   const [tranche, setTranche] = useState<Tranche | null>(null);
+  const [aCorriger, setACorriger] = useState<{ id: string; libelle: string } | null>(null);
   const categorie = recherche.categorie ?? "eleves";
   const periode = recherche.periode ?? "semestre";
-  const premier = liste.lignes[0];
 
   return (
     <section className="space-y-4" aria-label="Classement">
@@ -255,8 +256,7 @@ function VueClassement({
       <FiltresClassement
         recherche={recherche}
         annuaire={annuaire}
-        nomEtablissement={recherche.etablissement ? premier?.etablissement : null}
-        nomClub={recherche.club ? premier?.club : null}
+        noms={liste.noms ?? {}}
         total={liste.total}
         onChange={filtrer}
       />
@@ -274,11 +274,21 @@ function VueClassement({
               onGeste={(g) => setGeste({ geste: g, ligne })}
               onTranche={(valider) => setTranche({ valider, ligne })}
               onClub={(club) => filtrer({ club })}
+              onCorriger={() =>
+                ligne.utilisateur_id &&
+                setACorriger({ id: ligne.utilisateur_id, libelle: nomComplet(ligne) })
+              }
             />
           ))}
         </ul>
       )}
 
+      <DialogueCorrection
+        ouvert={aCorriger !== null}
+        onOuvert={(ouvert) => !ouvert && setACorriger(null)}
+        onFait={() => router.invalidate()}
+        beneficiaire={aCorriger}
+      />
       {geste && (
         <DialogueMotif
           ouvert
@@ -341,16 +351,66 @@ const COULEURS_ETAT: Record<LigneGestion["etat"], string> = {
   sorti: "bg-logo-red/10 text-logo-red",
 };
 
+// La fiche, le registre et la correction des points d'une ligne. Un compte effacé n'a plus ni fiche ni correction.
+function LiensLigne({
+  ligne,
+  onCorriger,
+  onClub,
+}: {
+  ligne: LigneGestion;
+  onCorriger: () => void;
+  onClub: (club: string) => void;
+}) {
+  const lien = "font-bold text-logo-blue hover:underline";
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      {ligne.club_id && ligne.utilisateur_id && (
+        <button type="button" onClick={() => onClub(ligne.club_id!)} className={lien}>
+          Filtrer sur son club
+        </button>
+      )}
+      {ligne.utilisateur_id && !ligne.efface && (
+        <>
+          <button type="button" onClick={onCorriger} className={lien}>
+            Corriger les points
+          </button>
+          <Link to="/admin/inscrits/$id" params={{ id: ligne.utilisateur_id }} className={lien}>
+            Ouvrir la fiche
+          </Link>
+        </>
+      )}
+      {ligne.club_cible_id && (
+        <Link to="/admin/clubs" search={ligne.nom ? { q: ligne.nom } : {}} className={lien}>
+          Ouvrir le club
+        </Link>
+      )}
+      <Link
+        to="/admin/points/registre"
+        search={
+          ligne.club_cible_id
+            ? { club_id: ligne.club_cible_id }
+            : { utilisateur_id: ligne.utilisateur_id ?? undefined }
+        }
+        className={lien}
+      >
+        Voir le registre
+      </Link>
+    </p>
+  );
+}
+
 function LigneClassement({
   ligne,
   onGeste,
   onTranche,
   onClub,
+  onCorriger,
 }: {
   ligne: LigneGestion;
   onGeste: (geste: GesteClassement) => void;
   onTranche: (valider: boolean) => void;
   onClub: (club: string) => void;
+  onCorriger: () => void;
 }) {
   const personne = ligne.utilisateur_id !== null;
   return (
@@ -387,21 +447,13 @@ function LigneClassement({
               </span>
             )}
             {ligne.cause && <span className="text-muted-foreground">{CAUSES[ligne.cause]}</span>}
-            {ligne.club_id && personne && (
-              <button
-                type="button"
-                onClick={() => onClub(ligne.club_id!)}
-                className="text-logo-blue hover:underline"
-              >
-                Voir son club
-              </button>
-            )}
           </div>
           {ligne.motif_place && ligne.decide_le && (
             <p className="text-xs font-medium text-muted-foreground">
               Décision du {dateCourte(ligne.decide_le)} : {ligne.motif_place}
             </p>
           )}
+          <LiensLigne ligne={ligne} onCorriger={onCorriger} onClub={onClub} />
         </div>
       </div>
       <p className="shrink-0 text-right font-extrabold text-ink lg:w-24">

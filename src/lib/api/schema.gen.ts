@@ -8254,6 +8254,13 @@ export interface components {
             total: number;
             /** Par Page */
             par_page: number;
+            /**
+             * Noms
+             * @default {}
+             */
+            noms: {
+                [key: string]: string;
+            };
         };
         /** ClassementPersonnel */
         ClassementPersonnel: {
@@ -14525,6 +14532,8 @@ export interface components {
             a_valider: number;
             /** En Retard */
             en_retard: number;
+            /** Eleves A Valider */
+            eleves_a_valider: number;
             /** Derniere Verification */
             derniere_verification: string | null;
             /** Verification En Retard */
@@ -19461,6 +19470,8 @@ export interface operations {
                 points_max?: number | null;
                 rang_min?: number | null;
                 rang_max?: number | null;
+                du?: string | null;
+                au?: string | null;
                 tri?: components["schemas"]["Tri"];
                 inverse?: boolean;
                 page?: number;

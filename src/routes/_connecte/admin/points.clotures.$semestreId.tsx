@@ -1,10 +1,11 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ActionsCloture, DetailCloture } from "@/components/admin/DetailCloture";
 import { CHAMP_ADMIN, Champ, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { RefusOuPanne } from "@/components/admin/RefusOuPanne";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import {
@@ -16,6 +17,7 @@ import {
   adminPublierCloture,
   adminReintegrerCandidat,
   adminValiderCloture,
+  chargerResumeClassement,
   ErreurApi,
   type CandidatAdmin,
 } from "@/lib/api/client";
@@ -23,18 +25,21 @@ import { ETATS_CLOTURE } from "@/lib/clotures";
 import { dateCourte } from "@/lib/dates";
 
 export const Route = createFileRoute("/_connecte/admin/points/clotures/$semestreId")({
-  loader: async ({ params }) => {
+  loader: async ({ params, context }) => {
     // Un semestre terminé mais jamais gelé n'a pas encore de clôture : l'écran propose alors le gel.
-    const [cloture, semestres] = await Promise.all([
+    const [cloture, semestres, resume] = await Promise.all([
       adminCloture(params.semestreId).catch((erreur: unknown) => {
         if (erreur instanceof ErreurApi && erreur.statut === 404) return null;
         throw erreur;
       }),
       adminListerClotures(),
+      // Les sorties et baisses d'élèves encore à valider, signalées avant le gel (spec 079) ; seul le
+      // super-administrateur, qui gèle, les lit. Leur absence ne bloque pas l'écran.
+      context.admin.super_admin ? chargerResumeClassement().catch(() => null) : null,
     ]);
     const semestre = semestres.find((s) => s.semestre_id === params.semestreId);
     if (!semestre) throw new ErreurApi(404, "Ce semestre est introuvable.");
-    return { cloture, semestre };
+    return { cloture, semestre, aValider: resume?.eleves_a_valider ?? 0 };
   },
   gcTime: 0,
   errorComponent: RefusOuPanne,
@@ -52,7 +57,7 @@ type Dialogue =
 // La clôture d'un semestre (spec 037) : photo du classement, contrôle des candidats, validation et publication du
 // Top 3. Chaque étape est journalisée ; l'API vérifie l'état et les droits à chaque action.
 function EcranCloture() {
-  const { cloture, semestre } = Route.useLoaderData();
+  const { cloture, semestre, aValider } = Route.useLoaderData();
   const { admin } = Route.useRouteContext();
   const router = useRouter();
   const modificateur = peutEcrireLesPoints(admin);
@@ -96,6 +101,12 @@ function EcranCloture() {
         </p>
       )}
 
+      {modificateur &&
+        aValider > 0 &&
+        ((etat === "ouvert" && semestre.termine) || etat === "gele") && (
+          <AvantLeGel nombre={aValider} />
+        )}
+
       {modificateur && (
         <ActionsCloture
           etat={etat}
@@ -123,8 +134,31 @@ function EcranCloture() {
         fermer={() => setDialogue(null)}
         semestreId={semestre.semestre_id}
         recharger={recharger}
+        aValider={aValider}
       />
     </section>
+  );
+}
+
+// Une personne garde sa place tant que sa sortie n'est pas validée : le gel la photographie telle qu'elle est.
+function AvantLeGel({ nombre }: { nombre: number }) {
+  return (
+    <Alert>
+      <AlertTriangle aria-hidden className="size-4" />
+      <AlertDescription>
+        {nombre === 1
+          ? "1 sortie ou baisse de points d'un élève attend ta décision."
+          : `${nombre} sorties ou baisses de points d'élèves attendent ta décision.`}{" "}
+        Le gel photographie le classement tel qu'il est affiché.{" "}
+        <Link
+          to="/admin/classement"
+          search={{ onglet: "a_valider" }}
+          className="font-bold text-logo-blue hover:underline"
+        >
+          Les décider d'abord
+        </Link>
+      </AlertDescription>
+    </Alert>
   );
 }
 
@@ -133,11 +167,13 @@ function Dialogues({
   fermer,
   semestreId,
   recharger,
+  aValider,
 }: {
   dialogue: Dialogue;
   fermer: () => void;
   semestreId: string;
   recharger: () => Promise<unknown>;
+  aValider: number;
 }) {
   const [motif, setMotif] = useState("");
   useEffect(() => {
@@ -173,7 +209,9 @@ function Dialogues({
             await adminGelerSemestre(semestreId);
             await recharger();
           }}
-        />
+        >
+          {aValider > 0 && <AvantLeGel nombre={aValider} />}
+        </DialogueFormulaire>
       );
     case "ecart":
       return (

@@ -16,7 +16,7 @@ describe("les filtres du module Classement", () => {
       page: "1",
     });
 
-    expect(r).toMatchObject({ categorie: "clubs", etat: "sorti", pmin: 10, inverse: true });
+    expect(r).toMatchObject({ categorie: "clubs", etat: ["sorti"], pmin: 10, inverse: true });
     expect(r.cause).toBeUndefined();
     expect(r.rmax).toBeUndefined();
     expect(r.iesg).toBeUndefined();
@@ -35,11 +35,30 @@ describe("les filtres du module Classement", () => {
 
     expect(parametresApi(r)).toEqual({
       recherche: undefined,
-      type: "sortie_classement",
+      type: ["sortie_classement"],
       cause: undefined,
       du: undefined,
       au: undefined,
       page: undefined,
+    });
+  });
+
+  it("acceptent plusieurs valeurs, sans doublon ni valeur inconnue, et les dates du classement", () => {
+    const r = lireRecherche({
+      etat: ["classe", "masque", "classe", "inconnu"],
+      dre: ["MARITIME", "PLATEAUX"],
+      cause: [],
+      du: "2026-09-01",
+      au: "2026-12-31",
+    });
+
+    expect(r.etat).toEqual(["classe", "masque"]);
+    expect(r.cause).toBeUndefined();
+    expect(parametresApi(r)).toMatchObject({
+      etat: ["classe", "masque"],
+      dre: ["MARITIME", "PLATEAUX"],
+      du: "2026-09-01",
+      au: "2026-12-31",
     });
   });
 

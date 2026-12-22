@@ -49,6 +49,8 @@ async def lister(
     points_max: Annotated[float | None, Query(ge=0)] = None,
     rang_min: Annotated[int | None, Query(ge=1)] = None,
     rang_max: Annotated[int | None, Query(ge=1)] = None,
+    du: date | None = None,
+    au: date | None = None,
     tri: Tri = Tri.rang,
     inverse: bool = False,
     page: Page = 1,
@@ -57,8 +59,10 @@ async def lister(
         categorie=categorie, periode=periode, recherche=recherche, dres=tuple(dre or ()), iesgs=tuple(iesg or ()),
         etablissements=tuple(etablissement or ()), clubs=tuple(club or ()), etats=tuple(etat or ()),
         causes=tuple(cause or ()), points_min=points_min, points_max=points_max, rang_min=rang_min,
-        rang_max=rang_max, tri=tri, inverse=inverse, page=page,
+        rang_max=rang_max, du=du, au=au, tri=tri, inverse=inverse, page=page,
     )  # fmt: skip
+    if du and au and du > au:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "La date de début doit précéder la date de fin.")
     lignes, total, semestre = await gestion.lister(db, filtres)
     return ClassementGestion(
         categorie=categorie,
@@ -67,6 +71,7 @@ async def lister(
         lignes=lignes,  # type: ignore[arg-type]
         total=total,
         par_page=gestion.PAR_PAGE,
+        noms=await gestion.noms_choisis(db, filtres.etablissements, filtres.clubs),
     )
 
 

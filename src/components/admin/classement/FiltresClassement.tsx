@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Choix } from "@/components/admin/filtres/Choix";
 import { ChoixEtablissement } from "@/components/admin/filtres/ChoixEtablissement";
 import { CHAMP } from "@/components/admin/filtres/champ";
+import { ChoixMultiple } from "@/components/admin/filtres/ChoixMultiple";
 import { PanneauFiltres } from "@/components/admin/filtres/PanneauFiltres";
 import { type Pastille, Pastilles } from "@/components/admin/filtres/Pastilles";
 import { Periode } from "@/components/admin/filtres/Periode";
@@ -64,6 +65,13 @@ function ChampNombre({
   );
 }
 
+// Les libellés des valeurs choisies, en une pastille : « État : Classé, Masqué du public ».
+const plusieurs = (
+  titre: string,
+  valeurs: readonly string[] | undefined,
+  libelle: (v: string) => string,
+) => (valeurs?.length ? `${titre} : ${valeurs.map(libelle).join(", ")}` : null);
+
 const borne = (min: number | undefined, max: number | undefined, unite: string) =>
   min !== undefined && max !== undefined
     ? `${unite} de ${min} à ${max}`
@@ -77,44 +85,55 @@ const borne = (min: number | undefined, max: number | undefined, unite: string) 
 export function FiltresClassement({
   recherche: r,
   annuaire,
-  nomEtablissement,
-  nomClub,
+  noms,
   total,
   onChange,
 }: {
   recherche: RechercheClassement;
   annuaire: DreAnnuaire[];
-  nomEtablissement: string | null | undefined;
-  nomClub: string | null | undefined;
+  // Le nom des établissements et des clubs filtrés, renvoyé par l'API.
+  noms: Record<string, string>;
   total: number;
   onChange: (changement: Changement) => void;
 }) {
   const iesgs = annuaire
-    .filter((d) => !r.dre || d.code === r.dre)
+    .filter((d) => !r.dre || r.dre.includes(d.code))
     .flatMap((d) => d.iesg.map((i) => ({ ...i, dre: d.nom })));
-  const iesg = iesgs.find((i) => i.id === r.iesg);
+  const nomIesg = (id: string) =>
+    annuaire.flatMap((d) => d.iesg).find((i) => i.id === id)?.nom ?? "inconnue";
+  // Une seule DRE ou une seule IESG choisie : la recherche d'établissement s'y limite.
+  const seule = (v: readonly string[] | undefined) => (v?.length === 1 ? v[0] : undefined);
   const pastilles: Pastille<Changement>[] = [
     ["q", r.q && `« ${r.q} »`, { q: undefined }],
     [
       "dre",
-      r.dre && `DRE ${annuaire.find((d) => d.code === r.dre)?.nom ?? r.dre}`,
+      plusieurs("DRE", r.dre, (c) => annuaire.find((d) => d.code === c)?.nom ?? c),
       { dre: undefined, iesg: undefined, etablissement: undefined },
     ],
-    [
-      "iesg",
-      r.iesg && `IESG ${iesg?.nom ?? ""}`.trim(),
-      { iesg: undefined, etablissement: undefined },
-    ],
+    ["iesg", plusieurs("IESG", r.iesg, nomIesg), { iesg: undefined, etablissement: undefined }],
     [
       "etablissement",
-      r.etablissement && (nomEtablissement ?? "Établissement choisi"),
+      r.etablissement && (noms[r.etablissement] ?? "Établissement choisi"),
       { etablissement: undefined },
     ],
-    ["club", r.club && `Club : ${nomClub ?? "choisi"}`, { club: undefined }],
-    ["etat", r.etat && ETATS_LIGNE[r.etat], { etat: undefined }],
-    ["cause", r.cause && `Cause : ${CAUSES[r.cause]}`, { cause: undefined }],
+    ["club", r.club && `Club : ${noms[r.club] ?? "choisi"}`, { club: undefined }],
+    [
+      "etat",
+      plusieurs("État", r.etat, (e) => ETATS_LIGNE[e as keyof typeof ETATS_LIGNE]),
+      { etat: undefined },
+    ],
+    [
+      "cause",
+      plusieurs("Cause", r.cause, (c) => CAUSES[c as keyof typeof CAUSES]),
+      { cause: undefined },
+    ],
     ["points", borne(r.pmin, r.pmax, "Points"), { pmin: undefined, pmax: undefined }],
     ["rang", borne(r.rmin, r.rmax, "Rang"), { rmin: undefined, rmax: undefined }],
+    [
+      "dates",
+      libellePeriode(r.du, r.au) && `Décision : ${libellePeriode(r.du, r.au)?.toLowerCase()}`,
+      { du: undefined, au: undefined },
+    ],
   ];
   const nbFiltres = pastilles.filter(([cle, texte]) => cle !== "q" && texte).length;
 
@@ -131,39 +150,50 @@ export function FiltresClassement({
           />
         }
       >
-        <Choix
+        <ChoixMultiple
           libelle="DRE"
-          valeur={r.dre}
-          options={annuaire.map((d) => [d.code, d.nom])}
+          valeurs={r.dre}
+          options={annuaire.map((d) => [d.code, d.nom] as const)}
           tous="Toutes les DRE"
-          onChange={(code) => onChange({ dre: code, iesg: undefined, etablissement: undefined })}
+          onChange={(dre) => {
+            // Les IESG des DRE retirées tombent avec elles.
+            const gardees = annuaire
+              .filter((d) => !dre || dre.includes(d.code))
+              .flatMap((d) => d.iesg.map((i) => i.id));
+            const iesg = r.iesg?.filter((id) => gardees.includes(id));
+            onChange({ dre, iesg: iesg?.length ? iesg : undefined, etablissement: undefined });
+          }}
         />
-        <Choix
+        <ChoixMultiple
           libelle="IESG"
-          valeur={r.iesg}
-          options={iesgs.map((i) => [i.id, r.dre ? i.nom : `${i.nom} (${i.dre})`])}
+          valeurs={r.iesg}
+          options={iesgs.map(
+            (i) => [i.id, r.dre?.length === 1 ? i.nom : `${i.nom} (${i.dre})`] as const,
+          )}
           tous="Toutes les IESG"
-          onChange={(id) => onChange({ iesg: id, etablissement: undefined })}
+          onChange={(iesg) => onChange({ iesg, etablissement: undefined })}
         />
         <ChoixEtablissement
-          choisi={r.etablissement ? { id: r.etablissement, nom: nomEtablissement ?? null } : null}
-          dre={r.dre}
-          iesg={r.iesg}
+          choisi={
+            r.etablissement ? { id: r.etablissement, nom: noms[r.etablissement] ?? null } : null
+          }
+          dre={seule(r.dre)}
+          iesg={seule(r.iesg)}
           onChange={(e) => onChange({ etablissement: e?.id })}
         />
-        <Choix
+        <ChoixMultiple
           libelle="État"
-          valeur={r.etat}
-          options={Object.entries(ETATS_LIGNE)}
+          valeurs={r.etat}
+          options={Object.entries(ETATS_LIGNE) as [keyof typeof ETATS_LIGNE, string][]}
           tous="Tous les états"
-          onChange={(etat) => onChange({ etat: etat as RechercheClassement["etat"] })}
+          onChange={(etat) => onChange({ etat })}
         />
-        <Choix
+        <ChoixMultiple
           libelle="Cause"
-          valeur={r.cause}
-          options={CAUSES_SORTIE.map((c) => [c, CAUSES[c]])}
+          valeurs={r.cause}
+          options={CAUSES_SORTIE.map((c) => [c, CAUSES[c]] as const)}
           tous="Toutes les causes"
-          onChange={(cause) => onChange({ cause: cause as RechercheClassement["cause"] })}
+          onChange={(cause) => onChange({ cause })}
         />
         <div className="grid grid-cols-2 gap-2">
           <ChampNombre
@@ -200,6 +230,15 @@ export function FiltresClassement({
           tous="Rang"
           onChange={(tri) => onChange({ tri: tri as RechercheClassement["tri"] })}
         />
+        <Periode
+          du={r.du}
+          au={r.au}
+          onDu={(du) => onChange({ du })}
+          onAu={(au) => onChange({ au })}
+        />
+        <p className="self-end pb-2 text-xs font-semibold text-muted-foreground sm:col-span-2">
+          Les dates bornent la dernière décision sur la place : sortie, remise ou maintien.
+        </p>
       </PanneauFiltres>
 
       <Pastilles pastilles={pastilles} onChange={onChange} />
@@ -249,17 +288,32 @@ export function FiltresSuivi({
   onChange: (changement: Changement) => void;
 }) {
   const aValider = r.onglet === "a_valider";
-  const causes =
-    r.type === "baisse_points"
-      ? CAUSES_BAISSE
-      : r.type
-        ? CAUSES_SORTIE
-        : [...CAUSES_SORTIE, ...CAUSES_BAISSE];
+  // Les causes des types choisis seulement : une cause de baisse n'a pas de sens pour une sortie.
+  const causes = [
+    ...(!r.type || r.type.includes("sortie_classement") ? CAUSES_SORTIE : []),
+    ...(!r.type || r.type.includes("baisse_points") ? CAUSES_BAISSE : []),
+  ];
   const pastilles: Pastille<Changement>[] = [
     ["q", r.q && `« ${r.q} »`, { q: undefined }],
-    ["type", r.type && TYPES_A_VALIDER[r.type], { type: undefined }],
-    ["cause", r.cause && `Cause : ${CAUSES[r.cause]}`, { cause: undefined }],
-    ["action", r.action && ACTIONS_DECISIONS[r.action], { action: undefined }],
+    [
+      "type",
+      plusieurs("Type", r.type, (t) => TYPES_A_VALIDER[t as keyof typeof TYPES_A_VALIDER]),
+      { type: undefined },
+    ],
+    [
+      "cause",
+      plusieurs("Cause", r.cause, (c) => CAUSES[c as keyof typeof CAUSES]),
+      { cause: undefined },
+    ],
+    [
+      "action",
+      plusieurs(
+        "Décision",
+        r.action,
+        (a) => ACTIONS_DECISIONS[a as keyof typeof ACTIONS_DECISIONS],
+      ),
+      { action: undefined },
+    ],
     ["dates", libellePeriode(r.du, r.au), { du: undefined, au: undefined }],
   ];
   const nbFiltres = pastilles.filter(([cle, texte]) => cle !== "q" && texte).length;
@@ -278,30 +332,37 @@ export function FiltresSuivi({
       >
         {aValider ? (
           <>
-            <Choix
+            <ChoixMultiple
               libelle="Type"
-              valeur={r.type}
-              options={Object.entries(TYPES_A_VALIDER)}
+              valeurs={r.type}
+              options={Object.entries(TYPES_A_VALIDER) as [keyof typeof TYPES_A_VALIDER, string][]}
               tous="Sorties et baisses"
-              onChange={(type) =>
-                onChange({ type: type as RechercheClassement["type"], cause: undefined })
-              }
+              onChange={(type) => {
+                const permises: string[] = [
+                  ...(!type || type.includes("sortie_classement") ? CAUSES_SORTIE : []),
+                  ...(!type || type.includes("baisse_points") ? CAUSES_BAISSE : []),
+                ];
+                const cause = r.cause?.filter((c) => permises.includes(c));
+                onChange({ type, cause: cause?.length ? cause : undefined });
+              }}
             />
-            <Choix
+            <ChoixMultiple
               libelle="Cause"
-              valeur={r.cause}
-              options={causes.map((c) => [c, CAUSES[c]])}
+              valeurs={r.cause}
+              options={causes.map((c) => [c, CAUSES[c]] as const)}
               tous="Toutes les causes"
-              onChange={(cause) => onChange({ cause: cause as RechercheClassement["cause"] })}
+              onChange={(cause) => onChange({ cause })}
             />
           </>
         ) : (
-          <Choix
+          <ChoixMultiple
             libelle="Décision"
-            valeur={r.action}
-            options={Object.entries(ACTIONS_DECISIONS)}
+            valeurs={r.action}
+            options={
+              Object.entries(ACTIONS_DECISIONS) as [keyof typeof ACTIONS_DECISIONS, string][]
+            }
             tous="Toutes les décisions"
-            onChange={(action) => onChange({ action: action as RechercheClassement["action"] })}
+            onChange={(action) => onChange({ action })}
           />
         )}
         <Periode

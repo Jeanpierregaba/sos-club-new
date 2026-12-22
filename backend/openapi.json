@@ -6613,6 +6613,40 @@
             }
           },
           {
+            "name": "du",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Du"
+            }
+          },
+          {
+            "name": "au",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Au"
+            }
+          },
+          {
             "name": "tri",
             "in": "query",
             "required": false,
@@ -25664,6 +25698,17 @@
           "par_page": {
             "type": "integer",
             "title": "Par Page"
+          },
+          "noms": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "type": "object",
+            "title": "Noms",
+            "default": {}
           }
         },
         "type": "object",
@@ -44821,6 +44866,10 @@
             "type": "integer",
             "title": "En Retard"
           },
+          "eleves_a_valider": {
+            "type": "integer",
+            "title": "Eleves A Valider"
+          },
           "derniere_verification": {
             "anyOf": [
               {
@@ -44842,6 +44891,7 @@
         "required": [
           "a_valider",
           "en_retard",
+          "eleves_a_valider",
           "derniere_verification",
           "verification_en_retard"
         ],

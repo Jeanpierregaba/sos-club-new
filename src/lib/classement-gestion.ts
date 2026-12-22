@@ -72,20 +72,20 @@ export type RechercheClassement = {
   categorie?: keyof typeof CATEGORIES | undefined;
   periode?: keyof typeof PERIODES | undefined;
   q?: string | undefined;
-  dre?: string | undefined;
-  iesg?: string | undefined;
+  dre?: string[] | undefined;
+  iesg?: string[] | undefined;
   etablissement?: string | undefined;
   club?: string | undefined;
-  etat?: keyof typeof ETATS_LIGNE | undefined;
-  cause?: keyof typeof CAUSES | undefined;
+  etat?: (keyof typeof ETATS_LIGNE)[] | undefined;
+  cause?: (keyof typeof CAUSES)[] | undefined;
   pmin?: number | undefined;
   pmax?: number | undefined;
   rmin?: number | undefined;
   rmax?: number | undefined;
   tri?: keyof typeof TRIS | undefined;
   inverse?: true | undefined;
-  type?: keyof typeof TYPES_A_VALIDER | undefined;
-  action?: keyof typeof ACTIONS_DECISIONS | undefined;
+  type?: (keyof typeof TYPES_A_VALIDER)[] | undefined;
+  action?: (keyof typeof ACTIONS_DECISIONS)[] | undefined;
   du?: string | undefined;
   au?: string | undefined;
   page?: number | undefined;
@@ -105,6 +105,13 @@ const jour = (v: unknown) =>
     : undefined;
 const cle = <T extends object>(v: unknown, table: T) =>
   typeof v === "string" && Object.hasOwn(table, v) ? (v as keyof T) : undefined;
+// Un choix multiple : une valeur seule ou une liste dans l'adresse ; les valeurs inconnues et les doublons tombent.
+const liste = <T>(v: unknown, valide: (x: unknown) => T | undefined, max = 50): T[] | undefined => {
+  const valeurs = [...new Set((Array.isArray(v) ? v : [v]).map(valide))].filter(
+    (x): x is T => x !== undefined,
+  );
+  return valeurs.length ? valeurs.slice(0, max) : undefined;
+};
 const entier = (v: unknown, min: number) => {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
   return Number.isInteger(n) && n >= min && n <= 1_000_000 ? n : undefined;
@@ -122,22 +129,21 @@ export function lireRecherche(s: Record<string, unknown>): RechercheClassement {
     return {
       onglet,
       ...commun,
-      type: cle(s["type"], TYPES_A_VALIDER),
-      cause: cle(s["cause"], CAUSES),
+      type: liste(s["type"], (v) => cle(v, TYPES_A_VALIDER)),
+      cause: liste(s["cause"], (v) => cle(v, CAUSES)),
     };
   if (onglet === "decisions")
-    return { onglet, ...commun, action: cle(s["action"], ACTIONS_DECISIONS) };
+    return { onglet, ...commun, action: liste(s["action"], (v) => cle(v, ACTIONS_DECISIONS)) };
   return {
-    q: commun.q,
-    page: commun.page,
+    ...commun,
     categorie: cle(s["categorie"], CATEGORIES),
     periode: cle(s["periode"], PERIODES),
-    dre: texte(s["dre"], 40),
-    iesg: uuid(s["iesg"]),
+    dre: liste(s["dre"], (v) => texte(v, 40), 20),
+    iesg: liste(s["iesg"], uuid),
     etablissement: uuid(s["etablissement"]),
     club: uuid(s["club"]),
-    etat: cle(s["etat"], ETATS_LIGNE),
-    cause: cle(s["cause"], CAUSES),
+    etat: liste(s["etat"], (v) => cle(v, ETATS_LIGNE)),
+    cause: liste(s["cause"], (v) => cle(v, CAUSES)),
     pmin: entier(s["pmin"], 0),
     pmax: entier(s["pmax"], 0),
     rmin: entier(s["rmin"], 1),
@@ -167,6 +173,8 @@ export function parametresApi(r: RechercheClassement) {
     points_max: r.pmax,
     rang_min: r.rmin,
     rang_max: r.rmax,
+    du: r.du,
+    au: r.au,
     tri: r.tri,
     inverse: r.inverse ? "true" : undefined,
     page: r.page,
