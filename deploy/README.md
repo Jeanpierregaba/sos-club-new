@@ -178,6 +178,15 @@ rien de plus.
 5 4 * * * cd /opt/sosclub/preprod && docker compose exec -T api python -m app.comptes.effacement >> /opt/sosclub/preprod/effacement.log 2>&1
 ```
 
+**8 quinquies. Classement et validations** (spec 079) : rien à ajouter à la crontab. L'API vérifie elle-même les
+places du classement toutes les 15 minutes ; si la vérification s'arrête plus d'une heure, le module « Classement » et
+le tableau de bord l'affichent. Après le déploiement de la spec 079 :
+
+- attribue « Suppressions de compte : approuver » et « Retraits et changements d'établissement : approuver » aux collaborateurs qui valideront ces demandes
+  (sinon, seuls les super-administrateurs les voient) ;
+- préviens les collaborateurs qui avaient « Points et classements : modifier » : la migration le leur retire, les corrections de
+  points passent désormais par un super-administrateur.
+
 **9. Brancher l'envoi des e-mails** (spec 030). Sans SMTP, la production refuse l'inscription des visiteurs (leur
 code de confirmation ne pourrait pas partir) et n'envoie ni invitation ni avis aux encadrants. Fournisseur proposé :
 [Brevo](https://www.brevo.com/), offre gratuite (environ 300 e-mails par jour : vérifie sur sa page tarifs).

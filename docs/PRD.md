@@ -134,6 +134,13 @@ groupe deviendra une ou plusieurs specs dans `docs/specs/`.
       à égalité, passe devant l'élève dont la dernière ligne de points du semestre est la plus ancienne ; la distinction ne rapporte pas de points).
 - [x] L'admin corrige un score par une ligne motivée et journalisée, jamais en modifiant l'historique
       (R13, spec 036 : registre national, correction à double authentification, annulation liée à la ligne d'origine).
+- [x] Seul un super-administrateur agit sur le classement ([spec 079](specs/079-gestion-du-classement-et-validations/spec.md),
+      [ADR-0024](decisions/0024-une-place-gardee-au-classement-et-des-departs-valides.md)) : les gains restent automatiques,
+      mais une personne ou un club classé garde sa place tant que sa sortie n'est pas validée (affiliation retirée,
+      compte suspendu ou effacé, fiche en retard, club hors service, encadrant non vérifié), et toute baisse de points
+      attend sa décision. Module « Classement » : filtres avancés, gestes motivés (masquer, réafficher, sortir,
+      remettre), décisions en lot et leur historique. La suppression d'un compte, le retrait d'une affiliation et le
+      changement d'établissement d'un membre attendent aussi la validation d'un collaborateur habilité.
 
 ## Après l'ouverture (P1 et P2 du CDC admin)
 
@@ -275,7 +282,10 @@ Valeurs à confirmer avec AIMES-AFRIQUE, trois mois après l'ouverture :
 - **Données de santé** : interdites par principe, sauf exceptions (art. 21, 22 et 24). Le MVP n'en
   collecte aucune ; les forums orientent les échanges sensibles vers un professionnel.
 - **Droits des personnes** : accès, opposition, rectification, effacement (art. 39 et suivants). Effacement et opposition :
-  spec 063 (suppression du compte avec 30 jours pour changer d'avis, sortie des classements publics).
+  spec 063 (suppression du compte avec 30 jours pour changer d'avis), puis spec 079 : la suppression attend la validation
+  de l'équipe, et l'opposition aux classements publics se fait par écrit, plus par une case (tous les masqués ont été
+  réaffichés et prévenus). **Deux points à confirmer par le juriste avant la production** : ce réaffichage et le délai de
+  réponse à une demande d'effacement.
 - **Appareils** : surtout des téléphones Android modestes, avec une connexion lente ou coûteuse.
 - **Contenus** : les contenus de santé doivent être validés médicalement par l'équipe nationale.
 - **Langue** : français, en tutoyant partout.

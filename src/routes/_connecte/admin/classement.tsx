@@ -241,7 +241,7 @@ function VueClassement({
           onChange={(e) =>
             filtrer({ periode: e.target.value === "semestre" ? undefined : "historique" })
           }
-          className="ml-auto h-10 rounded-full border bg-white px-4 text-sm font-semibold"
+          className="h-10 w-full min-w-0 truncate rounded-full border bg-white px-4 text-sm font-semibold sm:ml-auto sm:w-auto sm:max-w-md"
         >
           {Object.entries(PERIODES).map(([code, libelle]) => (
             <option key={code} value={code}>
