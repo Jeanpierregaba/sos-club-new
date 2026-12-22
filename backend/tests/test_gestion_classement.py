@@ -142,6 +142,10 @@ def test_la_liste_et_ses_filtres(
     assert noms(navigateur, club=tout[2]["club_id"]) == ["Yao"]
     assert noms(navigateur, club=tout[0]["club_id"]) == ["Ama", "Kofi"]
     assert noms(navigateur, etat="sorti") == []
+    # Au-delà de la dernière page : rien, mais le total reste juste.
+    au_dela = navigateur.get(CLASSEMENT, params={"page": 9}).json()
+    assert (au_dela["lignes"], au_dela["total"]) == ([], 3)
+    assert navigateur.get(CLASSEMENT).json()["total"] == 3
 
 
 def test_une_sortie_a_valider_se_voit_et_se_valide(

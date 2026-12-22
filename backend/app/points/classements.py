@@ -10,6 +10,7 @@ utilisateur, de nom complet ni de contact ; le routeur choisit le schéma qui ex
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, and_, func, or_, select
@@ -254,25 +255,31 @@ def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = Fa
 
 
 def _base_clubs(periode: Periode, semestre: Semestre | None, dre_code: str | None) -> Select:
+    # Les points d'abord, une ligne par club : joindre les places avant de sommer égarait l'estimation de PostgreSQL
+    # (des millions de lignes prévues, la compilation JIT à chaque requête) dès 50 000 lignes de points.
+    points = (
+        select(MouvementPoints.club_id, func.sum(MouvementPoints.demi_points_club).label("demi_points"))
+        .where(MouvementPoints.club_id.is_not(None), MouvementPoints.demi_points_club.is_not(None))
+        .group_by(MouvementPoints.club_id)
+    )
+    if periode is Periode.semestre and semestre is not None:
+        points = points.where(MouvementPoints.semestre_id == semestre.id)
+    totaux = points.subquery("totaux")
     requete = (
         select(
             Club.id.label("club_id"),
             Club.nom.label("nom"),
             Etablissement.nom.label("etablissement"),
             Dre.nom.label("dre"),
-            func.sum(MouvementPoints.demi_points_club).label("demi_points"),
+            totaux.c.demi_points,
         )
-        .join(MouvementPoints, MouvementPoints.club_id == Club.id)
+        .join(totaux, totaux.c.club_id == Club.id)
         .join(Etablissement, Etablissement.id == Club.etablissement_id)
         .join(Iesg, Iesg.id == Etablissement.iesg_id)
         .join(Dre, Dre.code == Iesg.dre_code)
         .outerjoin(PlaceClassement, PlaceClassement.club_id == Club.id)
-        .where(garde_sa_place(activation.en_service()), MouvementPoints.demi_points_club.is_not(None))
-        .group_by(Club.id, Club.nom, Etablissement.nom, Dre.nom)
-        .having(func.sum(MouvementPoints.demi_points_club) > 0)
+        .where(garde_sa_place(activation.en_service()), totaux.c.demi_points > 0)
     )
-    if periode is Periode.semestre and semestre is not None:
-        requete = requete.where(MouvementPoints.semestre_id == semestre.id)
     if dre_code is not None:
         requete = requete.where(Dre.code == dre_code)
     return requete
@@ -280,6 +287,19 @@ def _base_clubs(periode: Periode, semestre: Semestre | None, dre_code: str | Non
 
 async def _compter(db: AsyncSession, requete: Select) -> int:
     return int(await db.scalar(select(func.count()).select_from(requete.subquery())) or 0)
+
+
+async def _page(db: AsyncSession, requete: Select, base: Select, page: int, par_page: int) -> tuple[list[Any], int]:
+    """La page et le total en une requête : le classement n'est calculé qu'une fois. Au-delà de la dernière page, le
+    total se recompte."""
+    lignes = (
+        await db.execute(
+            requete.add_columns(func.count().over().label("total_lignes")).limit(par_page).offset((page - 1) * par_page)
+        )
+    ).all()
+    if lignes:
+        return list(lignes), int(lignes[0].total_lignes)
+    return [], await _compter(db, base) if page > 1 else 0
 
 
 async def classement_public(
@@ -315,7 +335,7 @@ async def classement_public(
             func.lower(sous.c.nom),
             sous.c.club_id,
         )
-        total = await _compter(db, base)
+        page_lue, total = await _page(db, requete, base, page, par_page)
         lignes = [
             LigneClassement(
                 rang=int(ligne.rang),
@@ -326,7 +346,7 @@ async def classement_public(
                 club_id=ligne.club_id,
                 etablissement=ligne.etablissement,
             )
-            for ligne in (await db.execute(requete.limit(par_page).offset((page - 1) * par_page))).all()
+            for ligne in page_lue
         ]
         return Classement(categorie, niveau, dre, periode, semestre, total, lignes)
 
@@ -348,7 +368,7 @@ async def classement_public(
             func.coalesce(sous.c.club, ""),
             sous.c.utilisateur_id,
         )
-        total = await _compter(db, base)
+        page_lue, total = await _page(db, requete, base, page, par_page)
         lignes = [
             LigneClassement(
                 rang=int(ligne.rang),
@@ -359,7 +379,7 @@ async def classement_public(
                 utilisateur_id=ligne.utilisateur_id,
                 club_id=ligne.club_id,
             )
-            for ligne in (await db.execute(requete.limit(par_page).offset((page - 1) * par_page))).all()
+            for ligne in page_lue
         ]
         return Classement(categorie, niveau, dre, periode, semestre, total, lignes)
 
@@ -381,7 +401,7 @@ async def classement_public(
         func.lower(sous.c.nom),
         sous.c.utilisateur_id,
     )
-    total = await _compter(db, base)
+    page_lue, total = await _page(db, requete, base, page, par_page)
     lignes = [
         LigneClassement(
             rang=int(ligne.rang),
@@ -392,7 +412,7 @@ async def classement_public(
             utilisateur_id=ligne.utilisateur_id,
             club_id=ligne.club_id,
         )
-        for ligne in (await db.execute(requete.limit(par_page).offset((page - 1) * par_page))).all()
+        for ligne in page_lue
     ]
     return Classement(categorie, niveau, dre, periode, semestre, total, lignes)
 
@@ -533,7 +553,7 @@ async def classement_du_club(
             sous.c.points,
             func.rank().over(order_by=sous.c.points.desc()).label("rang"),
         ).order_by(sous.c.points.desc(), func.lower(sous.c.nom), sous.c.utilisateur_id)
-        total = await _compter(db, base)
+        page_lue, total = await _page(db, requete, base, page, par_page)
         lignes = [
             LigneClub(
                 rang=int(ligne.rang),
@@ -542,7 +562,7 @@ async def classement_du_club(
                 utilisateur_id=ligne.utilisateur_id,
                 est_moi=ligne.utilisateur_id == lecteur_id,
             )
-            for ligne in (await db.execute(requete.limit(par_page).offset((page - 1) * par_page))).all()
+            for ligne in page_lue
         ]
         return ClassementClub(club, categorie, periode, semestre, total, lignes)
 
@@ -561,7 +581,7 @@ async def classement_du_club(
         func.lower(sous.c.nom),
         sous.c.utilisateur_id,
     )
-    total = await _compter(db, base)
+    page_lue, total = await _page(db, requete, base, page, par_page)
     lignes = [
         LigneClub(
             rang=int(ligne.rang),
@@ -570,7 +590,7 @@ async def classement_du_club(
             utilisateur_id=ligne.utilisateur_id,
             est_moi=ligne.utilisateur_id == lecteur_id,
         )
-        for ligne in (await db.execute(requete.limit(par_page).offset((page - 1) * par_page))).all()
+        for ligne in page_lue
     ]
     return ClassementClub(club, categorie, periode, semestre, total, lignes)
 

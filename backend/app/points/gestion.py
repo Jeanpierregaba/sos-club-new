@@ -286,6 +286,7 @@ def _ordre(v: Any, tri: Tri, inverse: bool) -> list[Any]:
 
 def _ligne(ligne: Any) -> dict[str, Any]:
     d = dict(ligne._mapping)
+    d.pop("total_lignes", None)
     d["points"] = float(d["points"]) if d["club_cible_id"] else int(d["points"])
     d["cause"] = d.pop("sortie_cause") or d["cause"]
     return d
@@ -297,16 +298,20 @@ async def lister(db: AsyncSession, filtres: Filtres) -> tuple[list[dict[str, Any
         return [], 0, None
     v = _vue(filtres.categorie, filtres.periode, semestre)
     conditions = _filtrer(v, filtres)
-    total = await db.scalar(select(func.count()).select_from(v).where(*conditions)) or 0
+    # Le total vient avec la page : le classement n'est calculé qu'une fois. Une page au-delà de la fin le recompte.
     lignes = (
         await db.execute(
-            select(v)
+            select(v, func.count().over().label("total_lignes"))
             .where(*conditions)
             .order_by(*_ordre(v, filtres.tri, filtres.inverse))
             .limit(PAR_PAGE)
             .offset((max(filtres.page, 1) - 1) * PAR_PAGE)
         )
     ).all()
+    if lignes:
+        total = int(lignes[0].total_lignes)
+    else:
+        total = await db.scalar(select(func.count()).select_from(v).where(*conditions)) or 0
     return [_ligne(ligne) for ligne in lignes], total, semestre
 
 
