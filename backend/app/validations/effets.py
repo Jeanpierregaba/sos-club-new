@@ -56,7 +56,8 @@ async def appliquer(
 async def refuser(db: AsyncSession, acces: Acces, demande: DemandeValidation, motif: str) -> dict[str, Any]:
     """Le refus ne change rien ; la personne concernée, ou celle qui a demandé, reçoit le motif."""
     match demande.type:
-        case TypeDemande.suppression:
+        case TypeDemande.suppression if demande.par is Demandeur.soi:
+            # Une demande de l'équipe (un parent qui a écrit) n'était pas la sienne : le motif reste au journal.
             assert demande.utilisateur_id is not None
             notifier(
                 db, demande.utilisateur_id, "suppression_refusee", "Ta demande de suppression est refusée",
@@ -96,8 +97,10 @@ async def _supprimer(
         return SANS_OBJET
     # Un retrait ou un changement d'établissement en attente n'a plus d'objet.
     await rendre_caduques(db, compte.id, (TypeDemande.retrait_affiliation, TypeDemande.changement_etablissement))
+    # Un compte suspendu le redevient si la personne garde son compte : la suppression ne lève pas la suspension.
+    statut_avant = compte.statut.value
     prevu = await effacement.ouvrir_delai(db, compte, acces.utilisateur, adresse_ip)
-    return {"effacement_prevu_le": prevu.isoformat()}
+    return {"effacement_prevu_le": prevu.isoformat(), "statut_avant": statut_avant}
 
 
 async def _retirer(

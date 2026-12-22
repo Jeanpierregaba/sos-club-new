@@ -437,6 +437,9 @@ class InscritDetail(Inscrit):
     carte: CarteAdmin | None = None
     # Spec 045 : la version du profil d'élève ou d'encadreur, renvoyée par une modification (verrou optimiste).
     version: int | None = None
+    # Spec 079 : une demande d'effacement attend sa décision, et qui l'a faite (l'auteur seul peut l'annuler ici).
+    suppression_demandee_le: datetime | None = None
+    suppression_demandee_par: UUID | None = None
 
 
 def _motif_long(valeur: str) -> str:

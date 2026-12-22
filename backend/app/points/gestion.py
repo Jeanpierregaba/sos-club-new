@@ -5,6 +5,8 @@ baisses à valider, et l'historique des décisions. Quatre gestes sur une ligne 
 Chaque geste exige un motif et va au journal. Les points se corrigent au registre (spec 036).
 """
 
+import logging
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from enum import StrEnum
@@ -12,6 +14,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Select, String, and_, case, cast, func, literal, null, or_, select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -33,6 +36,7 @@ from app.referentiel.models import Dre, Etablissement, Iesg
 from app.validations import service as validations
 from app.validations.models import TYPES_CLASSEMENT, CauseDemande, DemandeValidation, EtatDemande, TypeDemande
 
+logger = logging.getLogger(__name__)
 PAR_PAGE = 50
 # Au plus, d'un coup, dans « À valider ».
 LOT_MAX = 50
@@ -346,11 +350,24 @@ async def _masquer(
     )  # fmt: skip
 
 
+def _sortie_en_cours(cible: Cible) -> Select:
+    return select(DemandeValidation).where(
+        DemandeValidation.type == TypeDemande.sortie_classement,
+        DemandeValidation.etat == EtatDemande.en_cours,
+        DemandeValidation.utilisateur_id == cible.utilisateur_id
+        if cible.utilisateur_id
+        else DemandeValidation.club_id == cible.club_id,
+    )
+
+
 async def _sortir_ou_remettre(
     db: AsyncSession, acces: Acces, cible: Cible, sortir: bool, motif: str, adresse_ip: str | None
 ) -> None:
     if (cible.utilisateur_id is None) == (cible.club_id is None):
         raise Refus(INTROUVABLE, 404)
+    # La demande d'abord, puis la place, comme une décision (`validations.decider`) : deux gestes croisés ne
+    # s'attendent pas l'un l'autre.
+    await db.execute(_sortie_en_cours(cible).with_for_update())
     await places.synchroniser(
         db,
         utilisateurs=[cible.utilisateur_id] if cible.utilisateur_id else [],
@@ -370,17 +387,7 @@ async def _sortir_ou_remettre(
     else:
         await places.remettre(db, situation, **ids, par=acces.utilisateur.id, motif=motif)
     # La sortie à valider est tranchée par le geste.
-    sortie = await db.scalar(
-        select(DemandeValidation)
-        .where(
-            DemandeValidation.type == TypeDemande.sortie_classement,
-            DemandeValidation.etat == EtatDemande.en_cours,
-            DemandeValidation.utilisateur_id == cible.utilisateur_id
-            if cible.utilisateur_id
-            else DemandeValidation.club_id == cible.club_id,
-        )
-        .with_for_update()
-    )
+    sortie = await db.scalar(_sortie_en_cours(cible).with_for_update())
     if sortie is not None:
         validations._fermer(sortie, EtatDemande.validee if sortir else EtatDemande.refusee, acces.utilisateur.id, motif)
     journaliser(
@@ -421,16 +428,20 @@ class _Effet:
 
 
 async def _effets(db: AsyncSession, semestre: Semestre | None, lignes: list[Any]) -> dict[UUID, _Effet]:
-    """Rang et points avant, puis après la décision, sur le classement du semestre (ou le total sans semestre)."""
+    """Rang et points avant, puis après la décision, sur le classement du semestre (ou le total sans semestre). Chaque
+    demande est évaluée seule : deux baisses du même élève montrent chacune leur effet. Une baisse s'écrit toujours
+    dans le semestre en cours, même pour un gain d'un semestre passé (`points.service.annuler`)."""
     periode = Periode.semestre if semestre is not None else Periode.historique
     effets: dict[UUID, _Effet] = {}
     for categorie in Categorie:
         if categorie is Categorie.clubs:
-            cibles = {ligne.club_id: ligne for ligne in lignes if ligne.club_id}
+            cibles = {ligne.club_id for ligne in lignes if ligne.club_id}
             colonne = "club_cible_id"
+            concernees = [ligne for ligne in lignes if ligne.club_id]
         else:
             role = Role.eleve if categorie is Categorie.eleves else Role.encadreur
-            cibles = {ligne.utilisateur_id: ligne for ligne in lignes if ligne.role is role}
+            concernees = [ligne for ligne in lignes if ligne.role is role and not ligne.club_id]
+            cibles = {ligne.utilisateur_id for ligne in concernees}
             colonne = "utilisateur_id"
         if not cibles:
             continue
@@ -438,23 +449,24 @@ async def _effets(db: AsyncSession, semestre: Semestre | None, lignes: list[Any]
         actuels = {
             getattr(r, colonne): r for r in (await db.execute(select(v).where(getattr(v.c, colonne).in_(cibles)))).all()
         }
-        for cle, ligne in cibles.items():
+        # Les points de tous ceux qui figurent, lus une fois : le rang après se compte sans relire le classement.
+        figurants = sorted(float(p) for p in await db.scalars(select(v.c.points).where(v.c.figure)))
+        for ligne in concernees:
+            cle = ligne.club_id if categorie is Categorie.clubs else ligne.utilisateur_id
             actuel = actuels.get(cle)
             points = float(actuel.points) if actuel else 0.0
             effet = _Effet(rang_avant=actuel.rang if actuel else None, points_avant=points)
             if ligne.type is TypeDemande.sortie_classement:
                 effet.points_apres = points
             else:
-                dans_la_periode = periode is Periode.historique or ligne.mouvement_semestre_id == semestre.id  # type: ignore[union-attr]
-                baisse = (ligne.montant or 0) if dans_la_periode else 0
+                # Un club compte la moitié des points de ses membres (demi-points) : le gain du seul club aussi.
+                baisse = (ligne.demi_points_club or 0) / 2 if categorie is Categorie.clubs else (ligne.montant or 0)
                 effet.points_apres = points - baisse
                 if actuel is not None and actuel.rang is not None:
-                    devant = await db.scalar(
-                        select(func.count())
-                        .select_from(v)
-                        .where(v.c.figure, v.c.points > effet.points_apres, getattr(v.c, colonne) != cle)
-                    )
-                    effet.rang_apres = int(devant or 0) + 1 if effet.points_apres > 0 else None
+                    devant = len(figurants) - bisect_right(figurants, effet.points_apres)
+                    if points > effet.points_apres:
+                        devant -= 1  # la cible elle-même, comptée avec ses points d'avant
+                    effet.rang_apres = devant + 1 if effet.points_apres > 0 else None
             effets[ligne.id] = effet
     return effets
 
@@ -481,7 +493,7 @@ async def a_valider(db: AsyncSession, filtres: FiltresDemandes) -> tuple[list[di
             Eleve.pseudonyme,
             club.nom.label("club_nom"),
             MouvementPoints.montant,
-            MouvementPoints.semestre_id.label("mouvement_semestre_id"),
+            MouvementPoints.demi_points_club,
             MouvementPoints.motif.label("mouvement_motif"),
         )
         .outerjoin(personne, personne.id == DemandeValidation.utilisateur_id)
@@ -552,6 +564,11 @@ async def decider_lot(
         except Refus as refus:
             await db.rollback()
             bilan.erreurs.append({"id": demande.id, "message": str(refus)})
+        except DBAPIError:
+            # Un verrou en conflit, par exemple : celle-ci échoue, les décisions déjà prises restent au bilan.
+            await db.rollback()
+            logger.exception("Décision du lot impossible")
+            bilan.erreurs.append({"id": demande.id, "message": "Cette demande n'a pas pu être décidée : réessaie."})
     return bilan
 
 

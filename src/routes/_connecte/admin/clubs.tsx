@@ -133,6 +133,7 @@ function Clubs() {
           seuils={donnees.suivi.seuils}
           filtres={recherche}
           decideur={decideur}
+          retraitDirect={peut(admin, "retraits", "approuver")}
         />
       ) : "affiliations" in donnees ? (
         <FileMembres

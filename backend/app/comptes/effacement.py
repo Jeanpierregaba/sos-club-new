@@ -44,7 +44,7 @@ from app.points import places
 from app.points.models import CandidatCloture, ClassementAnnuel, PlaceClassement
 from app.quiz.models import EtatTentative, TentativeQuiz
 from app.validations import service as validations
-from app.validations.models import TYPES_DEPART, Demandeur, DemandeValidation, TypeDemande
+from app.validations.models import TYPES_DEPART, Demandeur, DemandeValidation, EtatDemande, TypeDemande
 from app.visiteurs.models import CodeConfirmation, Visiteur
 
 journal = logging.getLogger(__name__)
@@ -96,9 +96,12 @@ async def demander(
         return compte.effacement_prevu_le
     if await _preside(db, compte.id):
         raise Refus(PRESIDENT, 409)
-    demande, _ = await validations.ouvrir(
+    demande, nouvelle = await validations.ouvrir(
         db, TypeDemande.suppression, compte.id, par=Demandeur.soi, demandeur_id=compte.id
     )
+    if not nouvelle and demande.par is not Demandeur.soi:
+        # La demande de l'équipe (un parent qui a écrit) devient la sienne : il la confirme avec son mot de passe.
+        demande.par, demande.demandeur_id = Demandeur.soi, compte.id
     await db.commit()
     return demande
 
@@ -119,6 +122,17 @@ async def demander_pour(db: AsyncSession, auteur: Utilisateur, utilisateur_id: U
     )
     await db.commit()
     return demande
+
+
+async def annuler_pour(db: AsyncSession, auteur: Utilisateur, utilisateur_id: UUID, adresse_ip: str | None) -> None:
+    """Spec 079 : le collaborateur retire la demande d'effacement qu'il a ouverte, tant qu'elle n'est pas décidée."""
+    demande = await validations.en_cours(db, TypeDemande.suppression, utilisateur_id)
+    if demande is None:
+        raise Refus("Aucune demande d'effacement n'attend de décision pour ce compte.", 409)
+    if demande.demandeur_id != auteur.id:
+        raise Refus("Seul l'auteur de la demande peut l'annuler.", 403)
+    await validations.retirer(db, demande, auteur, adresse_ip)
+    await db.commit()
 
 
 async def ouvrir_delai(db: AsyncSession, compte: Utilisateur, auteur: Utilisateur, adresse_ip: str | None) -> datetime:
@@ -145,10 +159,30 @@ async def ouvrir_delai(db: AsyncSession, compte: Utilisateur, auteur: Utilisateu
     return compte.effacement_prevu_le
 
 
+async def _statut_avant(db: AsyncSession, utilisateur_id: UUID) -> StatutCompte:
+    """Le statut d'avant la suppression validée (spec 079) : un compte suspendu le reste s'il est gardé."""
+    effet = await db.scalar(
+        select(DemandeValidation.effet)
+        .where(
+            DemandeValidation.type == TypeDemande.suppression,
+            DemandeValidation.utilisateur_id == utilisateur_id,
+            DemandeValidation.etat == EtatDemande.validee,
+        )
+        .order_by(DemandeValidation.decide_le.desc())
+        .limit(1)
+    )
+    if effet and effet.get("statut_avant") == StatutCompte.suspendu.value:
+        return StatutCompte.suspendu
+    return StatutCompte.actif
+
+
 async def annuler(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> None:
     """Retire la demande en cours, ou, demande validée, « Garder mon compte » : tout redevient comme avant."""
     demande = await validations.en_cours(db, TypeDemande.suppression, utilisateur.id)
     if demande is not None:
+        if demande.par is not Demandeur.soi:
+            # Ouverte par l'équipe, souvent sur la demande écrite d'un parent : elle ne se retire que dans l'admin.
+            raise Refus("Cette demande vient de l'équipe nationale : écris-lui si tu veux garder ton compte.", 409)
         await validations.retirer(db, demande, utilisateur, adresse_ip)
         await db.commit()
         return
@@ -156,8 +190,10 @@ async def annuler(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -
     assert compte is not None
     if compte.statut is not StatutCompte.effacement:
         raise Refus("Aucune suppression de ton compte n'est en cours.", 409)
-    compte.statut = StatutCompte.actif
+    compte.statut = await _statut_avant(db, compte.id)
     compte.effacement_prevu_le = None
+    if compte.statut is StatutCompte.suspendu:
+        await couper_sessions(db, compte.id)
     await recalculer_clubs_du_membre(db, compte.id, "effacement_annule", compte.id)
     await places.synchroniser(db, utilisateurs=[compte.id])
     journaliser(

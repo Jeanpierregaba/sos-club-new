@@ -298,9 +298,10 @@ async def _accorder_demandes(db: AsyncSession, ecarts: list[_Ecart]) -> int:
         elif e.demande_id is None:
             a_ouvrir.append(e)
         elif e.cause != e.cause_demandee:
+            # Une décision simultanée a pu la trancher : seule une demande encore en cours change de cause.
             await db.execute(
                 update(DemandeValidation)
-                .where(DemandeValidation.id == e.demande_id)
+                .where(DemandeValidation.id == e.demande_id, DemandeValidation.etat == EtatDemande.en_cours)
                 .values(cause=CauseDemande(e.cause), version=DemandeValidation.version + 1)
                 .execution_options(synchronize_session=False)
             )
@@ -383,12 +384,16 @@ async def membres_du_club(db: AsyncSession, club_id: UUID) -> list[UUID]:
 async def entrer(db: AsyncSession, *, utilisateur_id: UUID | None, club_id: UUID | None) -> None:
     """Après un gain : la personne et le club qui n'ont pas encore de place la reçoivent, s'ils sont classables. Appelé
     à chaque crédit, donc sans rien relire de plus quand les places existent."""
+    # Seulement les identifiants connus : `club_id == None` deviendrait `IS NULL`, vrai pour toutes les places.
+    conditions = [PlaceClassement.utilisateur_id == utilisateur_id] if utilisateur_id is not None else []
+    if club_id is not None:
+        conditions.append(PlaceClassement.club_id == club_id)
+    if not conditions:
+        return
     ont_une_place = set(
         (
             await db.scalars(
-                select(func.coalesce(PlaceClassement.utilisateur_id, PlaceClassement.club_id)).where(
-                    or_(PlaceClassement.utilisateur_id == utilisateur_id, PlaceClassement.club_id == club_id)
-                )
+                select(func.coalesce(PlaceClassement.utilisateur_id, PlaceClassement.club_id)).where(or_(*conditions))
             )
         ).all()
     )

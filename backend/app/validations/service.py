@@ -237,7 +237,9 @@ async def decider(
         effet = await effets.refuser(db, acces, demande, motif or "")
         etat = EtatDemande.refusee
     _fermer(demande, etat, acces.utilisateur.id, motif)
-    if etat is EtatDemande.validee and decision.sortir_du_classement and acces.collaborateur.super_admin:
+    # Un club n'a pas de compte à sortir avec lui : l'option ne vaut que pour une personne.
+    personne = demande.utilisateur_id is not None
+    if etat is EtatDemande.validee and decision.sortir_du_classement and acces.collaborateur.super_admin and personne:
         effet["sorti_du_classement"] = await sortir_aussi(db, acces, demande, motif)
     demande.effet = effet
     journaliser(
@@ -318,7 +320,9 @@ async def lister(db: AsyncSession, acces: Acces, filtres: Filtres) -> tuple[list
     if not acces.national:
         requete = requete.where(dre_de_la_cible() == acces.collaborateur.perimetre_dre)
     if filtres.recherche:
-        motif = f"%{filtres.recherche.strip()}%"
+        # Les % et _ tapés se cherchent tels quels.
+        echappe = filtres.recherche.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        motif = f"%{echappe}%"
         requete = requete.where(
             or_(
                 func.unaccent(_Personne.prenom + " " + _Personne.nom).ilike(func.unaccent(motif)),

@@ -273,3 +273,29 @@ def test_sans_le_droit_de_valider_les_retraits_l_equipe_ouvre_une_demande(
 
     assert valider_demandes() == 1
     assert adhesion_de(en_base, eleves[0]).etat is EtatAdhesion.retiree
+
+
+def test_seul_l_auteur_annule_la_demande_de_retrait_de_l_equipe(
+    client: Any, en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any], club_actif: Any
+) -> None:
+    lu, eleves = club_actif
+    adhesion = adhesion_de(en_base, eleves[0])
+    auteur = admin(client, creer_collaborateur, droits=VERIFICATION_CLUBS)
+    auteur.post(url(lu.id, adhesion), json={"motif": MOTIF, "version": adhesion.version})
+    annuler = f"{ADMIN}/{lu.id}/membres/{adhesion.id}/retrait"
+
+    # La liste des membres montre la demande, et à qui elle appartient.
+    def ligne(navigateur: Any) -> dict[str, Any]:
+        membres = navigateur.get(f"{ADMIN}/{lu.id}/membres").json()["membres"]
+        (membre,) = [m for m in membres if m["id"] == str(adhesion.id)]
+        return membre
+
+    assert (ligne(auteur)["retrait_demande"], ligne(auteur)["retrait_par_moi"]) == (True, True)
+    autre = admin(client, creer_collaborateur, "autre.verif", droits=VERIFICATION_CLUBS)
+    assert ligne(autre)["retrait_par_moi"] is False
+    assert autre.delete(annuler).status_code == 403
+
+    assert auteur.delete(annuler).status_code == 200
+    assert ligne(auteur)["retrait_demande"] is False
+    assert auteur.delete(annuler).status_code == 409
+    assert adhesion_de(en_base, eleves[0]).etat is EtatAdhesion.active

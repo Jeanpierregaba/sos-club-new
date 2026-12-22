@@ -471,7 +471,7 @@ function ChangementEnAttente({ espace }: { espace: EspaceEleve }) {
         Changement demandé vers {espace.etablissement_demande?.nom}
       </span>
       <span className="block font-medium text-muted-foreground">
-        L'équipe nationale doit le valider : d'ici là, tu restes membre de ton club actuel.
+        L'équipe doit le valider : d'ici là, tu restes membre de ton club actuel.
       </span>
       <Button
         size="sm"

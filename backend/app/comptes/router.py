@@ -45,7 +45,7 @@ from app.comptes.service import (
 from app.config import settings
 from app.db import get_session
 from app.validations import service as validations
-from app.validations.models import TypeDemande
+from app.validations.models import Demandeur, TypeDemande
 
 router = APIRouter(prefix="/comptes", tags=["comptes"])
 
@@ -146,8 +146,10 @@ async def deconnexion(request: Request, response: Response, db: Base) -> None:
 @router.get("/moi")
 async def moi(utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)], db: Base) -> Moi:
     demande = await validations.en_cours(db, TypeDemande.suppression, utilisateur.id)
+    # Seule sa propre demande : celle de l'équipe ne se montre ni ne se retire dans son espace.
+    propre = demande is not None and demande.par is Demandeur.soi
     return Moi.model_validate(utilisateur).model_copy(
-        update={"suppression_demandee_le": demande.cree_le if demande else None}
+        update={"suppression_demandee_le": demande.cree_le if demande and propre else None}
     )
 
 

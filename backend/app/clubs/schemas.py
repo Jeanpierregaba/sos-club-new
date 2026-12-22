@@ -223,6 +223,10 @@ class MembreClub(BaseModel):
     # Spec 072 : l'intitulé accordé, président compris ; nul hors du bureau.
     intitule: str | None = None
     version: int
+    # Spec 079 : rempli pour l'équipe seulement, un retrait attend sa décision.
+    retrait_demande: bool = False
+    # Le collaborateur qui lit la liste a fait cette demande : lui seul peut l'annuler.
+    retrait_par_moi: bool = False
 
 
 class EncadreurDuClub(BaseModel):
@@ -410,6 +414,7 @@ class AffiliationDuClub(BaseModel):
     version: int
     # Spec 079 : un retrait attend la décision de l'équipe ; l'élève reste membre jusque-là.
     retrait_demande: bool = False
+    retrait_par_moi: bool = False
 
 
 class AffiliationsDuClub(BaseModel):

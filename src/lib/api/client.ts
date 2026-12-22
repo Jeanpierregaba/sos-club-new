@@ -484,7 +484,10 @@ export const clubsDuFiltre = (dre: string) =>
 export const chargerInscrit = (id: string) =>
   requeteApi<InscritDetail>(`/api/admin/inscrits/${id}`);
 export const effacerInscrit = (id: string, motif: string) =>
-  envoyerJson<void>(`/api/admin/inscrits/${id}/effacer`, { motif });
+  envoyerJson<Schemas["EffacementInscrit"]>(`/api/admin/inscrits/${id}/effacer`, { motif });
+// Spec 079 : le collaborateur retire sa propre demande d'effacement, encore en attente.
+export const annulerEffacementInscrit = (id: string) =>
+  requeteApi<InscritDetail>(`/api/admin/inscrits/${id}/effacement`, { method: "DELETE" });
 export const changerStatutInscrit = (
   id: string,
   action: "suspendre" | "reactiver",
@@ -849,6 +852,10 @@ export const adminDeciderDesistement = (
 // En secours, dans un club sans encadreur actif (spec 053).
 export const adminMembresDuClub = (id: string) =>
   requeteApi<MembresDuClub>(`${CLUBS_ADMIN}/${id}/membres`);
+export const adminAnnulerRetrait = (id: string, affiliationId: string) =>
+  requeteApi<FicheSuivi>(`${CLUBS_ADMIN}/${id}/membres/${affiliationId}/retrait`, {
+    method: "DELETE",
+  });
 export const adminDesignerPresident = (id: string, affiliationId: string) =>
   envoyerJson<FicheSuivi>(
     `${CLUBS_ADMIN}/${id}/president`,

@@ -10,6 +10,7 @@ vi.mock("@/lib/api/client", async (original) => ({
   adminFicheSuivi: vi.fn(),
   adminMembresDuClub: vi.fn(),
   adminRetirerMembre: vi.fn(),
+  adminAnnulerRetrait: vi.fn(),
 }));
 
 const CLUB = {
@@ -42,13 +43,23 @@ const FICHE = {
 
 const MEMBRES = {
   membres: [
-    { id: "a1", pseudonyme: "Aigle Studieux", depuis: "2026-10-01", president: true, version: 1 },
+    {
+      id: "a1",
+      pseudonyme: "Aigle Studieux",
+      depuis: "2026-10-01",
+      president: true,
+      version: 1,
+      retrait_demande: false,
+      retrait_par_moi: false,
+    },
     {
       id: "a2",
       pseudonyme: "Perle Tranquille",
       depuis: "2026-10-01",
       president: false,
       version: 3,
+      retrait_demande: false,
+      retrait_par_moi: false,
     },
   ],
   encadreurs: [],
@@ -99,5 +110,31 @@ describe("FicheClub, retrait d'un élève par l'équipe (spec 064)", () => {
         "Parti dans un autre lycée",
       ),
     );
+  });
+
+  it("sans le droit de valider, demande le retrait, puis l'annule", async () => {
+    render(<FicheClub club={CLUB} decideur retraitDirect={false} onFermer={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Membres/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Retirer du club/ }));
+    const dialogue = await screen.findByRole("dialog");
+    expect(within(dialogue).getByText(/l'élève reste membre/)).toBeInTheDocument();
+    expect(
+      within(dialogue).getByRole("button", { name: "Demander le retrait" }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialogue).getByRole("button", { name: "Annuler" }));
+
+    // Une fois demandé, le retrait se voit sur la ligne, et seul son auteur peut l'annuler.
+    const [president, perle] = MEMBRES.membres;
+    vi.mocked(api.adminMembresDuClub).mockResolvedValue({
+      ...MEMBRES,
+      membres: [president!, { ...perle!, retrait_demande: true, retrait_par_moi: true }],
+    });
+    vi.mocked(api.adminAnnulerRetrait).mockResolvedValue(FICHE);
+    render(<FicheClub club={CLUB} decideur retraitDirect={false} onFermer={() => {}} />);
+    const boutons = await screen.findAllByRole("button", { name: /Membres/ });
+    fireEvent.click(boutons.at(-1)!);
+    expect(await screen.findByText("Retrait demandé")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Annuler ma demande" }));
+    await waitFor(() => expect(api.adminAnnulerRetrait).toHaveBeenCalledWith("c1", "a2"));
   });
 });

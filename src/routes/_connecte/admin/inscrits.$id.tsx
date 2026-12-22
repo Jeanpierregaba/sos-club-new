@@ -48,6 +48,7 @@ import {
   MESSAGE_INDISPONIBLE,
   type FicheSortie,
   changerStatutInscrit,
+  annulerEffacementInscrit,
   effacerInscrit,
   imposerPseudonyme,
   modifierInscrit,
@@ -91,6 +92,20 @@ function FicheInscrit() {
   const [dialogue, setDialogue] = useState(false);
   const [modifier, setModifier] = useState(false);
   const [effacer, setEffacer] = useState(false);
+  const [demandeEnvoyee, setDemandeEnvoyee] = useState(false);
+  // Spec 079 : sans « Suppressions : approuver », l'effacement devient une demande, validée par un autre collaborateur.
+  const effaceTout = peut(admin, "suppressions", "approuver");
+  const [erreurDemande, setErreurDemande] = useState<string | null>(null);
+  const annulerDemande = async () => {
+    setErreurDemande(null);
+    try {
+      await annulerEffacementInscrit(inscrit.id);
+      setDemandeEnvoyee(false);
+      await router.invalidate();
+    } catch (e) {
+      setErreurDemande(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    }
+  };
   const suspendu = inscrit.statut === "suspendu";
   // Spec 063 : un compte effacé ne se gère plus ; en délai de suppression, il ne se suspend pas.
   const gerable =
@@ -148,17 +163,47 @@ function FicheInscrit() {
               </Button>
             )}
             {/* Spec 063 : sur demande écrite, l'effacement est immédiat ; réservé au niveau national. */}
-            {gerable && national && inscrit.role !== "invite" && (
-              <Button
-                variant="outline"
-                onClick={() => setEffacer(true)}
-                className="rounded-full font-bold text-destructive"
-              >
-                <Trash2 className="size-4" /> Effacer le compte
-              </Button>
-            )}
+            {gerable &&
+              national &&
+              inscrit.role !== "invite" &&
+              (effaceTout || !inscrit.suppression_demandee_le) && (
+                <Button
+                  variant="outline"
+                  onClick={() => setEffacer(true)}
+                  className="rounded-full font-bold text-destructive"
+                >
+                  <Trash2 className="size-4" /> Effacer le compte
+                </Button>
+              )}
           </div>
         </div>
+        {inscrit.suppression_demandee_le && (
+          <div
+            role="status"
+            className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-mist-soft px-4 py-3 text-sm font-semibold text-ink"
+          >
+            <span>
+              {demandeEnvoyee ? "Demande d'effacement envoyée" : "Effacement demandé"} le{" "}
+              {dateCourte(inscrit.suppression_demandee_le)} : le compte reste ouvert jusqu'à ce
+              qu'un collaborateur habilité la valide, dans « Demandes ».
+            </span>
+            {inscrit.suppression_demandee_par === admin.id && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void annulerDemande()}
+                className="rounded-full font-bold"
+              >
+                Annuler ma demande
+              </Button>
+            )}
+            {erreurDemande && (
+              <span role="alert" className="w-full text-destructive">
+                {erreurDemande}
+              </span>
+            )}
+          </div>
+        )}
         <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {champs.map(([libelle, valeur]) => (
             <div key={libelle} className="flex flex-col-reverse">
@@ -255,20 +300,29 @@ function FicheInscrit() {
       <DialogueMotif
         ouvert={effacer}
         onOuvert={setEffacer}
-        titre="Effacer ce compte"
+        titre={effaceTout ? "Effacer ce compte" : "Demander l'effacement de ce compte"}
         description={
-          <>
-            Sur demande écrite seulement (la personne, ou le parent d'un élève mineur). Nom, e-mail,
-            téléphone et fiche d'adhésion sont effacés tout de suite, sans retour possible ; les
-            contributions restent, signées « Ancien membre ». Indique dans le motif qui a demandé et
-            quand.
-          </>
+          effaceTout ? (
+            <>
+              Sur demande écrite seulement (la personne, ou le parent d'un élève mineur). Nom,
+              e-mail, téléphone et fiche d'adhésion sont effacés tout de suite, sans retour possible
+              ; les contributions restent, signées « Ancien membre ». Indique dans le motif qui a
+              demandé et quand.
+            </>
+          ) : (
+            <>
+              Sur demande écrite seulement (la personne, ou le parent d'un élève mineur). Ta demande
+              part dans « Demandes » : rien ne change pour le compte tant qu'un collaborateur
+              habilité ne l'a pas validée. Indique dans le motif qui a demandé et quand.
+            </>
+          )
         }
-        bouton="Effacer définitivement"
+        bouton={effaceTout ? "Effacer définitivement" : "Envoyer la demande"}
         danger
         longueurMin={10}
         onConfirme={async (motif) => {
-          await effacerInscrit(inscrit.id, motif);
+          const { efface } = await effacerInscrit(inscrit.id, motif);
+          setDemandeEnvoyee(!efface);
           await router.invalidate();
         }}
       />

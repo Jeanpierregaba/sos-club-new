@@ -248,6 +248,19 @@ function LigneDemande({
   );
 }
 
+// Qui lit le motif d'un refus : la personne pour sa propre demande, l'encadrant pour son retrait, sinon le journal.
+const effetDuRefus = (d: DemandeLigne) => {
+  if (d.type === "suppression")
+    return d.par === "soi"
+      ? "Rien ne change : la personne garde son compte et lit ton motif."
+      : "Rien ne change : le compte reste ouvert, et ton motif va au journal.";
+  if (d.type === "changement_etablissement")
+    return "Rien ne change : l'élève reste dans son établissement et son club, et lit ton motif.";
+  return d.par === "encadreur"
+    ? "Rien ne change : l'élève reste membre, et l'encadrant qui a demandé lit ton motif."
+    : "Rien ne change : l'élève reste membre, et ton motif va au journal.";
+};
+
 const EFFETS: Record<string, string> = {
   suppression:
     "Le compte est déconnecté et s'efface dans 30 jours. La personne peut encore retirer sa demande d'ici là.",
@@ -267,7 +280,8 @@ function DialogueDecision({
 }) {
   const router = useRouter();
   const [motif, setMotif] = useState("");
-  const [sortir, setSortir] = useState(false);
+  // Spec 079 : cochée d'avance ; le super-administrateur la décoche pour garder la place.
+  const [sortir, setSortir] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(false);
   const nom = [demande.prenom, demande.nom].filter(Boolean).join(" ");
@@ -284,7 +298,7 @@ function DialogueDecision({
         valider,
         version: demande.version,
         motif: motif.trim() || null,
-        sortir_du_classement: valider && sortir,
+        sortir_du_classement: valider && superAdmin && demande.utilisateur_id !== null && sortir,
       });
       await router.invalidate();
       onFerme();
@@ -304,7 +318,7 @@ function DialogueDecision({
           </DialogTitle>
           <DialogDescription>
             <strong>{nom}</strong> — {TYPES_DEMANDE[demande.type]}.{" "}
-            {valider ? EFFETS[demande.type] : "Rien ne change pour la personne, qui lit ton motif."}
+            {valider ? EFFETS[demande.type] : effetDuRefus(demande)}
           </DialogDescription>
         </DialogHeader>
         {erreur && (

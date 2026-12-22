@@ -11,7 +11,7 @@ export const ETATS_DEMANDE = {
   en_cours: "En cours",
   validee: "Validées",
   refusee: "Refusées",
-  annulee: "Retirées par la personne",
+  annulee: "Retirées par leur auteur",
   caduque: "Devenues sans objet",
 } as const;
 
@@ -20,7 +20,7 @@ export const ETAT_DE_LA_DEMANDE = {
   en_cours: "En cours",
   validee: "Validée",
   refusee: "Refusée",
-  annulee: "Retirée par la personne",
+  annulee: "Retirée par son auteur",
   caduque: "Devenue sans objet",
 } as const;
 

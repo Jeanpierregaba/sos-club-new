@@ -33,7 +33,8 @@ from app.clubs.schemas import (
 from app.comptes.inscription import Refus
 from app.eleves.models import Eleve
 from app.referentiel.models import Dre, Etablissement, Iesg
-from app.validations.models import Demandeur
+from app.validations import service as validations
+from app.validations.models import Demandeur, DemandeValidation, EtatDemande, TypeDemande
 
 LIMITE_FILE = 200
 INTROUVABLE = "Cette demande est introuvable."
@@ -185,7 +186,50 @@ async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> Memb
     club = await db.scalar(dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces))
     if club is None:
         raise Refus("Ce club est introuvable.", 404)
-    return await liste_membres(db, club)
+    liste = await liste_membres(db, club)
+    # Spec 079 : un retrait en attente de décision se voit, et ne se redemande pas.
+    en_attente = dict(
+        (
+            await db.execute(
+                select(DemandeValidation.adhesion_id, DemandeValidation.demandeur_id)
+                .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
+                .where(
+                    Adhesion.club_id == club.id,
+                    DemandeValidation.type == TypeDemande.retrait_affiliation,
+                    DemandeValidation.etat == EtatDemande.en_cours,
+                )
+            )
+        ).all()
+    )
+    moi = acces.utilisateur.id
+    membres = [
+        m.model_copy(update={"retrait_demande": m.id in en_attente, "retrait_par_moi": en_attente.get(m.id) == moi})
+        for m in liste.membres
+    ]
+    return liste.model_copy(update={"membres": membres})
+
+
+async def annuler_retrait(db: AsyncSession, acces: Acces, club_id: UUID, affiliation_id: UUID, ip: str) -> None:
+    """Spec 079 : le collaborateur retire sa propre demande de retrait, tant qu'elle n'est pas décidée."""
+    club = await db.scalar(dans_le_perimetre(select(Club).where(Club.id == club_id), acces))
+    if club is None:
+        raise Refus("Ce club est introuvable.", 404)
+    demande = await db.scalar(
+        select(DemandeValidation)
+        .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
+        .where(
+            Adhesion.id == affiliation_id,
+            Adhesion.club_id == club.id,
+            DemandeValidation.type == TypeDemande.retrait_affiliation,
+            DemandeValidation.etat == EtatDemande.en_cours,
+        )
+    )
+    if demande is None:
+        raise Refus("Aucun retrait n'attend de décision pour cet élève.", 409)
+    if demande.demandeur_id != acces.utilisateur.id:
+        raise Refus("Seul l'auteur de la demande peut l'annuler.", 403)
+    await validations.retirer(db, demande, acces.utilisateur, ip)
+    await db.commit()
 
 
 async def retirer(

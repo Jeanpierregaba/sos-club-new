@@ -228,16 +228,19 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
         .order_by(Adhesion.demande_le, Adhesion.id)
     )
     places = await postes.du_club(db, club)
-    retraits_demandes = set(
-        await db.scalars(
-            select(DemandeValidation.adhesion_id)
-            .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
-            .where(
-                Adhesion.club_id == club.id,
-                DemandeValidation.type == TypeDemande.retrait_affiliation,
-                DemandeValidation.etat == EtatDemande.en_cours,
+    # Spec 079 : les retraits en attente, et qui les a demandés (seul l'auteur les annule).
+    retraits_demandes = dict(
+        (
+            await db.execute(
+                select(DemandeValidation.adhesion_id, DemandeValidation.demandeur_id)
+                .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
+                .where(
+                    Adhesion.club_id == club.id,
+                    DemandeValidation.type == TypeDemande.retrait_affiliation,
+                    DemandeValidation.etat == EtatDemande.en_cours,
+                )
             )
-        )
+        ).all()
     )
     a_confirmer, confirmees = [], []
     for adhesion, eleve, compte in lignes.all():
@@ -255,6 +258,7 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
             intitule=place.intitule if place else None,
             version=adhesion.version,
             retrait_demande=adhesion.id in retraits_demandes,
+            retrait_par_moi=retraits_demandes.get(adhesion.id) == utilisateur.id,
         )
         (confirmees if adhesion.etat is EtatAdhesion.active else a_confirmer).append(ligne)
     confirmees.sort(key=lambda a: (not a.president, a.nom.casefold(), a.prenom.casefold(), a.pseudonyme.casefold()))
@@ -311,7 +315,7 @@ async def retirer(
 async def annuler_retrait(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, adresse_ip: str
 ) -> AffiliationsDuClub:
-    """Un encadrant du club retire la demande de retrait qu'un encadrant a faite ; celle de l'équipe ne se retire pas
+    """L'encadrant retire la demande de retrait qu'il a faite ; celle d'un autre, ou de l'équipe, ne se retire pas
     ici."""
     club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
     demande = await db.scalar(
@@ -327,6 +331,8 @@ async def annuler_retrait(
     )
     if demande is None:
         raise Refus(DEJA_TRAITEE, 409)
+    if demande.demandeur_id != utilisateur.id:
+        raise Refus("Seul l'encadrant qui a demandé ce retrait peut l'annuler.", 403)
     await validations.retirer(db, demande, utilisateur, adresse_ip)
     await db.commit()
     return await affiliations(db, utilisateur)

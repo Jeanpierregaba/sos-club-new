@@ -10,6 +10,7 @@ import {
   adminDeclarerTerrain,
   adminDesignerPresident,
   adminMembresDuClub,
+  adminAnnulerRetrait,
   adminRetirerMembre,
   adminFicheSuivi,
   ErreurApi,
@@ -60,11 +61,14 @@ export function SuiviClubs({
   seuils,
   filtres,
   decideur,
+  retraitDirect = true,
 }: {
   page: PageSuivi;
   seuils: Seuils;
   filtres: Filtres;
   decideur: boolean;
+  // Spec 079 : sans « Retraits : approuver », un retrait devient une demande, validée par un autre collaborateur.
+  retraitDirect?: boolean;
 }) {
   const naviguer = useNavigate({ from: "/admin/clubs" });
   const [recherche, setRecherche] = useState(filtres.q ?? "");
@@ -195,7 +199,12 @@ export function SuiviClubs({
         </nav>
       )}
 
-      <FicheClub club={ouvert} decideur={decideur} onFermer={() => setOuvert(null)} />
+      <FicheClub
+        club={ouvert}
+        decideur={decideur}
+        retraitDirect={retraitDirect}
+        onFermer={() => setOuvert(null)}
+      />
     </div>
   );
 }
@@ -203,10 +212,12 @@ export function SuiviClubs({
 export function FicheClub({
   club,
   decideur,
+  retraitDirect = true,
   onFermer,
 }: {
   club: ClubSuivi | null;
   decideur: boolean;
+  retraitDirect?: boolean;
   onFermer: () => void;
 }) {
   const [fiche, setFiche] = useState<FicheSuivi | null>(null);
@@ -226,6 +237,18 @@ export function FicheClub({
       setListe((await adminMembresDuClub(clubId)).membres);
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    }
+  };
+
+  const annulerRetrait = async (membre: MembreClub) => {
+    if (!fiche) return;
+    setErreur(null);
+    try {
+      setFiche(await adminAnnulerRetrait(fiche.club.id, membre.id));
+    } catch (e) {
+      setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
+    } finally {
+      void ouvrirMembres(fiche.club.id);
     }
   };
 
@@ -386,18 +409,36 @@ export function FicheClub({
                           </span>
                         )}
                       </span>
-                      {!m.president && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setMotif("");
-                            setARetirer(m);
-                          }}
-                          className="rounded-full font-bold text-destructive"
-                        >
-                          <UserMinus className="size-4" /> Retirer du club
-                        </Button>
+                      {m.retrait_demande ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="rounded-full bg-sun/30 px-2 py-0.5 text-xs font-extrabold text-ink">
+                            Retrait demandé
+                          </span>
+                          {m.retrait_par_moi && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => void annulerRetrait(m)}
+                              className="rounded-full font-bold"
+                            >
+                              Annuler ma demande
+                            </Button>
+                          )}
+                        </span>
+                      ) : (
+                        !m.president && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setMotif("");
+                              setARetirer(m);
+                            }}
+                            className="rounded-full font-bold text-destructive"
+                          >
+                            <UserMinus className="size-4" /> Retirer du club
+                          </Button>
+                        )
                       )}
                     </li>
                   ))}
@@ -476,8 +517,12 @@ export function FicheClub({
             ouvert={aRetirer !== null}
             onOuvert={(o) => !o && setARetirer(null)}
             titre={`Retirer ${aRetirer?.pseudonyme ?? "cet élève"} du club ?`}
-            description="L'élève quitte le club aussitôt et reçoit une notification avec ton motif. Son poste au bureau est libéré et le club est recalculé."
-            bouton="Retirer du club"
+            description={
+              retraitDirect
+                ? "L'élève quitte le club aussitôt et reçoit une notification avec ton motif. Son poste au bureau est libéré et le club est recalculé."
+                : "Ta demande part dans « Demandes » : l'élève reste membre tant qu'un collaborateur habilité ne l'a pas validée. Une fois validée, il reçoit une notification avec ton motif."
+            }
+            bouton={retraitDirect ? "Retirer du club" : "Demander le retrait"}
             danger
             onEnvoie={async () => {
               if (!aRetirer) return;

@@ -138,6 +138,66 @@ def test_le_membre_retire_sa_demande(client: TestClient, ama: Utilisateur, en_ba
     assert navigateur.delete(EFFACEMENT).status_code == 409
 
 
+def test_une_suppression_validee_ne_leve_pas_une_suspension(
+    client: TestClient, ama: Utilisateur, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    connecter(client, "ama").post(EFFACEMENT, json={"mot_de_passe": MOT_DE_PASSE})
+    # Suspendu pour un abus avant la décision : la suppression validée, puis gardée, le laisse suspendu.
+    en_base(
+        lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == ama.id).values(statut=StatutCompte.suspendu))
+    )
+    lecteur = equipe(client, creer_collaborateur, "suppressions", droits=SUPPRESSIONS)
+    (demande,) = file(lecteur)
+    assert decider(lecteur, demande).status_code == 200
+    assert compte(en_base, ama.id).statut is StatutCompte.effacement
+
+    navigateur = connecter(client, "ama")
+    assert navigateur.delete(EFFACEMENT).status_code == 204
+
+    assert compte(en_base, ama.id).statut is StatutCompte.suspendu
+    assert navigateur.get(MOI).status_code == 401
+
+
+def test_la_demande_de_l_equipe_ne_se_retire_pas_depuis_l_espace(
+    client: TestClient, ama: Utilisateur, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    gestion = TABLEAU | {("inscrits", "consulter"), ("inscrits", "modifier")}
+    equipe(client, creer_collaborateur, "gestion", droits=gestion).post(
+        f"{INSCRITS}/{ama.id}/effacer", json={"motif": MOTIF}
+    )
+    navigateur = connecter(client, "ama")
+
+    # Le membre ne la voit pas comme la sienne et ne peut pas la retirer.
+    assert navigateur.get(MOI).json()["suppression_demandee_le"] is None
+    reponse = navigateur.delete(EFFACEMENT)
+    assert reponse.status_code == 409
+    assert "équipe" in reponse.json()["detail"]
+
+    # S'il la demande lui-même, elle devient la sienne.
+    navigateur.post(EFFACEMENT, json={"mot_de_passe": MOT_DE_PASSE})
+    (demande,) = demandes(en_base)
+    assert (demande.par, demande.demandeur_id, demande.etat) == ("soi", ama.id, EtatDemande.en_cours)
+    assert navigateur.get(MOI).json()["suppression_demandee_le"] is not None
+
+
+def test_seul_l_auteur_annule_la_demande_d_effacement_de_l_equipe(
+    client: TestClient, ama: Utilisateur, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    gestion = TABLEAU | {("inscrits", "consulter"), ("inscrits", "modifier")}
+    auteur = equipe(client, creer_collaborateur, "gestion", droits=gestion)
+    auteur.post(f"{INSCRITS}/{ama.id}/effacer", json={"motif": MOTIF})
+    assert auteur.get(f"{INSCRITS}/{ama.id}").json()["suppression_demandee_le"] is not None
+    autre = equipe(client, creer_collaborateur, "autre", droits=gestion)
+    assert autre.delete(f"{INSCRITS}/{ama.id}/effacement").status_code == 403
+
+    reponse = auteur.delete(f"{INSCRITS}/{ama.id}/effacement")
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["suppression_demandee_le"] is None
+    assert [d.etat for d in demandes(en_base)] == [EtatDemande.annulee]
+    assert auteur.delete(f"{INSCRITS}/{ama.id}/effacement").status_code == 409
+    assert compte(en_base, ama.id).statut is StatutCompte.actif
+
+
 def test_deux_decisions_simultanees_la_seconde_est_refusee(
     client: TestClient, ama: Utilisateur, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
 ) -> None:

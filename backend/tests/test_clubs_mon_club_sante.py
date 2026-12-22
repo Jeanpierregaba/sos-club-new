@@ -240,8 +240,14 @@ def test_un_encadrant_annule_le_retrait_demande(
         == 200
     )
 
-    # Un autre encadrant du club peut retirer la demande ; une seconde fois, il n'y a plus rien à retirer.
-    navigateur = connecter(client, "encadreur2")
+    # Un autre encadrant du club voit la demande, sans pouvoir la retirer : seul son auteur le peut.
+    autre = connecter(client, "encadreur2")
+    (vue,) = [a for a in autre.get(f"{MON_CLUB}/affiliations").json()["confirmees"] if a["id"] == str(adhesion.id)]
+    assert (vue["retrait_demande"], vue["retrait_par_moi"]) == (True, False)
+    assert autre.delete(f"{MON_CLUB}/affiliations/{adhesion.id}/retrait").status_code == 403
+
+    # Une seconde fois, il n'y a plus rien à retirer.
+    navigateur = connecter(client, "encadreur1")
     reponse = navigateur.delete(f"{MON_CLUB}/affiliations/{adhesion.id}/retrait")
     assert reponse.status_code == 200, reponse.text
     (ligne,) = [a for a in reponse.json()["confirmees"] if a["id"] == str(adhesion.id)]

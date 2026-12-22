@@ -96,6 +96,7 @@ const affiliations: AffiliationsDuClub = {
       president: false,
       poste: null,
       retrait_demande: false,
+      retrait_par_moi: false,
       version: 1,
     },
   ],
@@ -112,6 +113,7 @@ const affiliations: AffiliationsDuClub = {
       president: false,
       poste: null,
       retrait_demande: false,
+      retrait_par_moi: false,
       version: 2,
     },
   ],
@@ -279,7 +281,7 @@ describe("EspaceClubSante", () => {
 
   it("montre un retrait en attente de l'équipe et permet de l'annuler", async () => {
     api.annulerRetraitAffiliation.mockResolvedValue(affiliations);
-    const ama = { ...affiliations.confirmees[0]!, retrait_demande: true };
+    const ama = { ...affiliations.confirmees[0]!, retrait_demande: true, retrait_par_moi: true };
     await afficher(
       <EspaceClubSante
         club={club()}
@@ -288,9 +290,7 @@ describe("EspaceClubSante", () => {
       />,
     );
 
-    expect(
-      screen.getByText(/Retrait demandé : en attente de l'équipe nationale/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/Retrait demandé : en attente de l'équipe/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retirer Ama Mensah" })).not.toBeInTheDocument();
     await act(async () =>
       fireEvent.click(screen.getByRole("button", { name: "Annuler le retrait de Ama Mensah" })),

@@ -380,6 +380,16 @@ async def retirer_membre_admin(
         return await suivi.fiche(db, acces, club_id)
 
 
+@router_admin.delete("/{club_id}/membres/{affiliation_id}/retrait")
+async def annuler_retrait_admin(
+    club_id: UUID, affiliation_id: UUID, request: Request, acces: Decideur, db: Base
+) -> FicheSuivi:
+    """Spec 079 : retire sa propre demande de retrait, encore en attente."""
+    with _traduire_refus():
+        await membres_admin.annuler_retrait(db, acces, club_id, affiliation_id, adresse_ip(request))
+        return await suivi.fiche(db, acces, club_id)
+
+
 @router_admin.put("/{club_id}/president")
 async def designer_president_admin(
     club_id: UUID, entree: PresidentEntree, request: Request, acces: Decideur, db: Base

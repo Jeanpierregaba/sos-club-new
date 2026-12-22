@@ -464,35 +464,35 @@ export function EspaceClubSante({
                   </span>
                   {a.retrait_demande && (
                     <span className="mt-1 inline-block rounded-full bg-sun/30 px-2 py-0.5 text-xs font-extrabold text-ink">
-                      Retrait demandé : en attente de l'équipe nationale
+                      Retrait demandé : en attente de l'équipe
                     </span>
                   )}
                 </span>
                 <span className="flex flex-wrap gap-2">
                   {enService && <ReinitialiserMembre affiliationId={a.id} nom={nomEleve(a)} />}
-                  {a.retrait_demande ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void annulerRetrait(a)}
-                      className="rounded-full font-bold"
-                      aria-label={`Annuler le retrait de ${nomEleve(a)}`}
-                    >
-                      <Undo2 className="size-4" /> Annuler le retrait
-                    </Button>
-                  ) : (
-                    !a.president && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setARetirer(a)}
-                        className="rounded-full font-bold"
-                        aria-label={`Retirer ${nomEleve(a)}`}
-                      >
-                        <UserMinus className="size-4" /> Retirer
-                      </Button>
-                    )
-                  )}
+                  {a.retrait_demande
+                    ? a.retrait_par_moi && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => void annulerRetrait(a)}
+                          className="rounded-full font-bold"
+                          aria-label={`Annuler le retrait de ${nomEleve(a)}`}
+                        >
+                          <Undo2 className="size-4" /> Annuler le retrait
+                        </Button>
+                      )
+                    : !a.president && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setARetirer(a)}
+                          className="rounded-full font-bold"
+                          aria-label={`Retirer ${nomEleve(a)}`}
+                        >
+                          <UserMinus className="size-4" /> Retirer
+                        </Button>
+                      )}
                 </span>
               </li>
             ))}
@@ -518,7 +518,7 @@ export function EspaceClubSante({
         ouvert={aRetirer !== null}
         onOuvert={(o) => !o && setARetirer(null)}
         titre={`Retirer ${aRetirer ? nomEleve(aRetirer) : ""} du club ?`}
-        description="L'équipe nationale valide le retrait avant tout changement : d'ici là, l'élève reste membre et tu peux annuler ta demande. Une fois le retrait validé, il lira ton motif dans son espace."
+        description="L'équipe valide le retrait avant tout changement : d'ici là, l'élève reste membre et tu peux annuler ta demande. Une fois le retrait validé, il lira ton motif dans son espace."
         bouton="Retirer"
         danger
         onConfirme={async (motif) => {

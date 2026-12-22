@@ -2336,6 +2336,50 @@
         }
       }
     },
+    "/api/admin/inscrits/{utilisateur_id}/effacement": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Annuler Effacement Inscrit",
+        "description": "Spec 079 : retire sa propre demande d'effacement, encore en attente.",
+        "operationId": "annuler_effacement_inscrit_api_admin_inscrits__utilisateur_id__effacement_delete",
+        "parameters": [
+          {
+            "name": "utilisateur_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Utilisateur Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InscritDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/inscrits/{utilisateur_id}/pseudonyme": {
       "post": {
         "tags": [
@@ -12523,6 +12567,60 @@
         }
       }
     },
+    "/api/admin/clubs/{club_id}/membres/{affiliation_id}/retrait": {
+      "delete": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Annuler Retrait Admin",
+        "description": "Spec 079 : retire sa propre demande de retrait, encore en attente.",
+        "operationId": "annuler_retrait_admin_api_admin_clubs__club_id__membres__affiliation_id__retrait_delete",
+        "parameters": [
+          {
+            "name": "club_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Club Id"
+            }
+          },
+          {
+            "name": "affiliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Affiliation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FicheSuivi"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/clubs/{club_id}/president": {
       "put": {
         "tags": [
@@ -21527,6 +21625,11 @@
           "retrait_demande": {
             "type": "boolean",
             "title": "Retrait Demande",
+            "default": false
+          },
+          "retrait_par_moi": {
+            "type": "boolean",
+            "title": "Retrait Par Moi",
             "default": false
           }
         },
@@ -35912,6 +36015,30 @@
               }
             ],
             "title": "Version"
+          },
+          "suppression_demandee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Demandee Le"
+          },
+          "suppression_demandee_par": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Demandee Par"
           }
         },
         "type": "object",
@@ -37746,6 +37873,16 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "retrait_demande": {
+            "type": "boolean",
+            "title": "Retrait Demande",
+            "default": false
+          },
+          "retrait_par_moi": {
+            "type": "boolean",
+            "title": "Retrait Par Moi",
+            "default": false
           }
         },
         "type": "object",

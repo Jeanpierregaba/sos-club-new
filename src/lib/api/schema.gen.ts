@@ -798,6 +798,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/inscrits/{utilisateur_id}/effacement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Annuler Effacement Inscrit
+         * @description Spec 079 : retire sa propre demande d'effacement, encore en attente.
+         */
+        delete: operations["annuler_effacement_inscrit_api_admin_inscrits__utilisateur_id__effacement_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/inscrits/{utilisateur_id}/pseudonyme": {
         parameters: {
             query?: never;
@@ -3924,6 +3944,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/clubs/{club_id}/membres/{affiliation_id}/retrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Annuler Retrait Admin
+         * @description Spec 079 : retire sa propre demande de retrait, encore en attente.
+         */
+        delete: operations["annuler_retrait_admin_api_admin_clubs__club_id__membres__affiliation_id__retrait_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/clubs/{club_id}/president": {
         parameters: {
             query?: never;
@@ -6719,6 +6759,11 @@ export interface components {
              * @default false
              */
             retrait_demande: boolean;
+            /**
+             * Retrait Par Moi
+             * @default false
+             */
+            retrait_par_moi: boolean;
         };
         /** AffiliationsDuClub */
         AffiliationsDuClub: {
@@ -11652,6 +11697,10 @@ export interface components {
             carte?: components["schemas"]["CarteAdmin"] | null;
             /** Version */
             version?: number | null;
+            /** Suppression Demandee Le */
+            suppression_demandee_le?: string | null;
+            /** Suppression Demandee Par */
+            suppression_demandee_par?: string | null;
         };
         /** InvitationCree */
         InvitationCree: {
@@ -12202,6 +12251,16 @@ export interface components {
             intitule?: string | null;
             /** Version */
             version: number;
+            /**
+             * Retrait Demande
+             * @default false
+             */
+            retrait_demande: boolean;
+            /**
+             * Retrait Par Moi
+             * @default false
+             */
+            retrait_par_moi: boolean;
         };
         /**
          * MembreEquipe
@@ -16944,6 +17003,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EffacementInscrit"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annuler_effacement_inscrit_api_admin_inscrits__utilisateur_id__effacement_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                utilisateur_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InscritDetail"];
                 };
             };
             /** @description Validation Error */
@@ -23316,6 +23406,38 @@ export interface operations {
                 "application/json": components["schemas"]["app__clubs__schemas__RetraitEquipeEntree"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FicheSuivi"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annuler_retrait_admin_api_admin_clubs__club_id__membres__affiliation_id__retrait_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                club_id: string;
+                affiliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

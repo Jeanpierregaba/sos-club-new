@@ -32,6 +32,8 @@ from app.moderation.models import Contenu
 from app.points import places
 from app.points import service as points
 from app.referentiel.models import Etablissement, Iesg
+from app.validations import service as validations
+from app.validations.models import TypeDemande
 
 HISTORIQUE = [
     "inscrit_suspendu",
@@ -212,6 +214,7 @@ async def detail(db: AsyncSession, utilisateur_id: UUID) -> InscritDetail:
         if eleve
         else None
     )
+    suppression = await validations.en_cours(db, TypeDemande.suppression, utilisateur.id)
     return InscritDetail(
         **donnees,
         historique=await historique(db, utilisateur.id),
@@ -219,6 +222,8 @@ async def detail(db: AsyncSession, utilisateur_id: UUID) -> InscritDetail:
         encadreur=await _profil_encadreur(db, utilisateur.id),
         carte=await carte_admin(db, utilisateur.id),
         version=await _version_du_profil(db, utilisateur.id, eleve),
+        suppression_demandee_le=suppression.cree_le if suppression else None,
+        suppression_demandee_par=suppression.demandeur_id if suppression else None,
     )
 
 

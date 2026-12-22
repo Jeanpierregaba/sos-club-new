@@ -634,6 +634,18 @@ async def effacer_inscrit(
     return EffacementInscrit(efface=False)
 
 
+@router.delete("/inscrits/{utilisateur_id}/effacement")
+async def annuler_effacement_inscrit(
+    utilisateur_id: UUID, acces: GestionnaireInscrits, db: Base, request: Request
+) -> InscritDetail:
+    """Spec 079 : retire sa propre demande d'effacement, encore en attente."""
+    try:
+        await effacement.annuler_pour(db, acces.utilisateur, utilisateur_id, adresse_ip(request))
+    except RefusCompte as refus:
+        raise HTTPException(refus.statut, str(refus)) from None
+    return await inscrits.detail(db, utilisateur_id)
+
+
 @router.post("/inscrits/{utilisateur_id}/pseudonyme")
 async def imposer_pseudonyme(
     utilisateur_id: UUID, entree: PseudonymeEntree, acces: GestionnaireInscrits, db: Base, request: Request
