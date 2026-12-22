@@ -111,10 +111,14 @@ def test_un_eleve_qui_change_d_etablissement_fait_passer_l_ancien_club_sous_le_s
     creer_encadreur: Callable[..., Any],
     creer_eleve: Callable[..., Any],
     etab: UUID,
+    valider_demandes: Callable[..., int],
 ) -> None:
     club_actif_avec(en_base, creer_encadreur, creer_eleve, etab)
 
     assert changer_detablissement(connecter(client, "ama"), "/api/eleves/moi", etablissement_de(en_base, "kara")) == 200
+    # Spec 079 : le club ne change qu'une fois le changement validé.
+    assert club(en_base, etab).etat is EtatClub.actif
+    assert valider_demandes() == 1
 
     assert club(en_base, etab).etat is EtatClub.en_regularisation
     assert dernieres_causes(en_base, club(en_base, etab).id)[-1] == "changement_etablissement"

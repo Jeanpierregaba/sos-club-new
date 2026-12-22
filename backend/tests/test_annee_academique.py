@@ -267,7 +267,7 @@ def test_une_archive_montre_le_rang_fige_a_la_cloture(
 
 @pytest.fixture
 def gestionnaire(client: TestClient, creer_collaborateur: Callable[..., Any]) -> TestClient:
-    creer_collaborateur("points", droits=GESTION, double_auth=True)
+    creer_collaborateur("points", super_admin=True, double_auth=True)
     connecter_admin(client, "points")
     return client
 

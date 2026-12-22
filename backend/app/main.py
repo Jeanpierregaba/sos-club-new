@@ -68,6 +68,7 @@ from app.moderation.router import router_admin as router_moderation_admin
 from app.notifications.router import router as router_notifications
 from app.partages.router import router as router_partages
 from app.partages.router import router_article as router_partages_article
+from app.points.places import verifier_regulierement as verifier_places_regulierement
 from app.points.router import router as router_points
 from app.points.router import router_admin as router_points_admin
 from app.points.router import router_classements, router_palmares
@@ -78,6 +79,7 @@ from app.rapports.router import router as router_rapports
 from app.rapports.router_admin import router_admin as router_rapports_admin
 from app.referentiel.router import router_admin as router_referentiel_admin
 from app.referentiel.router import router_public as router_referentiel
+from app.validations.router import router as router_demandes
 from app.visiteurs.router import router as router_visiteurs
 from app.visiteurs.service import purger_regulierement as purger_visiteurs_regulierement
 
@@ -108,6 +110,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         asyncio.create_task(purger_visiteurs_regulierement()),
         # Le suivi d'activité (spec 051) : totaux à 90 jours, sels, recherches rares, présences.
         asyncio.create_task(purger_activite_regulierement()),
+        # Les places au classement (spec 079) : au démarrage, puis toutes les 15 minutes.
+        asyncio.create_task(verifier_places_regulierement()),
     ]
     yield
     for purge in purges:
@@ -135,6 +139,7 @@ api.include_router(router_maintenance_admin)
 api.include_router(router_referentiel)
 api.include_router(router_referentiel_admin)
 api.include_router(router_points_admin)
+api.include_router(router_demandes)
 api.include_router(router_points)
 api.include_router(router_classements)
 api.include_router(router_palmares)

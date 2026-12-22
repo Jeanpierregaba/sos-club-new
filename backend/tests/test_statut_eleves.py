@@ -20,7 +20,7 @@ from app.jeux.models import DefiQuestion, EtoileObtenue
 from app.points import classements
 from app.points import service as points
 from app.points.bareme import BIENVENUE_ELEVE, QUESTION_JOUR_ELEVE
-from app.points.models import Semestre
+from app.points.models import EtatPlace, PlaceClassement, Semestre
 from app.quiz.models import TentativeQuiz
 from tests.certification import acquerir, badges, creer_parcours, mettre_a_jour
 from tests.conftest import quitter_les_clubs
@@ -211,7 +211,8 @@ def test_points_geles_et_classement(ama: Utilisateur, en_base: Callable[..., Any
     assert classes(en_base) == ["Ama"]
     expirer(en_base, ama)
     assert crediter(en_base, ama, QUESTION_JOUR_ELEVE, "b") is None
-    assert classes(en_base) == []
+    # Spec 079 : les gains sont gelés, mais Ama garde sa place jusqu'à la décision d'un super-administrateur.
+    assert classes(en_base) == ["Ama"]
     mettre_fiche(en_base, ama, complete=True)
     # Même solde qu'avant, et le gain manqué n'est pas rattrapé.
     assert len(gains(en_base, ama.id)) == 1
@@ -235,6 +236,16 @@ def test_un_eleve_restreint_ne_prend_pas_un_rang(
 
     assert en_base(rangs) == (2, 2)
     expirer(en_base, ama)
+    # Spec 079 : Ama garde son rang national jusqu'à la décision d'un super-administrateur ; le classement interne du
+    # club, lui, suit ses membres du moment…
+    assert en_base(rangs) == (2, 1)
+
+    # … qui libère sa place : elle ne compte plus tant que sa fiche n'est pas complète.
+    en_base(
+        lambda db: db.execute(
+            update(PlaceClassement).where(PlaceClassement.utilisateur_id == ama.id).values(etat=EtatPlace.liberee)
+        )
+    )
     assert en_base(rangs) == (1, 1)
 
 
@@ -403,6 +414,15 @@ def test_le_gel_et_le_semestre_suivent_la_meme_regle(ama: Utilisateur, en_base: 
     else:
         etat = EtatClub.en_constitution
         en_base(lambda db: db.execute(update(Club).where(Club.id == club.id).values(etat=etat)))
+    # Spec 079 : Ama garde sa place, au gel comme au semestre, jusqu'à la décision d'un super-administrateur…
+    assert figes() == ["Ama"]
+    assert en_base(lambda db: _carte(db, ama.id)).classe is True
+    # … qui la libère : elle sort des deux à la fois.
+    en_base(
+        lambda db: db.execute(
+            update(PlaceClassement).where(PlaceClassement.utilisateur_id == ama.id).values(etat=EtatPlace.liberee)
+        )
+    )
     assert figes() == []
     carte = en_base(lambda db: _carte(db, ama.id))
     assert carte.classe is False

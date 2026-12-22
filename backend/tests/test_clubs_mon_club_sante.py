@@ -203,7 +203,7 @@ def test_une_double_confirmation_est_refusee(
 
 
 def test_retirer_un_eleve_d_un_club_actif_ouvre_la_regularisation(
-    client: Any, en_base: Callable[..., Any], equipe: list[Any], etab: UUID
+    client: Any, en_base: Callable[..., Any], equipe: list[Any], etab: UUID, valider_demandes: Callable[..., int]
 ) -> None:
     eleves = ajouter_eleves(en_base, etab, 21)
     rattacher(en_base, equipe[0].id, etab)
@@ -217,9 +217,37 @@ def test_retirer_un_eleve_d_un_club_actif_ouvre_la_regularisation(
     )
 
     assert reponse.status_code == 200, reponse.text
+    # Spec 079 : la demande attend l'équipe ; l'élève reste membre, et sa ligne le dit.
+    (ligne,) = [a for a in reponse.json()["confirmees"] if a["id"] == str(adhesion.id)]
+    assert ligne["retrait_demande"] is True
+    assert club(en_base, etab).etat is EtatClub.actif
+    assert valider_demandes() == 1
     lu = club(en_base, etab)
     assert lu.etat is EtatClub.en_regularisation
     assert navigateur.get(MON_CLUB).json()["regularisation_jusquau"] is not None
+
+
+def test_un_encadrant_annule_le_retrait_demande(
+    client: Any, en_base: Callable[..., Any], equipe: list[Any], etab: UUID, valider_demandes: Callable[..., int]
+) -> None:
+    eleves = ajouter_eleves(en_base, etab, 21)
+    rattacher(en_base, equipe[0].id, etab)
+    rattacher(en_base, equipe[1].id, etab)
+    adhesion = en_base(lambda db: db.scalar(select(Adhesion).where(Adhesion.eleve_id == eleves[0])))
+    corps = {"motif": "A quitté le lycée.", "version": adhesion.version}
+    assert (
+        connecter(client, "encadreur1").post(f"{MON_CLUB}/affiliations/{adhesion.id}/retirer", json=corps).status_code
+        == 200
+    )
+
+    # Un autre encadrant du club peut retirer la demande ; une seconde fois, il n'y a plus rien à retirer.
+    navigateur = connecter(client, "encadreur2")
+    reponse = navigateur.delete(f"{MON_CLUB}/affiliations/{adhesion.id}/retrait")
+    assert reponse.status_code == 200, reponse.text
+    (ligne,) = [a for a in reponse.json()["confirmees"] if a["id"] == str(adhesion.id)]
+    assert ligne["retrait_demande"] is False
+    assert navigateur.delete(f"{MON_CLUB}/affiliations/{adhesion.id}/retrait").status_code == 409
+    assert valider_demandes() == 0
 
 
 # Désistement ------------------------------------------------------------------------------------------------

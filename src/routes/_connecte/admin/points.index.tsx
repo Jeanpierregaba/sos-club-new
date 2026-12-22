@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CHAMP_ADMIN, Champ, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Button } from "@/components/ui/button";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import {
   adminCreerSemestre,
   adminListerSemestres,
@@ -37,7 +37,7 @@ const jour = (iso: string) =>
 function Semestres() {
   const { admin } = Route.useRouteContext();
   const semestres = Route.useLoaderData();
-  const modifiable = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const modifiable = peutEcrireLesPoints(admin);
   const [edition, setEdition] = useState<SemestreAdmin | "nouveau" | null>(null);
   const enCours = semestres.find((s) => s.etat === "en_cours");
 

@@ -6,7 +6,7 @@ import { ActionsCloture, DetailCloture } from "@/components/admin/DetailCloture"
 import { CHAMP_ADMIN, Champ, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { RefusOuPanne } from "@/components/admin/RefusOuPanne";
 import { Button } from "@/components/ui/button";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import {
   adminAnnulerValidation,
   adminCloture,
@@ -55,7 +55,7 @@ function EcranCloture() {
   const { cloture, semestre } = Route.useLoaderData();
   const { admin } = Route.useRouteContext();
   const router = useRouter();
-  const modificateur = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const modificateur = peutEcrireLesPoints(admin);
   const [dialogue, setDialogue] = useState<Dialogue>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const recharger = () => router.invalidate();

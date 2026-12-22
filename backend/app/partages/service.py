@@ -8,11 +8,11 @@ Plafond : 3 déclarations par jour UTC (l'heure de Lomé), refusées et retirée
 """
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl, urlencode, urlsplit
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import exists, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -34,6 +34,10 @@ from app.partages.schemas import (
 )
 from app.points import service as points
 from app.points.models import LigneBareme, MouvementPoints
+from app.validations.models import CauseDemande, Demandeur, DemandeValidation, EtatDemande, TypeDemande
+
+if TYPE_CHECKING:
+    from app.admin.dependances import Acces
 
 # Un article d'élève ou d'encadreur, ou un article de l'équipe (spec 061) ; pas une actualité de club.
 COMMENTABLES = (ARTICLE, "article_equipe")
@@ -143,12 +147,19 @@ async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID | None)
     version = await db.get(VersionContenu, contenu.version_publiee_id)
     assert auteur is not None and version is not None
     cle, cle_suivante = _cles(contenu, version.donnees)
-    # Seul un gain déjà annulé libère une seconde clé : un gain en cours bloque toujours le doublon.
+    # Seul un gain annulé, ou dont la baisse attend sa validation (spec 079), libère une seconde clé : un gain en cours
+    # bloque toujours le doublon.
     annulation = aliased(MouvementPoints)
+    gain = select(MouvementPoints.id).where(MouvementPoints.cle == cle).scalar_subquery()
     annule = await db.scalar(
-        select(annulation.id)
-        .join(MouvementPoints, MouvementPoints.id == annulation.annule_id)
-        .where(MouvementPoints.cle == cle)
+        select(
+            exists().where(annulation.annule_id == gain)
+            | exists().where(
+                DemandeValidation.mouvement_id == gain,
+                DemandeValidation.type == TypeDemande.baisse_points,
+                DemandeValidation.etat == EtatDemande.en_cours,
+            )
+        )
     )
     await points.crediter(
         db, f"{auteur.role.value}.{version.donnees['nature']}", auteur.id, cle_suivante if annule else cle,
@@ -156,13 +167,21 @@ async def _crediter(db: AsyncSession, contenu: Contenu, valide_par: UUID | None)
     )  # fmt: skip
 
 
-async def _annuler_points(db: AsyncSession, contenu: Contenu) -> None:
+async def _annuler_points(db: AsyncSession, contenu: Contenu, par: Acces | None) -> None:
     """Crochet `au_retrait` : les points du partage retiré sont annulés, part du club comprise, dans la transaction du
-    retrait. Une ligne déjà annulée ne l'est pas deux fois."""
+    retrait. Une ligne déjà annulée ne l'est pas deux fois. Spec 079 : retirés par un super-administrateur, ils baissent
+    aussitôt ; sinon, la baisse attend sa validation."""
     version = await moteur.version_retiree(db, contenu)
-    gains = await db.scalars(select(MouvementPoints).where(MouvementPoints.cle.in_(_cles(contenu, version.donnees))))
-    for gain in gains.all():
-        await points.annuler(db, gain, motif=MOTIF_RETRAIT)
+    cle, cle_suivante = _cles(contenu, version.donnees)
+    gains = {
+        g.cle: g for g in await db.scalars(select(MouvementPoints).where(MouvementPoints.cle.in_((cle, cle_suivante))))
+    }
+    # Déclaré après un retrait, le partage a son gain sous la seconde clé : la première appartient au partage d'avant.
+    for gain in [gains[cle_suivante]] if cle_suivante in gains else list(gains.values()):
+        await points.demander_annulation(
+            db, gain, cause=CauseDemande.partage_retire, motif=MOTIF_RETRAIT, acces=par,
+            par=Demandeur.equipe if par else Demandeur.soi, demandeur_id=contenu.auteur_id,
+        )  # fmt: skip
 
 
 PARTAGE = enregistrer(
@@ -323,17 +342,26 @@ async def _miens(db: AsyncSession, auteur_id: UUID, contenu_id: UUID | None = No
     if contenu_id is not None:
         requete = requete.where(Contenu.id == contenu_id)
     lignes = (await db.execute(requete.order_by(Contenu.cree_le.desc(), Contenu.id.desc()).limit(LIMITE_MIENS))).all()
-    cles = {cle: c.id for c, v, *_ in lignes if c.etat is EtatContenu.publie for cle in _cles(c, v.donnees)}
+    cles = {c.id: _cles(c, v.donnees) for c, v, *_ in lignes if c.etat is EtatContenu.publie}
     montants: dict[UUID, int] = {}
     if cles:
         # Le gain, moins une éventuelle annulation motivée au registre (spec 036).
         annulation = aliased(MouvementPoints)
-        for cle, montant, annule in await db.execute(
-            select(MouvementPoints.cle, MouvementPoints.montant, func.coalesce(annulation.montant, 0))
-            .outerjoin(annulation, annulation.annule_id == MouvementPoints.id)
-            .where(MouvementPoints.utilisateur_id == auteur_id, MouvementPoints.cle.in_(list(cles)))
-        ):
-            montants[cles[cle]] = montants.get(cles[cle], 0) + montant + int(annule)
+        gains = {
+            cle: montant + int(annule)
+            for cle, montant, annule in await db.execute(
+                select(MouvementPoints.cle, MouvementPoints.montant, func.coalesce(annulation.montant, 0))
+                .outerjoin(annulation, annulation.annule_id == MouvementPoints.id)
+                .where(
+                    MouvementPoints.utilisateur_id == auteur_id,
+                    MouvementPoints.cle.in_([cle for paire in cles.values() for cle in paire]),
+                )
+            )
+        }
+        # Un partage déclaré après un retrait a son gain sous la seconde clé ; sinon, sous la première.
+        for partage_id, (cle, cle_suivante) in cles.items():
+            if (montant := gains.get(cle_suivante, gains.get(cle))) is not None:
+                montants[partage_id] = montant
     return [
         PartageAuteur(
             id=contenu.id,

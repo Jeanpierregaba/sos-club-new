@@ -26,6 +26,7 @@ from app.comptes.service import CompteInvalide, DejaPris, preparer_utilisateur
 from app.config import settings
 from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.encadreurs.schemas import EspaceEncadreur, InscriptionEncadreur, ProfilEncadreurModification
+from app.points import places
 from app.points import service as points
 from app.referentiel.models import Etablissement, Iesg, StatutEtablissement
 
@@ -165,6 +166,8 @@ async def modifier_profil(
             str(encadreur.etablissement_id), str(entree.etablissement_id)
         )  # fmt: skip
         if encadreur.etat is EtatVerification.actif:
+            # Spec 079 : sa place au classement est gardée, avec son club et sa DRE du moment.
+            await places.retenir(db, utilisateurs=[utilisateur.id])
             # Spec 077 : l'équipe avait validé la personne dans son ancien établissement ; elle valide le nouveau.
             a_revalider = True
             encadreur.etat = EtatVerification.en_attente

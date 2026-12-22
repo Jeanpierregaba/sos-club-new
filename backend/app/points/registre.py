@@ -22,6 +22,7 @@ from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rat
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
+from app.points import places
 from app.points.bareme import ACTION_CORRECTION, CERTIFICATION_ELEVE, CERTIFICATION_ENCADREUR
 from app.points.models import MONTANT_MAX, AnneeAcademique, LigneBareme, MouvementPoints, Semestre
 from app.points.service import annee_en_cours, semestre_en_cours
@@ -333,6 +334,7 @@ async def corriger(
         existante = await db.scalar(select(MouvementPoints).where(MouvementPoints.cle == cle_registre))
         assert existante is not None
         return _deja_ecrite(existante, utilisateur_id, montant, motif)
+    await places.synchroniser(db, utilisateurs=[utilisateur_id])
     journaliser(
         db, "points_corriges", acces.utilisateur, cible_type="mouvement_points", cible_id=ligne.id,
         perimetre="national", details=await _contexte_journal(db, ligne), adresse_ip=ip,
@@ -379,6 +381,11 @@ async def annuler_ligne(db: AsyncSession, acces: Acces, ligne_id: UUID, motif: s
     )
     if ligne is None:
         raise Refus("Cette ligne est déjà annulée.", 409)
+    await places.synchroniser(
+        db,
+        utilisateurs=[origine.utilisateur_id] if origine.utilisateur_id else [],
+        clubs=[origine.club_id] if origine.club_id else [],
+    )
     journaliser(
         db, "points_annules", acces.utilisateur, cible_type="mouvement_points", cible_id=ligne.id,
         perimetre="national", details=await _contexte_journal(db, ligne), adresse_ip=ip,

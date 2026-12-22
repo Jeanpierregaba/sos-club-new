@@ -31,6 +31,8 @@ from app.comptes.inscription import Refus
 from app.comptes.models import Role, Utilisateur
 from app.eleves.models import Eleve
 from app.notifications.service import notifier
+from app.points import places
+from app.validations.models import Demandeur, DemandeValidation, TypeDemande
 
 CHANGEMENT = "Changement d'établissement."
 
@@ -78,6 +80,7 @@ async def confirmer_affiliation(
     )
     await db.flush()
     await activation.recalculer(db, club.id, "affiliation_confirmee", auteur.id)
+    await places.synchroniser(db, utilisateurs=[adhesion.eleve_id])
 
 
 async def refuser_affiliation(
@@ -122,6 +125,7 @@ async def retirer_affiliation(
     """Un élève confirmé quitte le club (encadreur du club ou équipe, spec 033) ; le club est recalculé."""
     if adhesion.eleve_id == club.president_id:
         raise Refus("Le président ne peut pas être retiré : désigne d'abord un autre président.", 409)
+    await places.retenir(db, utilisateurs=[adhesion.eleve_id])
     adhesion.etat = EtatAdhesion.retiree
     adhesion.retire_le = datetime.now(UTC)
     adhesion.retire_par = auteur.id
@@ -150,6 +154,23 @@ async def retirer_affiliation(
     )
     await db.flush()
     await activation.recalculer(db, club.id, "affiliation_retiree", auteur.id)
+    await places.synchroniser(db, utilisateurs=[adhesion.eleve_id])
+
+
+async def demander_retrait(
+    db: AsyncSession, adhesion: Adhesion, club: Club, auteur: Utilisateur, par: Demandeur, motif: str
+) -> DemandeValidation:
+    """Spec 079 : le retrait attend sa validation ; l'élève reste membre, et compte dans son club, jusque-là. Une demande
+    en cours est renvoyée telle quelle. Ne valide pas la transaction."""
+    if adhesion.eleve_id == club.president_id:
+        raise Refus("Le président ne peut pas être retiré : désigne d'abord un autre président.", 409)
+    from app.validations import service as validations
+
+    demande, _ = await validations.ouvrir(
+        db, TypeDemande.retrait_affiliation, adhesion.eleve_id, par=par, demandeur_id=auteur.id, motif=motif,
+        adhesion_id=adhesion.id,
+    )  # fmt: skip
+    return demande
 
 
 async def _clore_adhesion(
@@ -196,11 +217,39 @@ async def changer_etablissement_eleve(
         raise Refus(
             "Tu présides le club de ton établissement : demande d'abord à un encadrant d'en désigner un autre.", 409
         )
+    await places.retenir(db, utilisateurs=[utilisateur.id])
     ancien_club = await _clore_adhesion(db, utilisateur, CHANGEMENT, adresse_ip)
     await db.flush()
     await affilier_eleve(db, utilisateur.id, nouvel_etablissement_id)
     if ancien_club is not None:
         await activation.recalculer(db, ancien_club, "changement_etablissement", utilisateur.id)
+    await places.synchroniser(db, utilisateurs=[utilisateur.id])
+
+
+async def demander_changement(db: AsyncSession, utilisateur: Utilisateur, etablissement_id: UUID) -> bool:
+    """Spec 079 : un élève membre confirmé d'un club demande à changer d'établissement ; la demande attend l'équipe, et
+    une nouvelle demande remplace l'établissement de celle en cours. Renvoie False sans affiliation confirmée : le
+    changement se fait alors tout de suite. Ne valide pas la transaction."""
+    club_id = await db.scalar(
+        select(Adhesion.club_id)
+        .where(Adhesion.eleve_id == utilisateur.id, Adhesion.etat == EtatAdhesion.active)
+        .with_for_update()
+    )
+    if club_id is None:
+        return False
+    if await db.scalar(select(Club.id).where(Club.president_id == utilisateur.id)):
+        raise Refus(
+            "Tu présides le club de ton établissement : demande d'abord à un encadrant d'en désigner un autre.", 409
+        )
+    from app.validations import service as validations
+
+    demande, nouvelle = await validations.ouvrir(
+        db, TypeDemande.changement_etablissement, utilisateur.id, par=Demandeur.soi, demandeur_id=utilisateur.id,
+        etablissement_id=etablissement_id,
+    )  # fmt: skip
+    if not nouvelle:
+        demande.etablissement_id = etablissement_id
+    return True
 
 
 async def clore_rattachements(
@@ -259,6 +308,7 @@ async def rattacher_encadreur(
     causes = dict.fromkeys(anciens, "changement_etablissement") | {club.id: cause}
     for club_id in sorted(causes):
         await activation.recalculer(db, club_id, causes[club_id], par)
+    await places.synchroniser(db, utilisateurs=[encadreur_id])
 
 
 async def quitter_clubs(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> None:
@@ -266,6 +316,7 @@ async def quitter_clubs(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: 
     validation de l'équipe (spec 077), par `rattacher_encadreur`."""
     for club_id in sorted(await clore_rattachements(db, utilisateur.id, CHANGEMENT, utilisateur.id, adresse_ip)):
         await activation.recalculer(db, club_id, "changement_etablissement", utilisateur.id)
+    await places.synchroniser(db, utilisateurs=[utilisateur.id])
 
 
 async def recalculer_clubs_du_membre(db: AsyncSession, utilisateur_id: UUID, cause: str, par: UUID | None) -> None:

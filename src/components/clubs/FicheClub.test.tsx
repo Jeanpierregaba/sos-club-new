@@ -39,7 +39,7 @@ const moi: Moi = {
   nom: "M",
   role: "eleve",
   mot_de_passe_provisoire: false,
-  masquer_des_classements: false,
+  suppression_demandee_le: null,
 };
 
 const evenement = (changements: Partial<EvenementPublic> = {}): EvenementPublic => ({

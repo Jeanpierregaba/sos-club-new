@@ -395,7 +395,7 @@
           "comptes"
         ],
         "summary": "Demander Effacement",
-        "description": "Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils.",
+        "description": "Spec 079 : la demande part à l'équipe ; validée, elle ouvre 30 jours pour changer d'avis.",
         "operationId": "demander_effacement_api_comptes_effacement_post",
         "requestBody": {
           "content": {
@@ -413,7 +413,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EffacementPrevu"
+                  "$ref": "#/components/schemas/SuppressionDemandee"
                 }
               }
             }
@@ -435,51 +435,11 @@
           "comptes"
         ],
         "summary": "Garder Mon Compte",
+        "description": "Retire la demande en cours, ou garde le compte pendant le délai.",
         "operationId": "garder_mon_compte_api_comptes_effacement_delete",
         "responses": {
           "204": {
             "description": "Successful Response"
-          }
-        }
-      }
-    },
-    "/api/comptes/classements": {
-      "patch": {
-        "tags": [
-          "comptes"
-        ],
-        "summary": "Opposition Classements",
-        "operationId": "opposition_classements_api_comptes_classements_patch",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OppositionClassements"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OppositionClassements"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
           }
         }
       }
@@ -2328,7 +2288,7 @@
           "admin"
         ],
         "summary": "Effacer Inscrit",
-        "description": "Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées\n« Ancien membre ».",
+        "description": "Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées\n« Ancien membre ». Spec 079 : sans le droit de valider les suppressions, une demande attend l'équipe.",
         "operationId": "effacer_inscrit_api_admin_inscrits__utilisateur_id__effacer_post",
         "parameters": [
           {
@@ -2353,8 +2313,15 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Successful Response"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffacementInscrit"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -6184,6 +6151,174 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ClotureDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/demandes": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Lister",
+        "operationId": "lister_api_admin_demandes_get",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "suppressions",
+                "departs"
+              ],
+              "type": "string",
+              "default": "suppressions",
+              "title": "File"
+            }
+          },
+          {
+            "name": "etat",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EtatDemande"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "en_cours",
+              "title": "Etat"
+            }
+          },
+          {
+            "name": "recherche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Recherche"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandesListe"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/demandes/compte": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Compter",
+        "operationId": "compter_api_admin_demandes_compte_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandesComptes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/demandes/{demande_id}/decision": {
+      "post": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Decider",
+        "description": "Valide ou refuse ; renvoie les demandes qui restent, pour la pastille du menu.",
+        "operationId": "decider_api_admin_demandes__demande_id__decision_post",
+        "parameters": [
+          {
+            "name": "demande_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Demande Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__validations__schemas__DecisionEntree"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandesComptes"
                 }
               }
             }
@@ -10367,7 +10502,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecisionEntree"
+                "$ref": "#/components/schemas/app__clubs__schemas__DecisionEntree"
               }
             }
           }
@@ -10478,6 +10613,50 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationsDuClub"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clubs/mon-club-sante/affiliations/{affiliation_id}/retrait": {
+      "delete": {
+        "tags": [
+          "clubs"
+        ],
+        "summary": "Annuler Retrait Affiliation",
+        "description": "Spec 079 : retire la demande de retrait encore en attente.",
+        "operationId": "annuler_retrait_affiliation_api_clubs_mon_club_sante_affiliations__affiliation_id__retrait_delete",
+        "parameters": [
+          {
+            "name": "affiliation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Affiliation Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -20687,6 +20866,11 @@
           "version": {
             "type": "integer",
             "title": "Version"
+          },
+          "retrait_demande": {
+            "type": "boolean",
+            "title": "Retrait Demande",
+            "default": false
           }
         },
         "type": "object",
@@ -23723,6 +23907,23 @@
         ],
         "title": "CategorieRessource"
       },
+      "CauseDemande": {
+        "type": "string",
+        "enum": [
+          "compte_efface",
+          "suppression_compte",
+          "compte_suspendu",
+          "encadrant_non_verifie",
+          "sans_affiliation",
+          "club_hors_service",
+          "fiche_incomplete",
+          "partage_retire",
+          "certificat_revoque",
+          "finale_corrigee"
+        ],
+        "title": "CauseDemande",
+        "description": "Pourquoi la demande existe. Jamais montrée au public ni aux autres membres."
+      },
       "CertificatAdmin": {
         "properties": {
           "numero": {
@@ -26695,21 +26896,6 @@
         ],
         "title": "CreationForum"
       },
-      "DecisionEntree": {
-        "properties": {
-          "version": {
-            "type": "integer",
-            "minimum": 1.0,
-            "title": "Version"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "version"
-        ],
-        "title": "DecisionEntree"
-      },
       "DecisionGenieEntree": {
         "properties": {
           "version": {
@@ -27131,6 +27317,270 @@
           "email"
         ],
         "title": "DemandeLien"
+      },
+      "DemandeLigne": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TypeDemande"
+          },
+          "etat": {
+            "$ref": "#/components/schemas/EtatDemande"
+          },
+          "cause": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CauseDemande"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "utilisateur_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisateur Id"
+          },
+          "prenom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prenom"
+          },
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Role"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "club_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Nom"
+          },
+          "dre_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dre Code"
+          },
+          "etablissement_demande": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etablissement Demande"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "par": {
+            "$ref": "#/components/schemas/Demandeur"
+          },
+          "demandeur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demandeur"
+          },
+          "cree_le": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Cree Le"
+          },
+          "en_retard": {
+            "type": "boolean",
+            "title": "En Retard"
+          },
+          "decide_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decide Le"
+          },
+          "motif_decision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif Decision"
+          },
+          "effet": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effet"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "etat",
+          "cause",
+          "utilisateur_id",
+          "prenom",
+          "nom",
+          "role",
+          "club_nom",
+          "dre_code",
+          "etablissement_demande",
+          "motif",
+          "par",
+          "demandeur",
+          "cree_le",
+          "en_retard",
+          "decide_le",
+          "motif_decision",
+          "effet",
+          "version"
+        ],
+        "title": "DemandeLigne",
+        "description": "Une demande, vue par l'équipe : nom complet de la personne, réservé à l'espace administrateur."
+      },
+      "DemandesComptes": {
+        "properties": {
+          "en_cours": {
+            "type": "integer",
+            "title": "En Cours"
+          },
+          "en_retard": {
+            "type": "integer",
+            "title": "En Retard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "en_cours",
+          "en_retard"
+        ],
+        "title": "DemandesComptes"
+      },
+      "DemandesListe": {
+        "properties": {
+          "elements": {
+            "items": {
+              "$ref": "#/components/schemas/DemandeLigne"
+            },
+            "type": "array",
+            "title": "Elements"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "par_page": {
+            "type": "integer",
+            "title": "Par Page"
+          },
+          "peut_decider": {
+            "type": "boolean",
+            "title": "Peut Decider"
+          },
+          "super_admin": {
+            "type": "boolean",
+            "title": "Super Admin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "elements",
+          "total",
+          "par_page",
+          "peut_decider",
+          "super_admin"
+        ],
+        "title": "DemandesListe"
+      },
+      "Demandeur": {
+        "type": "string",
+        "enum": [
+          "soi",
+          "encadreur",
+          "equipe",
+          "automatique"
+        ],
+        "title": "Demandeur"
       },
       "DerniereDecision": {
         "properties": {
@@ -28279,19 +28729,19 @@
         ],
         "title": "EffacementEntree"
       },
-      "EffacementPrevu": {
+      "EffacementInscrit": {
         "properties": {
-          "effacement_prevu_le": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Effacement Prevu Le"
+          "efface": {
+            "type": "boolean",
+            "title": "Efface"
           }
         },
         "type": "object",
         "required": [
-          "effacement_prevu_le"
+          "efface"
         ],
-        "title": "EffacementPrevu"
+        "title": "EffacementInscrit",
+        "description": "Spec 079 : effacé tout de suite par qui peut valider les suppressions ; sinon, une demande attend l'équipe."
       },
       "ElementFile": {
         "properties": {
@@ -29157,6 +29607,16 @@
             "type": "boolean",
             "title": "Membre",
             "default": false
+          },
+          "etablissement_demande": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EtablissementRattache"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -30024,6 +30484,17 @@
           "retire"
         ],
         "title": "EtatContenu"
+      },
+      "EtatDemande": {
+        "type": "string",
+        "enum": [
+          "en_cours",
+          "validee",
+          "refusee",
+          "annulee",
+          "caduque"
+        ],
+        "title": "EtatDemande"
       },
       "EtatForum": {
         "type": "string",
@@ -36603,10 +37074,17 @@
             ],
             "title": "Effacement Prevu Le"
           },
-          "masquer_des_classements": {
-            "type": "boolean",
-            "title": "Masquer Des Classements",
-            "default": false
+          "suppression_demandee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suppression Demandee Le"
           }
         },
         "type": "object",
@@ -37259,19 +37737,6 @@
         ],
         "title": "OperationJournal",
         "description": "Une entrée de la page du journal, avec son contexte d'aujourd'hui (spec 076)."
-      },
-      "OppositionClassements": {
-        "properties": {
-          "masquer": {
-            "type": "boolean",
-            "title": "Masquer"
-          }
-        },
-        "type": "object",
-        "required": [
-          "masquer"
-        ],
-        "title": "OppositionClassements"
       },
       "OrdreEnseignement": {
         "type": "string",
@@ -44001,6 +44466,37 @@
         ],
         "title": "SuperAdminEntree"
       },
+      "SuppressionDemandee": {
+        "properties": {
+          "demandee_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demandee Le"
+          },
+          "effacement_prevu_le": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effacement Prevu Le"
+          }
+        },
+        "type": "object",
+        "title": "SuppressionDemandee",
+        "description": "Spec 079 : la demande attend l'équipe (`demandee_le`), ou, validée, le délai court (`effacement_prevu_le`)."
+      },
       "Tableau": {
         "properties": {
           "cle": {
@@ -44716,6 +45212,17 @@
         ],
         "title": "TypeDecision"
       },
+      "TypeDemande": {
+        "type": "string",
+        "enum": [
+          "suppression",
+          "retrait_affiliation",
+          "changement_etablissement",
+          "sortie_classement",
+          "baisse_points"
+        ],
+        "title": "TypeDemande"
+      },
       "TypeEtablissement": {
         "type": "string",
         "enum": [
@@ -45117,6 +45624,21 @@
         ],
         "title": "VersionEntree"
       },
+      "app__clubs__schemas__DecisionEntree": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "title": "DecisionEntree"
+      },
       "app__clubs__schemas__RetraitEquipeEntree": {
         "properties": {
           "motif": {
@@ -45227,6 +45749,42 @@
           "version"
         ],
         "title": "VersionEntree"
+      },
+      "app__validations__schemas__DecisionEntree": {
+        "properties": {
+          "valider": {
+            "type": "boolean",
+            "title": "Valider"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "motif": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motif"
+          },
+          "sortir_du_classement": {
+            "type": "boolean",
+            "title": "Sortir Du Classement",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "valider",
+          "version"
+        ],
+        "title": "DecisionEntree"
       }
     }
   }

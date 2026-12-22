@@ -9,7 +9,7 @@ import {
   DialogueFormulaire,
 } from "@/components/admin/DialogueFormulaire";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import { adminListerBareme, adminModifierBareme, type LigneBaremeAdmin } from "@/lib/api/client";
 
 export const Route = createFileRoute("/_connecte/admin/points/bareme")({
@@ -60,7 +60,7 @@ const demi = (montant: number) => (montant / 2).toLocaleString("fr-FR");
 function Bareme() {
   const { admin } = Route.useRouteContext();
   const lignes = Route.useLoaderData();
-  const modifiable = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const modifiable = peutEcrireLesPoints(admin);
   const [edition, setEdition] = useState<LigneBaremeAdmin | null>(null);
 
   return (

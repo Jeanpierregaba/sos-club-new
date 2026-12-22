@@ -15,6 +15,7 @@ from app.admin.models import JournalAudit
 from app.comptes.models import Utilisateur
 from app.moderation.models import DecisionModeration, EtatContenu, TypeDecision
 from app.points.models import LigneBareme, MouvementPoints
+from app.validations.models import CauseDemande, DemandeValidation, EtatDemande, TypeDemande
 from tests.commentaires import FILE, MODERATION, connecter, contenu, decider, lignes, notifications, publier_article
 from tests.partages import DECIDER_PARTAGES, PARTAGES_MOI, declare, declarer, moderateur_partages
 
@@ -26,7 +27,8 @@ def scene(client: TestClient, creer_eleve: Callable[..., Utilisateur], creer_col
     redactrice = creer_eleve()
     lecteur = creer_eleve("eleve2", affiche="Kofi des Plateaux")
     nav_redactrice = connecter(client, "eleve1")
-    admin = moderateur_partages(client, creer_collaborateur)
+    # Spec 079 : retiré par un super-administrateur, le partage perd ses points aussitôt.
+    admin = moderateur_partages(client, creer_collaborateur, super_admin=True)
     return {
         "adresse": publier_article(nav_redactrice, admin),
         "redactrice": redactrice,
@@ -200,3 +202,40 @@ def test_un_moderateur_dune_autre_dre_ne_voit_pas_le_partage(
     assert regional.get(f"{FILE}/{partage['id']}").status_code == 404
     reponse = regional.post(f"{FILE}/{partage['id']}/depublier", json={"version": 1, "motif": "Non."})
     assert reponse.status_code == 404
+
+
+# Spec 079 : sans super-administrateur, la baisse attend sa validation -----------------------------------------
+
+
+def test_retire_par_un_moderateur_la_baisse_attend_sa_validation(
+    client: TestClient, scene: Any, creer_collaborateur: Callable[..., Any], en_base: Callable[..., Any]
+) -> None:
+    moderateur = moderateur_partages(client, creer_collaborateur, "moderateur2")
+    partage = declare(scene["nav_lecteur"], scene["adresse"], "facebook")
+    (gain,) = _mouvements(en_base, scene["lecteur"])
+
+    assert decider(moderateur, partage["id"], "depublier", "Faux lien.").status_code == 200
+
+    # Le partage est retiré, mais ses points restent jusqu'à la décision d'un super-administrateur.
+    assert contenu(en_base, partage["id"]).etat is EtatContenu.depublie
+    assert _total(en_base, scene["lecteur"]) == 10
+    (demande,) = en_base(lambda db: db.scalars(select(DemandeValidation))).all()
+    assert (demande.type, demande.etat, demande.cause, demande.mouvement_id, demande.utilisateur_id) == (
+        TypeDemande.baisse_points,
+        EtatDemande.en_cours,
+        CauseDemande.partage_retire,
+        gain.id,
+        scene["lecteur"].id,
+    )
+
+    # Un bon lien déclaré ensuite rapporte ses points, sous une nouvelle clé.
+    second = declare(scene["nav_lecteur"], scene["adresse"], "facebook")
+    assert (second["etat"], second["points"]) == ("approuve", 10)
+    assert _total(en_base, scene["lecteur"]) == 20
+
+    # Retiré à son tour, le second partage ne vise que son propre gain : celui du premier attend déjà.
+    assert decider(moderateur, second["id"], "depublier", "Faux lien aussi.").status_code == 200
+    demandes = en_base(lambda db: db.scalars(select(DemandeValidation))).all()
+    assert len(demandes) == 2
+    assert len({d.mouvement_id for d in demandes}) == 2
+    assert _total(en_base, scene["lecteur"]) == 20

@@ -51,7 +51,8 @@ def lignes(
 
 @pytest.fixture
 def equipe(client: TestClient, creer_collaborateur: Callable[..., Any]) -> Navigateur:
-    return admin(client, creer_collaborateur, GESTIONNAIRE, double_auth=True)
+    # Spec 079 : écrire des points est réservé au super-administrateur.
+    return admin(client, creer_collaborateur, GESTIONNAIRE, double_auth=True, super_admin=True)
 
 
 def test_le_registre_liste_les_lignes_avec_leurs_champs(equipe: Navigateur, lignes: dict[str, Any]) -> None:

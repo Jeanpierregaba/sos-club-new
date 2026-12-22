@@ -45,6 +45,7 @@ from app.admin.schemas import (
     DetailTentative,
     Droit,
     DroitsEntree,
+    EffacementInscrit,
     Enrolement,
     EntreeJournal,
     ExportCree,
@@ -607,16 +608,22 @@ async def reactiver_inscrit(
     return await _statut_inscrit(utilisateur_id, StatutCompte.actif, entree, acces, db, request)
 
 
-@router.post("/inscrits/{utilisateur_id}/effacer", status_code=status.HTTP_204_NO_CONTENT)
+@router.post("/inscrits/{utilisateur_id}/effacer")
 async def effacer_inscrit(
     utilisateur_id: UUID, entree: MotifEffacement, acces: GestionnaireInscrits, db: Base, request: Request
-) -> None:
+) -> EffacementInscrit:
     """Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées
-    « Ancien membre »."""
+    « Ancien membre ». Spec 079 : sans le droit de valider les suppressions, une demande attend l'équipe."""
     try:
-        await effacement.effacer_par_lequipe(db, acces.utilisateur, utilisateur_id, entree.motif, adresse_ip(request))
+        if acces.a("suppressions", Action.approuver):
+            await effacement.effacer_par_lequipe(
+                db, acces.utilisateur, utilisateur_id, entree.motif, adresse_ip(request)
+            )
+            return EffacementInscrit(efface=True)
+        await effacement.demander_pour(db, acces.utilisateur, utilisateur_id, entree.motif)
     except RefusCompte as refus:
         raise HTTPException(refus.statut, str(refus)) from None
+    return EffacementInscrit(efface=False)
 
 
 @router.post("/inscrits/{utilisateur_id}/pseudonyme")

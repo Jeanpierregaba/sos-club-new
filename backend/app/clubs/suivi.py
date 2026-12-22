@@ -41,6 +41,7 @@ from app.comptes.models import Utilisateur
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
 from app.notifications.service import notifier
+from app.points import places
 from app.referentiel.models import Dre, Etablissement, Iesg
 from app.referentiel.normalisation import normaliser
 from app.referentiel.regions import NOMS as NOMS_REGIONS
@@ -321,6 +322,7 @@ async def confirmer_desistement(
             .with_for_update()
         )
     ).all()
+    await places.retenir(db, utilisateurs=[signalement.encadreur_id])
     for rattachement in rattachements:
         rattachement.etat = EtatRattachement.retire
         rattachement.retire_le = signalement.decide_le
@@ -338,6 +340,7 @@ async def confirmer_desistement(
     )
     await db.flush()
     await activation.recalculer(db, club.id, "desistement_confirme", acces.utilisateur.id)
+    await places.synchroniser(db, utilisateurs=[signalement.encadreur_id])
     await _prevenir_signaleur(
         db, signalement, "Désistement confirmé", "L'équipe a confirmé le désistement que tu as signalé."
     )

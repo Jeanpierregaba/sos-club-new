@@ -1,6 +1,7 @@
-"""Effacement d'un compte et opposition aux classements publics (spec 063, loi n° 2019-014 art. 39 et suivants).
+"""Effacement d'un compte (spec 063, loi n° 2019-014 art. 39 et suivants).
 
-L'intéressé demande l'effacement avec son mot de passe : il a 30 jours pour changer d'avis, pendant lesquels il ne
+L'intéressé demande l'effacement avec son mot de passe ; depuis la spec 079, la demande attend la validation de l'équipe
+et le compte reste ouvert jusque-là. Validée, elle ouvre 30 jours pour changer d'avis, pendant lesquels le compte ne
 compte plus nulle part (statut `effacement`). La tâche quotidienne efface ensuite le compte ; l'équipe peut aussi
 effacer tout de suite, sur demande écrite. Effacer, c'est réécrire les lignes, jamais les supprimer : le registre des
 points, le journal, les contenus et les décisions gardent leurs clés (ADR-0004, « rien ne se supprime »). Les
@@ -38,8 +39,12 @@ from app.genie_imhotep.models import Participant
 from app.moderation.models import Contenu, EtatContenu, EtatVersion, VersionContenu
 from app.moderation.service import retirer_definitivement
 from app.notifications.models import Notification
-from app.points.models import CandidatCloture, ClassementAnnuel
+from app.notifications.service import notifier
+from app.points import places
+from app.points.models import CandidatCloture, ClassementAnnuel, PlaceClassement
 from app.quiz.models import EtatTentative, TentativeQuiz
+from app.validations import service as validations
+from app.validations.models import TYPES_DEPART, Demandeur, DemandeValidation, TypeDemande
 from app.visiteurs.models import CodeConfirmation, Visiteur
 
 journal = logging.getLogger(__name__)
@@ -64,8 +69,11 @@ async def _preside(db: AsyncSession, utilisateur_id: UUID) -> bool:
     )
 
 
-async def demander(db: AsyncSession, utilisateur: Utilisateur, mot_de_passe: str, adresse_ip: str) -> datetime:
-    """Ouvre le délai de 30 jours et déconnecte tous les appareils. Une demande en cours est renvoyée telle quelle.
+async def demander(
+    db: AsyncSession, utilisateur: Utilisateur, mot_de_passe: str, adresse_ip: str
+) -> DemandeValidation | datetime:
+    """Spec 079 : la demande part à l'équipe ; le compte reste ouvert jusqu'à sa validation. Une demande en cours est
+    renvoyée telle quelle, comme l'échéance d'un délai déjà ouvert.
 
     Les actions de la personne sur ses propres données sont journalisées sans libellé d'auteur : la cible suffit, et le
     journal, en ajout seul, ne pourra pas être réécrit à l'effacement (spec 063, « Le journal d'audit »)."""
@@ -88,21 +96,62 @@ async def demander(db: AsyncSession, utilisateur: Utilisateur, mot_de_passe: str
         return compte.effacement_prevu_le
     if await _preside(db, compte.id):
         raise Refus(PRESIDENT, 409)
+    demande, _ = await validations.ouvrir(
+        db, TypeDemande.suppression, compte.id, par=Demandeur.soi, demandeur_id=compte.id
+    )
+    await db.commit()
+    return demande
+
+
+async def demander_pour(db: AsyncSession, auteur: Utilisateur, utilisateur_id: UUID, motif: str) -> DemandeValidation:
+    """« Effacer le compte » par un collaborateur sans le droit de valider : une demande, que l'équipe décide."""
+    compte = await db.get(Utilisateur, utilisateur_id, with_for_update=True)
+    if compte is None or compte.role is Role.invite:
+        raise Refus("Compte introuvable.", 404)
+    if compte.role not in ROLES:
+        raise Refus("Un compte de l'équipe se ferme depuis l'écran des collaborateurs.", 422)
+    if compte.statut in (StatutCompte.efface, StatutCompte.effacement):
+        raise Refus("La suppression de ce compte est déjà engagée.", 409)
+    if await _preside(db, compte.id):
+        raise Refus(PRESIDENT_EQUIPE, 409)
+    demande, _ = await validations.ouvrir(
+        db, TypeDemande.suppression, compte.id, par=Demandeur.equipe, demandeur_id=auteur.id, motif=motif
+    )
+    await db.commit()
+    return demande
+
+
+async def ouvrir_delai(db: AsyncSession, compte: Utilisateur, auteur: Utilisateur, adresse_ip: str | None) -> datetime:
+    """Demande validée : les 30 jours commencent et tous les appareils sont déconnectés. Le compte ne compte plus nulle
+    part (statut `effacement`) ; sa place au classement attend la décision d'un super-administrateur. Ne valide pas la
+    transaction."""
+    if await _preside(db, compte.id):
+        raise Refus(PRESIDENT_EQUIPE, 409)
+    await places.retenir(db, utilisateurs=[compte.id])
     compte.statut = StatutCompte.effacement
     compte.effacement_prevu_le = datetime.now(UTC) + DELAI
     await couper_sessions(db, compte.id)
-    await recalculer_clubs_du_membre(db, compte.id, "effacement_demande", compte.id)
+    await recalculer_clubs_du_membre(db, compte.id, "effacement_demande", auteur.id)
+    await places.synchroniser(db, utilisateurs=[compte.id])
     journaliser(
-        db, "effacement_demande", None, cible_type="utilisateur", cible_id=compte.id,
+        db, "effacement_demande", auteur, cible_type="utilisateur", cible_id=compte.id,
         details={"prevu_le": compte.effacement_prevu_le.isoformat()}, adresse_ip=adresse_ip,
     )  # fmt: skip
-    prevu = compte.effacement_prevu_le
-    await db.commit()
-    return prevu
+    notifier(
+        db, compte.id, "suppression_validee", "Ta demande de suppression est acceptée",
+        f"Ton compte sera effacé le {compte.effacement_prevu_le:%d/%m/%Y}. D'ici là, tu peux encore le garder depuis"
+        " ton espace.", "/mon-espace",
+    )  # fmt: skip
+    return compte.effacement_prevu_le
 
 
 async def annuler(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -> None:
-    """« Garder mon compte » : tout redevient comme avant la demande."""
+    """Retire la demande en cours, ou, demande validée, « Garder mon compte » : tout redevient comme avant."""
+    demande = await validations.en_cours(db, TypeDemande.suppression, utilisateur.id)
+    if demande is not None:
+        await validations.retirer(db, demande, utilisateur, adresse_ip)
+        await db.commit()
+        return
     compte = await db.get(Utilisateur, utilisateur.id, with_for_update=True, populate_existing=True)
     assert compte is not None
     if compte.statut is not StatutCompte.effacement:
@@ -110,6 +159,7 @@ async def annuler(db: AsyncSession, utilisateur: Utilisateur, adresse_ip: str) -
     compte.statut = StatutCompte.actif
     compte.effacement_prevu_le = None
     await recalculer_clubs_du_membre(db, compte.id, "effacement_annule", compte.id)
+    await places.synchroniser(db, utilisateurs=[compte.id])
     journaliser(
         db, "effacement_annule", None, cible_type="utilisateur", cible_id=compte.id, adresse_ip=adresse_ip
     )  # fmt: skip
@@ -136,6 +186,9 @@ async def effacer(
     if await _preside(db, compte.id):
         raise Refus(PRESIDENT_EQUIPE, 409)
     maintenant = datetime.now(UTC)
+    await places.retenir(db, utilisateurs=[compte.id])
+    # L'effacement tranche : une suppression, un retrait ou un changement d'établissement en attente n'a plus d'objet.
+    await validations.rendre_caduques(db, compte.id, (TypeDemande.suppression, *TYPES_DEPART))
 
     # Les clubs d'abord, tant que les affiliations sont en cours : le club est recalculé sans le membre.
     clubs = await _clore_affiliation(db, compte, auteur, adresse_ip)
@@ -185,7 +238,6 @@ async def effacer(
     compte.statut = StatutCompte.efface
     compte.effacement_prevu_le = None
     compte.efface_le = maintenant
-    compte.masquer_des_classements = False
 
     eleve = await db.get(Eleve, compte.id, with_for_update=True)
     if eleve is not None:
@@ -251,6 +303,12 @@ async def effacer(
 
     for club_id in sorted(clubs):
         await activation.recalculer(db, club_id, "compte_efface", auteur.id if auteur else None)
+    # L'effacement n'attend pas la décision sur le classement : la place reste, signée « Ancien membre », sans club
+    # (spec 079).
+    await db.execute(
+        update(PlaceClassement).where(PlaceClassement.utilisateur_id == compte.id).values(club_fige_id=None)
+    )
+    await places.synchroniser(db, utilisateurs=[compte.id])
     details: dict[str, str] = {"par": par}
     if motif:
         details["motif"] = motif
@@ -314,19 +372,6 @@ async def effacer_les_echus(db: AsyncSession) -> tuple[int, int]:
             echecs += 1
             journal.exception("Effacement du compte %s impossible", utilisateur_id)
     return effaces, echecs
-
-
-async def masquer(db: AsyncSession, utilisateur: Utilisateur, valeur: bool, adresse_ip: str) -> bool:
-    """Opposition : sortir des classements publics (élève ou encadrant)."""
-    if utilisateur.role not in (Role.eleve, Role.encadreur):
-        raise Refus("Seuls les élèves et les encadrants figurent dans les classements.", 403)
-    await db.execute(update(Utilisateur).where(Utilisateur.id == utilisateur.id).values(masquer_des_classements=valeur))
-    journaliser(
-        db, "classements_masques" if valeur else "classements_montres", None, cible_type="utilisateur",
-        cible_id=utilisateur.id, adresse_ip=adresse_ip,
-    )  # fmt: skip
-    await db.commit()
-    return valeur
 
 
 async def _principal() -> int:

@@ -56,6 +56,7 @@ from app.points import service as points
 from app.points.bareme import CHAMPION_GENIE
 from app.points.models import MouvementPoints
 from app.referentiel.models import Dre, Etablissement, Iesg
+from app.validations.models import CauseDemande
 
 ORDRE = {etape: rang for rang, etape in enumerate(ETAPES)}
 MAX_PAR_ETAPE = {Etape.quart: 4, Etape.demi: 2, Etape.finale: 1}
@@ -305,7 +306,10 @@ async def _couronner(db: AsyncSession, acces: Acces, edition: Edition, champion:
     if edition.champion_club_id == champion and (champion is None or actif is not None):
         return
     if actif is not None:
-        await points.annuler(db, actif, valide_par=acces.utilisateur.id)
+        # Spec 079 : sans super-administrateur, la baisse du premier champion attend sa validation.
+        await points.demander_annulation(
+            db, actif, cause=CauseDemande.finale_corrigee, motif="Finale corrigée : le champion change.", acces=acces
+        )
     edition.champion_club_id = champion
     if champion is not None:
         deja = await db.scalar(select(func.count()).where(MouvementPoints.cle.like(f"genie:{edition.id}:champion:%")))

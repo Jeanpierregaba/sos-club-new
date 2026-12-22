@@ -6,6 +6,7 @@ soient écrits ensemble, ou pas du tout.
 
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from typing import TYPE_CHECKING
 from uuid import UUID, uuid7
 
 from sqlalchemy import false, func, select
@@ -16,9 +17,14 @@ from app.clubs import activation
 from app.clubs.models import Adhesion, Club, EtatAdhesion
 from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves import statut
+from app.points import places
 from app.points.bareme import BIENVENUE_ELEVE
 from app.points.models import AnneeAcademique, Beneficiaire, LigneBareme, MouvementPoints, Semestre
 from app.points.schemas import LignePoints, ResumePoints, SemestreResume
+from app.validations.models import CauseDemande, Demandeur, DemandeValidation, TypeDemande
+
+if TYPE_CHECKING:
+    from app.admin.dependances import Acces
 
 
 class ActionInconnue(Exception):
@@ -112,7 +118,10 @@ async def crediter(
         .on_conflict_do_nothing(index_elements=["cle"])
         .returning(MouvementPoints)
     )
-    return await db.scalar(requete)
+    gain = await db.scalar(requete)
+    if gain is not None:
+        await places.entrer(db, utilisateur_id=utilisateur_id, club_id=club_id)
+    return gain
 
 
 async def crediter_club(
@@ -143,7 +152,10 @@ async def crediter_club(
         .on_conflict_do_nothing(index_elements=["cle"])
         .returning(MouvementPoints)
     )  # fmt: skip
-    return await db.scalar(requete)
+    gain = await db.scalar(requete)
+    if gain is not None:
+        await places.entrer(db, utilisateur_id=None, club_id=club_id)
+    return gain
 
 
 async def annuler(
@@ -175,6 +187,55 @@ async def annuler(
         .returning(MouvementPoints)
     )
     return await db.scalar(requete)
+
+
+@dataclass(frozen=True)
+class Baisse:
+    """Ce que donne `demander_annulation` : la ligne négative écrite aussitôt, ou la baisse qui attend sa validation.
+    Les deux sont nuls pour un gain déjà annulé."""
+
+    ligne: MouvementPoints | None = None
+    demande: DemandeValidation | None = None
+
+
+async def demander_annulation(
+    db: AsyncSession,
+    mouvement: MouvementPoints,
+    *,
+    cause: CauseDemande,
+    motif: str | None,
+    acces: Acces | None,
+    par: Demandeur = Demandeur.equipe,
+    demandeur_id: UUID | None = None,
+) -> Baisse:
+    """Spec 079 : aucun point ne baisse sans un super-administrateur. Le sien annule aussitôt ; tout autre geste ouvre
+    une baisse à valider, une seule par ligne du registre, même entre deux requêtes simultanées. Ne valide pas la
+    transaction."""
+    if acces is not None and acces.collaborateur.super_admin:
+        return Baisse(ligne=await annuler(db, mouvement, valide_par=acces.utilisateur.id, motif=motif))
+    if await db.scalar(select(MouvementPoints.id).where(MouvementPoints.annule_id == mouvement.id)) is not None:
+        return Baisse()
+    en_cours = select(DemandeValidation).where(
+        DemandeValidation.mouvement_id == mouvement.id, DemandeValidation.etat == "en_cours"
+    )
+    demande = await db.scalar(
+        insert(DemandeValidation)
+        .values(
+            id=uuid7(),
+            type=TypeDemande.baisse_points,
+            # Une seule cible : la personne, ou le club pour un gain du seul club (le champion du championnat).
+            utilisateur_id=mouvement.utilisateur_id,
+            club_id=mouvement.club_id if mouvement.utilisateur_id is None else None,
+            mouvement_id=mouvement.id,
+            cause=cause,
+            motif=motif,
+            par=par,
+            demandeur_id=acces.utilisateur.id if acces is not None else demandeur_id,
+        )
+        .on_conflict_do_nothing()
+        .returning(DemandeValidation)
+    )
+    return Baisse(demande=demande or await db.scalar(en_cours))
 
 
 @dataclass(frozen=True)

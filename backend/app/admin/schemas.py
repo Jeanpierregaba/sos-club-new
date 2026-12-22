@@ -143,6 +143,12 @@ class MotifEffacement(BaseModel):
     motif: Annotated[str, Field(min_length=10, max_length=500), AfterValidator(_sans_nul)]
 
 
+class EffacementInscrit(BaseModel):
+    """Spec 079 : effacé tout de suite par qui peut valider les suppressions ; sinon, une demande attend l'équipe."""
+
+    efface: bool
+
+
 class CollaborateurResume(BaseModel):
     id: UUID
     email: str

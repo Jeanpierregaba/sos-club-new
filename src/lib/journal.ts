@@ -5,6 +5,7 @@ import type { OperationJournal } from "@/lib/api/client";
 export const CATEGORIES_JOURNAL = [
   { code: "comptes", libelle: "Comptes et connexions" },
   { code: "clubs", libelle: "Clubs, adhésions et encadrants" },
+  { code: "validations", libelle: "Demandes à valider" },
   { code: "contenus", libelle: "Contenus et modération" },
   { code: "forums", libelle: "Forums" },
   { code: "points", libelle: "Points, quiz et certification" },
@@ -22,6 +23,8 @@ const REGLES: [CategorieJournal, RegExp][] = [
     "donnees",
     /^(effacement_|compte_efface|classements_|export_|rapports_exportes|activite_exportee|fiche_eleve_consultee)/,
   ],
+  // Spec 079 : suppressions, retraits, changements d'établissement, sorties du classement et baisses de points.
+  ["validations", /^demande_(ouverte|annulee|validee|refusee|caduque)$/],
   ["genie", /^genie_/],
   ["forums", /^(forum_|message_forum_)/],
   ["referentiel", /^(referentiel_|etablissement_|doublon_|club_fusionne)/],

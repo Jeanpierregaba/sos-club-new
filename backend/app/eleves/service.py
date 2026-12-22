@@ -38,6 +38,8 @@ from app.eleves.schemas import EspaceEleve, InscriptionEntree, ProfilModificatio
 from app.points import service as points
 from app.points.bareme import BIENVENUE_ELEVE
 from app.referentiel.models import StatutEtablissement
+from app.validations import service as validations
+from app.validations.models import TypeDemande
 
 MESSAGE_VERSION = "Ton profil a été modifié entre-temps : recharge la page."
 
@@ -130,6 +132,7 @@ async def espace(db: AsyncSession, utilisateur: Utilisateur) -> EspaceEleve:
     from app.clubs.service import club_lie
 
     droits = await statut.droits(db, utilisateur)
+    changement = await validations.en_cours(db, TypeDemande.changement_etablissement, utilisateur.id)
     return EspaceEleve(
         pseudonyme=eleve.pseudonyme,
         classe=eleve.classe,
@@ -143,6 +146,11 @@ async def espace(db: AsyncSession, utilisateur: Utilisateur) -> EspaceEleve:
         fiche_avant_le=droits.fiche_avant_le,
         restreint=droits.restreint,
         membre=droits.membre,
+        etablissement_demande=(
+            await etablissement_rattache(db, changement.etablissement_id)
+            if changement is not None and changement.etablissement_id is not None
+            else None
+        ),
     )
 
 
@@ -164,14 +172,27 @@ async def modifier_profil(
     if entree.classe and entree.classe != eleve.classe:
         avant["classe"], apres["classe"] = eleve.classe.value, entree.classe.value
         eleve.classe = entree.classe
+    demande_ouverte = False
+    if entree.etablissement_id == eleve.etablissement_id and (
+        changement := await validations.en_cours(db, TypeDemande.changement_etablissement, utilisateur.id)
+    ):
+        # Revenu à son établissement : la demande en cours n'a plus d'objet.
+        await validations.retirer(db, changement, utilisateur, adresse_ip)
+        demande_ouverte = True
     if entree.etablissement_id and entree.etablissement_id != eleve.etablissement_id:
         await etablissement_actif(db, entree.etablissement_id)
         # Spec 033 : un président passe d'abord la main ; l'affiliation suit le nouvel établissement, à confirmer.
-        from app.clubs.affiliations import changer_etablissement_eleve
+        from app.clubs.affiliations import changer_etablissement_eleve, demander_changement
 
-        await changer_etablissement_eleve(db, utilisateur, entree.etablissement_id, adresse_ip)
-        avant["etablissement_id"], apres["etablissement_id"] = str(eleve.etablissement_id), str(entree.etablissement_id)
-        eleve.etablissement_id = entree.etablissement_id
+        # Spec 079 : membre confirmé d'un club, l'élève garde l'ancien établissement jusqu'à la validation ; ses
+        # autres changements s'enregistrent tout de suite.
+        if await demander_changement(db, utilisateur, entree.etablissement_id):
+            demande_ouverte = True
+        else:
+            await changer_etablissement_eleve(db, utilisateur, entree.etablissement_id, adresse_ip)
+            avant["etablissement_id"] = str(eleve.etablissement_id)
+            apres["etablissement_id"] = str(entree.etablissement_id)
+            eleve.etablissement_id = entree.etablissement_id
     if "email" in entree.model_fields_set:
         try:
             email = _valider_email(entree.email, Role.eleve)
@@ -195,5 +216,7 @@ async def modifier_profil(
             db, "profil_eleve_modifie", utilisateur, cible_type="utilisateur", cible_id=utilisateur.id,
             details={"avant": avant, "apres": apres}, adresse_ip=adresse_ip,
         )  # fmt: skip
+        await db.commit()
+    elif demande_ouverte:
         await db.commit()
     return await espace(db, utilisateur)

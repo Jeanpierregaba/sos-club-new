@@ -38,6 +38,9 @@ export function peut(admin: AdminMoi, module: string, action: Droit["action"]): 
 export const peutNational = (admin: AdminMoi, module: string, action: Droit["action"]) =>
   peut(admin, module, action) && (admin.super_admin || admin.perimetre_dre === null);
 
+// Spec 079 : corriger les points, le barème, les semestres, les années et les clôtures ne se délègue plus.
+export const peutEcrireLesPoints = (admin: AdminMoi) => admin.super_admin;
+
 export const peutVoirInscrits = (admin: AdminMoi) =>
   peut(admin, "inscrits", "consulter") && admin.perimetre_dre === null;
 
@@ -188,6 +191,11 @@ export const ACTIONS_JOURNAL: Record<string, string> = {
   effacement_demande: "Suppression du compte demandée",
   effacement_annule: "Suppression du compte annulée",
   compte_efface: "Compte effacé",
+  demande_ouverte: "Demande à valider ouverte",
+  demande_annulee: "Demande à valider retirée",
+  demande_validee: "Demande validée",
+  demande_refusee: "Demande refusée",
+  demande_caduque: "Demande devenue sans objet",
   classements_masques: "Sorti des classements publics",
   classements_montres: "Revenu dans les classements publics",
   inscription_eleve: "Inscription d'un élève",

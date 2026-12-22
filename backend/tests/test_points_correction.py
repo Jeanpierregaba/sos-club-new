@@ -39,7 +39,8 @@ def admin(client: TestClient, creer_collaborateur: Callable[..., Any], droits: s
 
 @pytest.fixture
 def equipe(client: TestClient, creer_collaborateur: Callable[..., Any]) -> Navigateur:
-    return admin(client, creer_collaborateur, GESTIONNAIRE, double_auth=True)
+    # Spec 079 : écrire des points est réservé au super-administrateur.
+    return admin(client, creer_collaborateur, GESTIONNAIRE, double_auth=True, super_admin=True)
 
 
 @pytest.fixture

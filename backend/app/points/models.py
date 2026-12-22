@@ -21,7 +21,7 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import ExcludeConstraint
+from sqlalchemy.dialects.postgresql import ARRAY, ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base, Suivi
@@ -292,3 +292,61 @@ class MouvementPoints(Base):
     # La part du club en demi-points : 5 ici valent 2,5 points de club.
     demi_points_club: Mapped[int | None] = mapped_column(Integer)
     cree_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EtatPlace(StrEnum):
+    """La place d'une personne ou d'un club au classement (spec 079, ADR-0024)."""
+
+    classee = "classee"
+    # Les conditions ne sont plus remplies, mais un super-administrateur garde la place, avec un motif.
+    maintenue = "maintenue"
+    # Sortie validée : la place revient d'elle-même si les conditions sont de nouveau remplies.
+    liberee = "liberee"
+    # Sortie voulue par un super-administrateur, sans autre cause : seul lui la remet.
+    exclue = "exclue"
+
+
+PLACE_GARDEE = (EtatPlace.classee, EtatPlace.maintenue)
+
+
+class PlaceClassement(Suivi, Base):
+    """Garde sa place à qui est entré au classement. Le classement montre qui remplit les conditions, ou qui a une
+    place gardée : seul un super-administrateur la libère. Ce n'est jamais une source de points (ADR-0004)."""
+
+    __tablename__ = "place_classement"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(utilisateur_id, club_id) = 1", name="une_cible"),
+        CheckConstraint("etat <> 'exclue' OR motif IS NOT NULL", name="motif_exclusion"),
+        UniqueConstraint("utilisateur_id"),
+        UniqueConstraint("club_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid7)
+    utilisateur_id: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="CASCADE"))
+    club_id: Mapped[UUID | None] = mapped_column(ForeignKey("club.id", ondelete="CASCADE"))
+    # Le club et la DRE tant que la personne remplissait les conditions : ceux qui restent affichés ensuite.
+    club_fige_id: Mapped[UUID | None] = mapped_column(ForeignKey("club.id", ondelete="SET NULL"))
+    dre_code: Mapped[str] = mapped_column(ForeignKey("dre.code", ondelete="RESTRICT"))
+    etat: Mapped[EtatPlace] = mapped_column(
+        Enum(EtatPlace, name="etat_place", native_enum=False, create_constraint=True, length=20),
+        default=EtatPlace.classee,
+        server_default=text("'classee'"),
+    )
+    # Les causes pour lesquelles un super-administrateur a déjà maintenu la place : elles ne reviennent pas.
+    causes_maintenues: Mapped[list[str]] = mapped_column(ARRAY(String(30)), server_default=text("'{}'"), default=list)
+    motif: Mapped[str | None] = mapped_column(String(500))
+    decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decide_par: Mapped[UUID | None] = mapped_column(ForeignKey("utilisateur.id", ondelete="SET NULL"))
+
+    __mapper_args__ = {"version_id_col": Suivi.version}  # noqa: RUF012
+
+
+class VerificationPlaces(Base):
+    """La date de la dernière vérification complète des places : une seule ligne. L'écran « Classement » alerte quand
+    elle date de plus d'une heure."""
+
+    __tablename__ = "verification_places"
+    __table_args__ = (CheckConstraint("id = 1", name="ligne_unique"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False, default=1)
+    faite_le: Mapped[datetime] = mapped_column(DateTime(timezone=True))

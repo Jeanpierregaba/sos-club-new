@@ -253,6 +253,11 @@ async def _transition(
     par: UUID | None,
     instant: datetime,
 ) -> None:
+    from app.points import places  # import tardif : les places lisent ce module
+
+    # Spec 079 : le club et ses membres gardent leur place au classement ; leur sortie attend un super-administrateur.
+    membres = await places.membres_du_club(db, club.id)
+    await places.retenir(db, utilisateurs=membres, clubs=[club.id])
     ancien = club.etat
     club.etat = nouveau
     if nouveau is EtatClub.actif and club.actif_le is None:
@@ -276,6 +281,7 @@ async def _transition(
         )
     )
     await db.flush()
+    await places.synchroniser(db, utilisateurs=membres, clubs=[club.id])
     await _prevenir(db, club, nouveau)
 
 

@@ -5,7 +5,6 @@ import { useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -18,12 +17,13 @@ import { CLE_MOI, useMoi } from "@/hooks/use-moi";
 import {
   demanderEffacement,
   ErreurApi,
-  masquerDesClassements,
+  garderMonCompte,
   MESSAGE_INDISPONIBLE,
 } from "@/lib/api/client";
 import { dateCourte } from "@/lib/dates";
 
-// Mes données (spec 063) : sortir des classements publics (opposition) et supprimer mon compte (effacement).
+// Mes données (specs 063 et 079) : supprimer mon compte, après validation de l'équipe. La case d'opposition aux
+// classements n'existe plus : on s'oppose par écrit.
 export function MesDonnees() {
   const { data: moi } = useMoi();
   const [supprimer, setSupprimer] = useState(false);
@@ -39,36 +39,47 @@ export function MesDonnees() {
         <ShieldCheck aria-hidden className="size-6 text-logo-blue" />
         <span className="text-logo-blue">Mes</span> <span className="text-primary">données</span>
       </h2>
-      {classe && <Opposition masque={moi.masquer_des_classements ?? false} />}
-      <div className="mt-6 border-t pt-5">
-        <p className="text-sm font-medium text-muted-foreground">
-          Tu peux supprimer ton compte. Tu as ensuite 30 jours pour changer d'avis.
+      {classe && (
+        <p className="mt-4 text-sm font-medium text-muted-foreground">
+          Tu ne veux pas apparaître dans les classements publics ? Écris à l'équipe des Clubs Santé,
+          ou demande à un parent d'écrire : un responsable te masquera. Tes points comptent toujours
+          pour toi et pour ton club.
         </p>
-        <Button
-          variant="outline"
-          className="mt-3 rounded-full font-bold text-destructive"
-          onClick={() => setSupprimer(true)}
-        >
-          <Trash2 className="size-4" /> Supprimer mon compte
-        </Button>
+      )}
+      <div className="mt-6 border-t pt-5">
+        {moi.suppression_demandee_le ? (
+          <DemandeEnCours depuis={moi.suppression_demandee_le} />
+        ) : (
+          <>
+            <p className="text-sm font-medium text-muted-foreground">
+              Tu peux demander la suppression de ton compte. Une fois ta demande acceptée par
+              l'équipe, tu as 30 jours pour changer d'avis.
+            </p>
+            <Button
+              variant="outline"
+              className="mt-3 rounded-full font-bold text-destructive"
+              onClick={() => setSupprimer(true)}
+            >
+              <Trash2 className="size-4" /> Supprimer mon compte
+            </Button>
+          </>
+        )}
       </div>
       <DialogueSuppression ouvert={supprimer} onOuvert={setSupprimer} />
     </section>
   );
 }
 
-function Opposition({ masque }: { masque: boolean }) {
+function DemandeEnCours({ depuis }: { depuis: string }) {
   const client = useQueryClient();
-  const [valeur, setValeur] = useState(masque);
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
 
-  const changer = async (nouveau: boolean) => {
+  const retirer = async () => {
     setErreur(null);
     setEnCours(true);
     try {
-      const { masquer } = await masquerDesClassements(nouveau);
-      setValeur(masquer);
+      await garderMonCompte();
       await client.invalidateQueries({ queryKey: CLE_MOI });
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
@@ -78,24 +89,23 @@ function Opposition({ masque }: { masque: boolean }) {
   };
 
   return (
-    <div className="mt-4">
-      <label className="flex items-start gap-3 text-sm font-semibold text-ink">
-        <Checkbox
-          checked={valeur}
-          disabled={enCours}
-          onCheckedChange={(v) => void changer(v === true)}
-          className="mt-0.5"
-        />
-        <span>
-          Ne pas apparaître dans les classements publics
-          <span className="mt-1 block font-medium text-muted-foreground">
-            Tes points comptent toujours pour toi et pour ton club, et tu vois toujours ton rang
-            dans ton espace.
-          </span>
-        </span>
-      </label>
+    <div className="space-y-3">
+      <Alert role="status">
+        <AlertDescription>
+          Ta demande de suppression est envoyée à l'équipe depuis le {dateCourte(depuis)}. Ton
+          compte reste ouvert en attendant.
+        </AlertDescription>
+      </Alert>
+      <Button
+        variant="outline"
+        className="rounded-full font-bold"
+        disabled={enCours}
+        onClick={() => void retirer()}
+      >
+        {enCours && <Loader2 className="size-4 animate-spin" />} Retirer ma demande
+      </Button>
       {erreur && (
-        <Alert variant="destructive" className="mt-3">
+        <Alert variant="destructive">
           <AlertDescription>{erreur}</AlertDescription>
         </Alert>
       )}
@@ -115,18 +125,22 @@ function DialogueSuppression({
   const [motDePasse, setMotDePasse] = useState("");
   const [enCours, setEnCours] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [envoyee, setEnvoyee] = useState(false);
   const [prevu, setPrevu] = useState<string | null>(null);
 
   const fermer = (o: boolean) => {
     if (o) return onOuvert(true);
-    // Demande faite : la session est fermée, on quitte l'espace sans rien garder en cache.
+    // Délai déjà ouvert : la session est fermée, on quitte l'espace sans rien garder en cache.
     if (prevu) {
       client.clear();
       client.setQueryData(CLE_MOI, null);
       void router.navigate({ to: "/", replace: true });
+    } else if (envoyee) {
+      void client.invalidateQueries({ queryKey: CLE_MOI });
     }
     setMotDePasse("");
     setErreur(null);
+    setEnvoyee(false);
     setPrevu(null);
     onOuvert(false);
   };
@@ -136,7 +150,8 @@ function DialogueSuppression({
     setEnCours(true);
     try {
       const reponse = await demanderEffacement(motDePasse);
-      setPrevu(reponse.effacement_prevu_le);
+      setEnvoyee(true);
+      setPrevu(reponse.effacement_prevu_le ?? null);
     } catch (e) {
       setErreur(e instanceof ErreurApi ? e.message : MESSAGE_INDISPONIBLE);
     } finally {
@@ -150,15 +165,17 @@ function DialogueSuppression({
         <DialogHeader>
           <DialogTitle>Supprimer mon compte</DialogTitle>
           <DialogDescription>
-            Tu as 30 jours pour changer d'avis : reconnecte-toi et choisis « Garder mon compte ».
+            Ta demande part à l'équipe. Une fois acceptée, tu as 30 jours pour changer d'avis :
+            reconnecte-toi et choisis « Garder mon compte ».
           </DialogDescription>
         </DialogHeader>
-        {prevu ? (
+        {envoyee ? (
           <div className="space-y-4">
             <Alert role="status">
               <AlertDescription>
-                C'est noté : ton compte sera effacé le {dateCourte(prevu)}. Tu es déconnecté de tous
-                tes appareils.
+                {prevu
+                  ? `C'est noté : ton compte sera effacé le ${dateCourte(prevu)}. Tu es déconnecté de tous tes appareils.`
+                  : "Ta demande est envoyée à l'équipe. Ton compte reste ouvert en attendant."}
               </AlertDescription>
             </Alert>
             <Button className="w-full rounded-full font-bold" onClick={() => fermer(false)}>

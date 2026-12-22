@@ -1,5 +1,8 @@
 """Classements courants (spec 036, ADR-0013) : calculés à la demande depuis le registre.
 
+Y figure qui remplit les conditions, ou qui a une place gardée (spec 079, ADR-0024) : seul un super-administrateur
+fait sortir quelqu'un.
+
 Un score reste une somme de lignes (ADR-0004). Les classements publics ne montrent jamais d'identifiant
 utilisateur, de nom complet ni de contact ; le routeur choisit le schéma qui expose ou non les identifiants.
 """
@@ -9,7 +12,7 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import Select, and_, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -21,7 +24,8 @@ from app.eleves.statut import classable_sql, restreint_sql
 from app.encadreurs.models import Encadreur, EtatVerification
 from app.points.bareme import ACTION_CORRECTION
 from app.points.carte_classement import CarteClassement, Vue
-from app.points.models import MouvementPoints, Semestre
+from app.points.models import MouvementPoints, PlaceClassement, Semestre
+from app.points.places import dre_affichee, garde_sa_place
 from app.points.service import semestre_en_cours
 from app.referentiel.models import Dre, Etablissement, Iesg
 
@@ -119,8 +123,14 @@ class ClassementPersonnel:
     historique: RangPersonnel
 
 
-def _nom_encadreur(prenom: str, nom: str) -> str:
+# La signature publique d'un compte effacé (spec 063), sans club : sa place attend la décision de l'équipe.
+ANCIEN_MEMBRE = "Ancien membre"
+
+
+def _nom_encadreur(prenom: str, nom: str, *, efface: bool = False) -> str:
     """Le prénom et l'initiale du nom, comme les signatures d'articles."""
+    if efface:
+        return ANCIEN_MEMBRE
     initiale = f" {nom.strip()[:1].upper()}." if nom.strip() else ""
     return f"{prenom.strip()}{initiale}"
 
@@ -146,9 +156,21 @@ def _points_par_utilisateur(periode: Periode, semestre: Semestre | None) -> Sele
     return requete.subquery()
 
 
-# Opposition (spec 063) : absent des listes publiques ; les rangs personnels, les points du club, la clôture et la vue
-# de l'équipe le comptent toujours.
-SANS_OPPOSITION = Utilisateur.masquer_des_classements.is_(False)
+# Masqué par un super-administrateur, sur demande écrite (spec 079) : absent des listes publiques ; les rangs
+# personnels, les points du club, la clôture et la vue de l'équipe le comptent toujours.
+NON_MASQUE = Utilisateur.masquer_des_classements.is_(False)
+
+
+def _conditions_eleve() -> ColumnElement[bool]:
+    """Spec 053 : membre d'un club en service, fiche complète. Un ancien élève garde son total historique."""
+    return and_(
+        Utilisateur.statut == StatutCompte.actif,
+        or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Eleve.utilisateur_id)),
+    )
+
+
+def _conditions_encadreur() -> ColumnElement[bool]:
+    return and_(Utilisateur.statut == StatutCompte.actif, Encadreur.etat == EtatVerification.actif)
 
 
 def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publics: bool = False) -> Select:
@@ -159,6 +181,7 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publ
             Eleve.pseudonyme.label("nom"),
             club.id.label("club_id"),
             club.nom.label("club"),
+            Dre.code.label("dre_code"),
             Dre.nom.label("dre"),
             points.c.points,
         )
@@ -166,18 +189,17 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publ
         .join(Utilisateur, Utilisateur.id == Eleve.utilisateur_id)
         .join(Etablissement, Etablissement.id == Eleve.etablissement_id)
         .join(Iesg, Iesg.id == Etablissement.iesg_id)
-        .join(Dre, Dre.code == Iesg.dre_code)
+        .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == Eleve.utilisateur_id)
         .outerjoin(
             Adhesion,
             and_(Adhesion.eleve_id == Eleve.utilisateur_id, Adhesion.etat == EtatAdhesion.active),
         )
-        .outerjoin(club, club.id == Adhesion.club_id)
+        .join(Dre, Dre.code == dre_affichee(Adhesion.club_id))
+        .outerjoin(club, club.id == func.coalesce(Adhesion.club_id, PlaceClassement.club_fige_id))
         .where(
             Utilisateur.role == Role.eleve,
-            Utilisateur.statut == StatutCompte.actif,
             points.c.points > 0,
-            # Spec 053 : membres d'un club en service, fiche complète. Un ancien élève garde son total historique.
-            or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Eleve.utilisateur_id)),
+            garde_sa_place(_conditions_eleve()),
         )
     )
     if periode is Periode.semestre:
@@ -186,7 +208,7 @@ def _base_eleves(points: Select, periode: Periode, dre_code: str | None, *, publ
     if dre_code is not None:
         requete = requete.where(Dre.code == dre_code)
     if publics:
-        requete = requete.where(SANS_OPPOSITION)
+        requete = requete.where(NON_MASQUE)
     return requete
 
 
@@ -197,8 +219,10 @@ def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = Fa
             Encadreur.utilisateur_id,
             Utilisateur.prenom,
             Utilisateur.nom,
+            (Utilisateur.statut == StatutCompte.efface).label("efface"),
             club.id.label("club_id"),
             club.nom.label("club"),
+            Dre.code.label("dre_code"),
             Dre.nom.label("dre"),
             points.c.points,
         )
@@ -206,7 +230,7 @@ def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = Fa
         .join(Utilisateur, Utilisateur.id == Encadreur.utilisateur_id)
         .join(Etablissement, Etablissement.id == Encadreur.etablissement_id)
         .join(Iesg, Iesg.id == Etablissement.iesg_id)
-        .join(Dre, Dre.code == Iesg.dre_code)
+        .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == Encadreur.utilisateur_id)
         .outerjoin(
             Rattachement,
             and_(
@@ -214,18 +238,18 @@ def _base_encadreurs(points: Select, dre_code: str | None, *, publics: bool = Fa
                 Rattachement.etat == EtatRattachement.actif,
             ),
         )
-        .outerjoin(club, club.id == Rattachement.club_id)
+        .join(Dre, Dre.code == dre_affichee(Rattachement.club_id))
+        .outerjoin(club, club.id == func.coalesce(Rattachement.club_id, PlaceClassement.club_fige_id))
         .where(
             Utilisateur.role == Role.encadreur,
-            Utilisateur.statut == StatutCompte.actif,
-            Encadreur.etat == EtatVerification.actif,
             points.c.points > 0,
+            garde_sa_place(_conditions_encadreur()),
         )
     )
     if dre_code is not None:
         requete = requete.where(Dre.code == dre_code)
     if publics:
-        requete = requete.where(SANS_OPPOSITION)
+        requete = requete.where(NON_MASQUE)
     return requete
 
 
@@ -242,7 +266,8 @@ def _base_clubs(periode: Periode, semestre: Semestre | None, dre_code: str | Non
         .join(Etablissement, Etablissement.id == Club.etablissement_id)
         .join(Iesg, Iesg.id == Etablissement.iesg_id)
         .join(Dre, Dre.code == Iesg.dre_code)
-        .where(activation.en_service(), MouvementPoints.demi_points_club.is_not(None))
+        .outerjoin(PlaceClassement, PlaceClassement.club_id == Club.id)
+        .where(garde_sa_place(activation.en_service()), MouvementPoints.demi_points_club.is_not(None))
         .group_by(Club.id, Club.nom, Etablissement.nom, Dre.nom)
         .having(func.sum(MouvementPoints.demi_points_club) > 0)
     )
@@ -266,10 +291,10 @@ async def classement_public(
     periode: Periode = Periode.semestre,
     page: int = 1,
     par_page: int = 50,
-    avec_opposants: bool = False,
+    avec_masques: bool = False,
 ) -> Classement:
-    """`avec_opposants` : la vue de l'équipe, qui voit aussi ceux qui sortent des classements publics (spec 063)."""
-    publics = not avec_opposants
+    """`avec_masques` : la vue de l'équipe, qui voit aussi les personnes masquées au public (spec 079)."""
+    publics = not avec_masques
     dre = await _resoudre_dre(db, niveau, dre_code)
     semestre = await semestre_en_cours(db)
     if periode is Periode.semestre and semestre is None:
@@ -344,6 +369,7 @@ async def classement_public(
         sous.c.utilisateur_id,
         sous.c.prenom,
         sous.c.nom,
+        sous.c.efface,
         sous.c.club_id,
         sous.c.club,
         sous.c.dre,
@@ -359,7 +385,7 @@ async def classement_public(
     lignes = [
         LigneClassement(
             rang=int(ligne.rang),
-            nom=_nom_encadreur(ligne.prenom, ligne.nom),
+            nom=_nom_encadreur(ligne.prenom, ligne.nom, efface=ligne.efface),
             club=ligne.club,
             dre=ligne.dre,
             points=int(ligne.points),
@@ -581,19 +607,33 @@ async def _points_utilisateur(
 
 
 async def _dre_code_de(db: AsyncSession, utilisateur: Utilisateur) -> str | None:
+    """La DRE où la personne est classée : celle de sa place si elle a quitté son club (spec 079)."""
     if utilisateur.role is Role.eleve:
         return await db.scalar(
-            select(Iesg.dre_code)
-            .join(Etablissement, Etablissement.iesg_id == Iesg.id)
-            .join(Eleve, Eleve.etablissement_id == Etablissement.id)
+            select(dre_affichee(Adhesion.club_id))
+            .select_from(Eleve)
+            .join(Etablissement, Etablissement.id == Eleve.etablissement_id)
+            .join(Iesg, Iesg.id == Etablissement.iesg_id)
+            .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == Eleve.utilisateur_id)
+            .outerjoin(Adhesion, and_(Adhesion.eleve_id == Eleve.utilisateur_id, Adhesion.etat == EtatAdhesion.active))
             .where(Eleve.utilisateur_id == utilisateur.id)
         )
     if utilisateur.role is Role.encadreur:
         return await db.scalar(
-            select(Iesg.dre_code)
-            .join(Etablissement, Etablissement.iesg_id == Iesg.id)
-            .join(Encadreur, Encadreur.etablissement_id == Etablissement.id)
+            select(dre_affichee(Rattachement.club_id))
+            .select_from(Encadreur)
+            .join(Etablissement, Etablissement.id == Encadreur.etablissement_id)
+            .join(Iesg, Iesg.id == Etablissement.iesg_id)
+            .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == Encadreur.utilisateur_id)
+            .outerjoin(
+                Rattachement,
+                and_(
+                    Rattachement.encadreur_id == Encadreur.utilisateur_id,
+                    Rattachement.etat == EtatRattachement.actif,
+                ),
+            )
             .where(Encadreur.utilisateur_id == utilisateur.id)
+            .limit(1)
         )
     return None
 

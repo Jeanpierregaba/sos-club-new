@@ -459,7 +459,7 @@ async def retirer_du_site(
     contenu.etat = EtatContenu.depublie
     retrait = type_de(contenu.type).au_retrait
     if retrait is not None:
-        await retrait(db, contenu)
+        await retrait(db, contenu, acces)
     await consigner(
         db, acces.utilisateur, contenu, publiee, TypeDecision.depublier, motif, ip,
         f"« {titre} » {type_de(contenu.type).avis_retrait}", "depublie", avis=avis,

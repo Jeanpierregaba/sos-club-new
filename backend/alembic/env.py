@@ -27,6 +27,7 @@ import app.points.models
 import app.quiz.models
 import app.rapports.models
 import app.referentiel.models
+import app.validations.models
 import app.visiteurs.models  # noqa: F401
 from alembic import context
 from app.config import settings

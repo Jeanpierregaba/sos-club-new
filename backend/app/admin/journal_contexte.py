@@ -24,11 +24,13 @@ from app.genie_imhotep.models import Edition, Inscription
 from app.moderation.models import Contenu, VersionContenu
 from app.quiz.models import Quiz
 from app.referentiel.models import Dre, Etablissement, Iesg
+from app.validations.models import DemandeValidation
 
 # Les types dont la cible mène à une personne, un club, un établissement ou un libellé.
 TYPES_AVEC_CONTEXTE = frozenset({
     "utilisateur", "collaborateur", "adhesion", "club", "contenu", "forum", "forum_message", "genie_inscription",
     "genie_edition", "rattachement", "etablissement", "iesg", "dre", "evenement", "quiz", "ressource",
+    "demande_validation",
 })  # fmt: skip
 # Les types sans contexte : réglages, objets du barème ou des points, sans lien vers un établissement. L'auteur, s'il
 # est élève ou encadrant, donne encore l'établissement.
@@ -69,6 +71,7 @@ def requete() -> Select:
     edition = aliased(Edition, name="cible_edition")
     quiz = aliased(Quiz, name="cible_quiz")
     ressource = aliased(Ressource, name="cible_ressource")
+    demande = aliased(DemandeValidation, name="cible_demande")
     forum = aliased(Forum, name="forum")
     concerne = aliased(Utilisateur, name="concerne")
     eleve_concerne = aliased(Eleve, name="eleve_concerne")
@@ -80,7 +83,7 @@ def requete() -> Select:
 
     concerne_id = func.coalesce(
         _uuid("utilisateur"), collaborateur.utilisateur_id, adhesion.eleve_id, contenu.auteur_id,
-        rattachement.encadreur_id, message.auteur_id,
+        rattachement.encadreur_id, message.auteur_id, demande.utilisateur_id,
     )  # fmt: skip
     forum_id = func.coalesce(_uuid("forum"), message.forum_id)
     club_id = func.coalesce(
@@ -154,6 +157,7 @@ def requete() -> Select:
         .outerjoin(edition, _sur("genie_edition", edition.id))
         .outerjoin(quiz, _sur("quiz", quiz.id))
         .outerjoin(ressource, _sur("ressource", ressource.id))
+        .outerjoin(demande, _sur("demande_validation", demande.id))
         .outerjoin(forum, forum.id == forum_id)
         .outerjoin(concerne, concerne.id == concerne_id)
         .outerjoin(eleve_concerne, eleve_concerne.utilisateur_id == concerne.id)

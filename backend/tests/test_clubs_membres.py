@@ -130,16 +130,18 @@ def changer_detablissement(client: TestClient, chemin: str, etablissement_id: An
 
 
 def test_un_membre_qui_change_detablissement_quitte_le_club(
-    client: TestClient, avec_membres: Any, en_base: Callable[..., Any]
+    client: TestClient, avec_membres: Any, en_base: Callable[..., Any], valider_demandes: Callable[..., int]
 ) -> None:
     """Spec 033 : l'ancienne affiliation prend fin, une nouvelle s'ouvre « à confirmer » dans le club du nouvel
-    établissement."""
+    établissement. Spec 079 : une fois le changement validé par l'équipe."""
     connecter(client, "ama")
     savanes = etablissement_de(en_base, "savanes")
 
     reponse = changer_detablissement(client, "/api/eleves/moi", savanes)
 
     assert reponse.status_code == 200, reponse.text
+    assert reponse.json()["etablissement_demande"]["id"] == str(savanes)
+    assert valider_demandes() == 1
     lignes = en_base(
         lambda db: db.execute(
             select(Adhesion.club_id, Adhesion.etat, Adhesion.motif_retrait)

@@ -324,7 +324,7 @@ async def retirer_definitivement(
     contenu.etat = EtatContenu.retire
     retrait = type_de(contenu.type).au_retrait
     if retrait is not None:
-        await retrait(db, contenu)
+        await retrait(db, contenu, None)
     journaliser(
         db, f"{contenu.type}_retire", auteur, cible_type="contenu", cible_id=contenu.id,
         perimetre=contenu.dre_code or "national", details={}, adresse_ip=adresse_ip,

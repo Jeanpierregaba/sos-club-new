@@ -60,6 +60,8 @@ const APPELS_INDIRECTS: Record<string, string[]> = {
   "certification/gestion.py": prefixees("certification/gestion.py", "certificat_"),
   "quiz/banque.py": prefixees("quiz/banque.py", "quiz_"),
   "clubs/bureau.py": ["club_poste_attribue", "club_poste_retire"],
+  // Spec 079 : la décision écrit « demande_<état> ».
+  "validations/service.py": ["demande_validee", "demande_refusee", "demande_caduque"],
   "moderation/photos.py": ["photo_ajoutee", "photo_modifiee", "photo_remplacee", "photo_retiree"],
   "referentiel/administration.py": [
     "referentiel_cree",

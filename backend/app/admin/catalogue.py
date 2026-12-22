@@ -59,7 +59,8 @@ MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
     "quiz": ("Quiz et certification", (C, CR, M, S, A, D)),
     # Bibliothèque (spec 028) : depuis la spec 073, « Approuver » publie un brouillon aussitôt, sans file.
     "bibliotheque": ("Bibliothèque", (C, CR, M, A, D)),
-    "points": ("Points et classements", (C, M)),
+    # Lire seulement : toute écriture de points est réservée au super-administrateur (spec 079).
+    "points": ("Points et classements", (C,)),
     # Vérification des encadreurs (spec 018) : un collaborateur de DRE ne voit que les demandes de sa DRE.
     "encadreurs": ("Encadrants à vérifier", (C, A)),
     # Partages d'articles (specs 044 et 078) : les retirer exige aussi la modération, dans son périmètre.
@@ -80,6 +81,10 @@ MODULES: dict[str, tuple[str, tuple[Action, ...]]] = {
     "genie_imhotep": ("Championnat Génie Imhotep", (C, CR, M, A, E)),
     # Annonces en popup (spec 069) : publiées sans relecture, sur tout le site, pendant leur période.
     "annonces": ("Annonces", (C, CR, M)),
+    # Spec 079 : une suppression de compte, un retrait d'affiliation ou un changement d'établissement n'a d'effet
+    # qu'une fois validé. Un collaborateur de DRE ne voit et ne décide que les demandes de sa DRE.
+    "suppressions": ("Suppressions de compte", (C, A)),
+    "retraits": ("Retraits et changements d'établissement", (C, A)),
 }
 
 # Droits qui exigent la double authentification (CDC admin, 12A.1).
@@ -104,7 +109,6 @@ SENSIBLES: frozenset[tuple[str, Action]] = frozenset(
         ("bibliotheque", D),
         # Le registre des points (spec 036) montre le nom complet et les corrections du bénéficiaire.
         ("points", C),
-        ("points", M),
         # La file montre l'e-mail et le téléphone ; un encadreur actif accédera aux données de ses élèves.
         ("encadreurs", C),
         ("encadreurs", A),
@@ -130,6 +134,11 @@ SENSIBLES: frozenset[tuple[str, Action]] = frozenset(
         ("genie_imhotep", C),
         ("genie_imhotep", A),
         ("genie_imhotep", E),
+        # Les demandes montrent le nom complet et l'établissement de la personne (spec 079).
+        ("suppressions", C),
+        ("suppressions", A),
+        ("retraits", C),
+        ("retraits", A),
     }
 )
 
@@ -149,6 +158,10 @@ NOTES: dict[str, str] = {
     " les 4 premières phases, entre ses clubs.",
     "bibliotheque": "« Approuver » publie un document aussitôt, sans relecture ; sans lui, on prépare des brouillons.",
     "annonces": "Niveau national seulement. « Créer » et « Modifier » publient sur tout le site, sans relecture.",
+    "suppressions": "« Approuver » efface aussi un compte tout de suite depuis la fiche d'un inscrit ; sans lui, cela"
+    " crée une demande. La sortie du classement reste au super-administrateur.",
+    "retraits": "« Approuver » retire aussi un élève tout de suite depuis la fiche d'un club ; sans lui, cela crée une"
+    " demande.",
 }
 
 # Ce qui ne se délègue jamais : montré sous la grille, jamais cochable (spec 059 et 060).
@@ -159,6 +172,14 @@ RESERVES: tuple[tuple[str, str, str], ...] = (
         "Inviter, modifier, suspendre, révoquer, double authentification, nommer ou retirer un super-administrateur.",
     ),
     ("roles", "Rôles", "Créer, modifier, dupliquer, désactiver."),
+    (
+        "classement",
+        "Gestion du classement",
+        (
+            "Sortir, maintenir ou réafficher une personne, valider une baisse de points ; corriger les points, le"
+            " barème, les semestres, les années et les clôtures."
+        ),
+    ),
 )
 
 
@@ -194,9 +215,9 @@ _TABLEAU = {("tableau_de_bord", C)}
 # Préparer une ressource ; la publier demande « approuver » (spec 073).
 _PREPARER_BIBLIOTHEQUE = {("bibliotheque", C), ("bibliotheque", CR), ("bibliotheque", M)}
 
-# Modules ajoutés par la spec 060, puis le championnat (spec 068) et les annonces (spec 069) : aucun rôle ne les reçoit
-# d'office, comme dans leur migration ; le super-administrateur les attribue.
-_NOUVEAUX_060 = {"activite", "maintenance", "referentiel", "genie_imhotep", "annonces"}
+# Modules ajoutés par la spec 060, puis le championnat (spec 068), les annonces (spec 069) et les demandes (spec 079) :
+# aucun rôle ne les reçoit d'office, comme dans leur migration ; le super-administrateur les attribue.
+_NOUVEAUX_060 = {"activite", "maintenance", "referentiel", "genie_imhotep", "annonces", "suppressions", "retraits"}
 
 # Préréglages : le super-administrateur ajuste ensuite la grille.
 DROITS_DES_ROLES: dict[RoleDepart, set[tuple[str, Action]]] = {

@@ -59,6 +59,8 @@ class EspaceEleve(BaseModel):
     fiche_avant_le: datetime | None = None
     restreint: bool = False
     membre: bool = False
+    # Spec 079 : l'établissement demandé, qui attend la validation de l'équipe ; l'élève garde l'ancien jusque-là.
+    etablissement_demande: EtablissementRattache | None = None
 
 
 class ProfilModification(BaseModel):

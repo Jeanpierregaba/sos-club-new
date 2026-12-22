@@ -114,6 +114,8 @@ def sans_purge_activite(monkeypatch: pytest.MonkeyPatch) -> None:
         return None
 
     monkeypatch.setattr(app.main, "purger_activite_regulierement", rien)
+    # De même, la vérification des places (spec 079) changerait l'état préparé par un test.
+    monkeypatch.setattr(app.main, "verifier_places_regulierement", rien)
 
 
 @pytest.fixture
@@ -295,6 +297,49 @@ def creer_collaborateur(
         return utilisateur
 
     return creer
+
+
+@pytest.fixture
+def valider_demandes(en_base: Callable[..., Any], creer_collaborateur: Callable[..., Any]) -> Callable[..., int]:
+    """Décide, comme un super-administrateur, les demandes en cours (spec 079) : toutes, ou celles d'un type. Renvoie
+    le nombre de demandes décidées."""
+    from app.admin.dependances import Acces
+    from app.admin.models import Collaborateur
+    from app.validations import service
+    from app.validations.models import DemandeValidation, EtatDemande, TypeDemande
+
+    valideur: list[Utilisateur] = []
+
+    def decider(
+        type: TypeDemande | None = None,
+        *,
+        valider: bool = True,
+        motif: str | None = None,
+        sortir_du_classement: bool = False,
+    ) -> int:
+        if not valideur:
+            valideur.append(creer_collaborateur("valideur.demandes", super_admin=True))
+
+        async def _decider(db: AsyncSession) -> int:
+            utilisateur = await db.get(Utilisateur, valideur[0].id)
+            collaborateur = await db.scalar(select(Collaborateur).where(Collaborateur.utilisateur_id == valideur[0].id))
+            assert utilisateur is not None and collaborateur is not None
+            acces = Acces(utilisateur, collaborateur, set(), double_auth_active=True)
+            requete = select(DemandeValidation.id, DemandeValidation.version).where(
+                DemandeValidation.etat == EtatDemande.en_cours
+            )
+            if type is not None:
+                requete = requete.where(DemandeValidation.type == type)
+            demandes = (await db.execute(requete.order_by(DemandeValidation.cree_le))).all()
+            for demande_id, version in demandes:
+                motif_decision = motif or ("Validé." if valider else "Refusé.")
+                decision = service.Decision(valider, version, motif_decision, sortir_du_classement)
+                await service.decider(db, acces, demande_id, decision, None)
+            return len(demandes)
+
+        return en_base(_decider)
+
+    return decider
 
 
 def code_totp(decalage: int = 0) -> str:

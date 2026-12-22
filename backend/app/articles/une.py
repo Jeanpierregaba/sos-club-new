@@ -65,6 +65,6 @@ async def retirer_le_choix(db: AsyncSession, acces: Acces, ip: str) -> None:
     await db.commit()
 
 
-async def liberer(db: AsyncSession, contenu: Contenu) -> None:
+async def liberer(db: AsyncSession, contenu: Contenu, _par: Acces | None) -> None:
     """Crochet `au_retrait` : l'article qui quitte le site perd la une, dans la transaction du retrait."""
     await db.execute(delete(ArticleALaUne).where(ArticleALaUne.contenu_id == contenu.id))

@@ -408,6 +408,8 @@ class AffiliationDuClub(BaseModel):
     # Spec 072 : l'intitulé accordé, président compris ; nul hors du bureau.
     intitule: str | None = None
     version: int
+    # Spec 079 : un retrait attend la décision de l'équipe ; l'élève reste membre jusque-là.
+    retrait_demande: bool = False
 
 
 class AffiliationsDuClub(BaseModel):

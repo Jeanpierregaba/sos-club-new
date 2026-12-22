@@ -4,7 +4,7 @@ rien d'autre d'un type."""
 
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -12,6 +12,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.comptes.models import Role
 from app.moderation.models import Contenu
+
+if TYPE_CHECKING:
+    from app.admin.dependances import Acces
 
 
 @dataclass(frozen=True)
@@ -63,8 +66,9 @@ class TypeContenu:
     # Appelée à chaque approbation (première ou révision), dans la transaction de la décision, avec les champs validés
     # de la version approuvée : un événement de l'agenda y recopie sa version publique.
     a_chaque_approbation: Callable[[AsyncSession, Contenu, dict[str, Any], bool], Awaitable[None]] | None = None
-    # Appelée quand le contenu est retiré du site, dans la transaction de la décision.
-    au_retrait: Callable[[AsyncSession, Contenu], Awaitable[None]] | None = None
+    # Appelée quand le contenu est retiré du site, dans la transaction de la décision, avec les droits du
+    # collaborateur qui le retire (aucun quand l'auteur retire le sien).
+    au_retrait: Callable[[AsyncSession, Contenu, Acces | None], Awaitable[None]] | None = None
     # Spec 061 (articles de l'équipe) -----------------------------------------------------------------------------
     # Le contenu appartient à l'équipe, pas à son créateur : tout collaborateur qui a le droit du domaine le modifie,
     # et le compte du créateur (désactivé depuis) ne bloque pas sa publication.

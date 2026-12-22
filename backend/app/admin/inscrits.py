@@ -29,6 +29,7 @@ from app.comptes.service import couper_sessions
 from app.eleves.models import Eleve
 from app.encadreurs.models import Encadreur
 from app.moderation.models import Contenu
+from app.points import places
 from app.points import service as points
 from app.referentiel.models import Etablissement, Iesg
 
@@ -293,6 +294,8 @@ async def changer_statut(
         raise Refus("La suppression de ce compte est en cours : il ne compte déjà plus nulle part.")
     if utilisateur.statut is nouveau:
         raise Refus("Ce compte a déjà ce statut.")
+    # Spec 079 : la personne garde sa place au classement ; sa sortie attend un super-administrateur.
+    await places.retenir(db, utilisateurs=[utilisateur.id])
     avant = utilisateur.statut
     utilisateur.statut = nouveau
     if nouveau is not StatutCompte.actif:
@@ -302,6 +305,7 @@ async def changer_statut(
         db, utilisateur.id, "compte_suspendu" if nouveau is not StatutCompte.actif else "compte_reactive",
         auteur.utilisateur.id,
     )  # fmt: skip
+    await places.synchroniser(db, utilisateurs=[utilisateur.id])
     journaliser(
         db,
         "inscrit_suspendu" if nouveau is StatutCompte.suspendu else "inscrit_reactive",

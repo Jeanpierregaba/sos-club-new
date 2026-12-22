@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CHAMP_ADMIN, Champ, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { ServiceIndisponible } from "@/components/ServiceIndisponible";
 import { Button } from "@/components/ui/button";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import {
   adminCloturerAnnee,
   adminCreerAnnee,
@@ -33,7 +33,7 @@ const jour = (iso: string) =>
 function Annees() {
   const { admin } = Route.useRouteContext();
   const annees = Route.useLoaderData();
-  const modifiable = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const modifiable = peutEcrireLesPoints(admin);
   const [nouvelle, setNouvelle] = useState(false);
   const [aCloturer, setACloturer] = useState<AnneeAdmin | null>(null);
 

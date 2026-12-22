@@ -18,7 +18,7 @@ from app.admin.journal import journaliser
 from app.admin.models import JournalAudit
 from app.clubs import activation, bureau, postes
 from app.clubs.adhesions import DEJA_TRAITEE, VIOLATION_UNICITE
-from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation, retirer_affiliation
+from app.clubs.affiliations import confirmer_affiliation, demander_retrait, refuser_affiliation
 from app.clubs.models import (
     CLUB_VIVANT,
     Adhesion,
@@ -48,6 +48,8 @@ from app.comptes.models import StatutCompte, Utilisateur
 from app.comptes.reinitialisation import reinitialiser
 from app.eleves.models import Eleve, FicheEleve
 from app.encadreurs.models import Encadreur
+from app.validations import service as validations
+from app.validations.models import Demandeur, DemandeValidation, EtatDemande, TypeDemande
 
 INTROUVABLE = "Tu n'es rattaché à aucun club pour l'instant."
 
@@ -226,6 +228,17 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
         .order_by(Adhesion.demande_le, Adhesion.id)
     )
     places = await postes.du_club(db, club)
+    retraits_demandes = set(
+        await db.scalars(
+            select(DemandeValidation.adhesion_id)
+            .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
+            .where(
+                Adhesion.club_id == club.id,
+                DemandeValidation.type == TypeDemande.retrait_affiliation,
+                DemandeValidation.etat == EtatDemande.en_cours,
+            )
+        )
+    )
     a_confirmer, confirmees = [], []
     for adhesion, eleve, compte in lignes.all():
         ligne = AffiliationDuClub(
@@ -241,6 +254,7 @@ async def affiliations(db: AsyncSession, utilisateur: Utilisateur) -> Affiliatio
             poste=place.poste if (place := places.get(adhesion.eleve_id)) else None,
             intitule=place.intitule if place else None,
             version=adhesion.version,
+            retrait_demande=adhesion.id in retraits_demandes,
         )
         (confirmees if adhesion.etat is EtatAdhesion.active else a_confirmer).append(ligne)
     confirmees.sort(key=lambda a: (not a.president, a.nom.casefold(), a.prenom.casefold(), a.pseudonyme.casefold()))
@@ -286,9 +300,34 @@ async def refuser(
 async def retirer(
     db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, motif: str, version: int, adresse_ip: str
 ) -> AffiliationsDuClub:
+    """Spec 079 : le retrait part à l'équipe ; l'élève reste membre jusqu'à sa validation."""
     club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
     adhesion = await _affiliation(db, club, affiliation_id, version, EtatAdhesion.active)
-    await retirer_affiliation(db, adhesion, club, utilisateur, "encadreur", motif, adresse_ip)
+    await demander_retrait(db, adhesion, club, utilisateur, Demandeur.encadreur, motif)
+    await db.commit()
+    return await affiliations(db, utilisateur)
+
+
+async def annuler_retrait(
+    db: AsyncSession, utilisateur: Utilisateur, affiliation_id: UUID, adresse_ip: str
+) -> AffiliationsDuClub:
+    """Un encadrant du club retire la demande de retrait qu'un encadrant a faite ; celle de l'équipe ne se retire pas
+    ici."""
+    club = await club_de_l_encadreur(db, utilisateur, verrouiller=True)
+    demande = await db.scalar(
+        select(DemandeValidation)
+        .join(Adhesion, Adhesion.id == DemandeValidation.adhesion_id)
+        .where(
+            DemandeValidation.adhesion_id == affiliation_id,
+            Adhesion.club_id == club.id,
+            DemandeValidation.type == TypeDemande.retrait_affiliation,
+            DemandeValidation.etat == EtatDemande.en_cours,
+            DemandeValidation.par == Demandeur.encadreur,
+        )
+    )
+    if demande is None:
+        raise Refus(DEJA_TRAITEE, 409)
+    await validations.retirer(db, demande, utilisateur, adresse_ip)
     await db.commit()
     return await affiliations(db, utilisateur)
 

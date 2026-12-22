@@ -167,6 +167,10 @@ async def corriger(
         await db.rollback()
         raise Refus(MESSAGE_VERSION, 409) from None
     await _remplacer_listes(db, utilisateur.id, entree)
+    # Une fiche complétée peut ramener l'élève au classement (spec 079).
+    from app.points import places
+
+    await places.synchroniser(db, utilisateurs=[utilisateur.id])
     # Le contenu de la fiche n'entre jamais au journal.
     journaliser(db, "fiche_eleve_modifiee", utilisateur, cible_type="utilisateur", cible_id=utilisateur.id,
                 adresse_ip=adresse_ip)  # fmt: skip

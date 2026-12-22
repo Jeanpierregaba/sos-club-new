@@ -7,7 +7,7 @@ import { DialogueCorrection } from "@/components/admin/DialogueCorrection";
 import { CHAMP_ADMIN, Champ, DialogueFormulaire } from "@/components/admin/DialogueFormulaire";
 import { Pagination } from "@/components/classements/TableauClassement";
 import { Button } from "@/components/ui/button";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import {
   adminAnnulerLigne,
   adminListerAnnees,
@@ -88,7 +88,7 @@ function Registre() {
   const { admin } = Route.useRouteContext();
   const naviguer = useNavigate({ from: Route.fullPath });
   const router = useRouter();
-  const correcteur = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const correcteur = peutEcrireLesPoints(admin);
   const [texte, setTexte] = useState(recherche.recherche ?? "");
   const [corriger, setCorriger] = useState(false);
   const [aAnnuler, setAAnnuler] = useState<LigneRegistre | null>(null);

@@ -175,31 +175,17 @@ export interface paths {
         put?: never;
         /**
          * Demander Effacement
-         * @description Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils.
+         * @description Spec 079 : la demande part à l'équipe ; validée, elle ouvre 30 jours pour changer d'avis.
          */
         post: operations["demander_effacement_api_comptes_effacement_post"];
-        /** Garder Mon Compte */
+        /**
+         * Garder Mon Compte
+         * @description Retire la demande en cours, ou garde le compte pendant le délai.
+         */
         delete: operations["garder_mon_compte_api_comptes_effacement_delete"];
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/comptes/classements": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Opposition Classements */
-        patch: operations["opposition_classements_api_comptes_classements_patch"];
         trace?: never;
     };
     "/api/comptes/mot-de-passe-oublie": {
@@ -803,7 +789,7 @@ export interface paths {
         /**
          * Effacer Inscrit
          * @description Spec 063 : effacement immédiat sur demande écrite (le motif dit laquelle) ; les contributions restent, signées
-         *     « Ancien membre ».
+         *     « Ancien membre ». Spec 079 : sans le droit de valider les suppressions, une demande attend l'équipe.
          */
         post: operations["effacer_inscrit_api_admin_inscrits__utilisateur_id__effacer_post"];
         delete?: never;
@@ -1897,6 +1883,60 @@ export interface paths {
         put?: never;
         /** Publier Cloture */
         post: operations["publier_cloture_api_admin_points_clotures__semestre_id__publication_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/demandes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lister */
+        get: operations["lister_api_admin_demandes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/demandes/compte": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compter */
+        get: operations["compter_api_admin_demandes_compte_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/demandes/{demande_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decider
+         * @description Valide ou refuse ; renvoie les demandes qui restent, pour la pastille du menu.
+         */
+        post: operations["decider_api_admin_demandes__demande_id__decision_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3290,6 +3330,26 @@ export interface paths {
         /** Retirer Affiliation */
         post: operations["retirer_affiliation_api_clubs_mon_club_sante_affiliations__affiliation_id__retirer_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clubs/mon-club-sante/affiliations/{affiliation_id}/retrait": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Annuler Retrait Affiliation
+         * @description Spec 079 : retire la demande de retrait encore en attente.
+         */
+        delete: operations["annuler_retrait_affiliation_api_clubs_mon_club_sante_affiliations__affiliation_id__retrait_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6545,6 +6605,11 @@ export interface components {
             intitule?: string | null;
             /** Version */
             version: number;
+            /**
+             * Retrait Demande
+             * @default false
+             */
+            retrait_demande: boolean;
         };
         /** AffiliationsDuClub */
         AffiliationsDuClub: {
@@ -7675,6 +7740,12 @@ export interface components {
          * @enum {string}
          */
         CategorieRessource: "magazine" | "guide" | "fiche" | "affiche" | "fascicule";
+        /**
+         * CauseDemande
+         * @description Pourquoi la demande existe. Jamais montrée au public ni aux autres membres.
+         * @enum {string}
+         */
+        CauseDemande: "compte_efface" | "suppression_compte" | "compte_suspendu" | "encadrant_non_verifie" | "sans_affiliation" | "club_hors_service" | "fiche_incomplete" | "partage_retire" | "certificat_revoque" | "finale_corrigee";
         /** CertificatAdmin */
         CertificatAdmin: {
             /** Numero */
@@ -8815,11 +8886,6 @@ export interface components {
             presentation: string;
             visibilite: components["schemas"]["VisibiliteForum"];
         };
-        /** DecisionEntree */
-        DecisionEntree: {
-            /** Version */
-            version: number;
-        };
         /** DecisionGenieEntree */
         DecisionGenieEntree: {
             /** Version */
@@ -8969,6 +9035,80 @@ export interface components {
             /** Email */
             email: string;
         };
+        /**
+         * DemandeLigne
+         * @description Une demande, vue par l'équipe : nom complet de la personne, réservé à l'espace administrateur.
+         */
+        DemandeLigne: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["TypeDemande"];
+            etat: components["schemas"]["EtatDemande"];
+            cause: components["schemas"]["CauseDemande"] | null;
+            /** Utilisateur Id */
+            utilisateur_id: string | null;
+            /** Prenom */
+            prenom: string | null;
+            /** Nom */
+            nom: string | null;
+            role: components["schemas"]["Role"] | null;
+            /** Club Nom */
+            club_nom: string | null;
+            /** Dre Code */
+            dre_code: string | null;
+            /** Etablissement Demande */
+            etablissement_demande: string | null;
+            /** Motif */
+            motif: string | null;
+            par: components["schemas"]["Demandeur"];
+            /** Demandeur */
+            demandeur: string | null;
+            /**
+             * Cree Le
+             * Format: date-time
+             */
+            cree_le: string;
+            /** En Retard */
+            en_retard: boolean;
+            /** Decide Le */
+            decide_le: string | null;
+            /** Motif Decision */
+            motif_decision: string | null;
+            /** Effet */
+            effet: {
+                [key: string]: unknown;
+            } | null;
+            /** Version */
+            version: number;
+        };
+        /** DemandesComptes */
+        DemandesComptes: {
+            /** En Cours */
+            en_cours: number;
+            /** En Retard */
+            en_retard: number;
+        };
+        /** DemandesListe */
+        DemandesListe: {
+            /** Elements */
+            elements: components["schemas"]["DemandeLigne"][];
+            /** Total */
+            total: number;
+            /** Par Page */
+            par_page: number;
+            /** Peut Decider */
+            peut_decider: boolean;
+            /** Super Admin */
+            super_admin: boolean;
+        };
+        /**
+         * Demandeur
+         * @enum {string}
+         */
+        Demandeur: "soi" | "encadreur" | "equipe" | "automatique";
         /** DerniereDecision */
         DerniereDecision: {
             decision: components["schemas"]["TypeDecision"];
@@ -9321,13 +9461,13 @@ export interface components {
             /** Mot De Passe */
             mot_de_passe: string;
         };
-        /** EffacementPrevu */
-        EffacementPrevu: {
-            /**
-             * Effacement Prevu Le
-             * Format: date-time
-             */
-            effacement_prevu_le: string;
+        /**
+         * EffacementInscrit
+         * @description Spec 079 : effacé tout de suite par qui peut valider les suppressions ; sinon, une demande attend l'équipe.
+         */
+        EffacementInscrit: {
+            /** Efface */
+            efface: boolean;
         };
         /** ElementFile */
         ElementFile: {
@@ -9648,6 +9788,7 @@ export interface components {
              * @default false
              */
             membre: boolean;
+            etablissement_demande?: components["schemas"]["EtablissementRattache"] | null;
         };
         /** EspaceEncadreur */
         EspaceEncadreur: {
@@ -9923,6 +10064,11 @@ export interface components {
          * @enum {string}
          */
         EtatContenu: "brouillon" | "en_attente" | "a_corriger" | "refuse" | "publie" | "depublie" | "retire";
+        /**
+         * EtatDemande
+         * @enum {string}
+         */
+        EtatDemande: "en_cours" | "validee" | "refusee" | "annulee" | "caduque";
         /**
          * EtatForum
          * @enum {string}
@@ -12018,11 +12164,8 @@ export interface components {
             mot_de_passe_provisoire: boolean;
             /** Effacement Prevu Le */
             effacement_prevu_le?: string | null;
-            /**
-             * Masquer Des Classements
-             * @default false
-             */
-            masquer_des_classements: boolean;
+            /** Suppression Demandee Le */
+            suppression_demandee_le?: string | null;
         };
         /** MonClub */
         MonClub: {
@@ -12224,11 +12367,6 @@ export interface components {
             etablissement: components["schemas"]["ReferenceJournal"] | null;
             iesg: components["schemas"]["ReferenceJournal"] | null;
             dre: components["schemas"]["DreJournal"] | null;
-        };
-        /** OppositionClassements */
-        OppositionClassements: {
-            /** Masquer */
-            masquer: boolean;
         };
         /**
          * OrdreEnseignement
@@ -14532,6 +14670,16 @@ export interface components {
             /** Code */
             code: string;
         };
+        /**
+         * SuppressionDemandee
+         * @description Spec 079 : la demande attend l'équipe (`demandee_le`), ou, validée, le délai court (`effacement_prevu_le`).
+         */
+        SuppressionDemandee: {
+            /** Demandee Le */
+            demandee_le?: string | null;
+            /** Effacement Prevu Le */
+            effacement_prevu_le?: string | null;
+        };
         /** Tableau */
         Tableau: {
             /** Cle */
@@ -14753,6 +14901,11 @@ export interface components {
          */
         TypeDecision: "approuver" | "corriger" | "refuser" | "depublier";
         /**
+         * TypeDemande
+         * @enum {string}
+         */
+        TypeDemande: "suppression" | "retrait_affiliation" | "changement_etablissement" | "sortie_classement" | "baisse_points";
+        /**
          * TypeEtablissement
          * @enum {string}
          */
@@ -14909,6 +15062,11 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** DecisionEntree */
+        app__clubs__schemas__DecisionEntree: {
+            /** Version */
+            version: number;
+        };
         /**
          * RetraitEquipeEntree
          * @description Retrait d'un élève par l'équipe (spec 064) : le motif est lu par l'élève et gardé au journal.
@@ -14948,6 +15106,20 @@ export interface components {
         app__rapports__schemas__VersionEntree: {
             /** Version */
             version: number;
+        };
+        /** DecisionEntree */
+        app__validations__schemas__DecisionEntree: {
+            /** Valider */
+            valider: boolean;
+            /** Version */
+            version: number;
+            /** Motif */
+            motif?: string | null;
+            /**
+             * Sortir Du Classement
+             * @default false
+             */
+            sortir_du_classement: boolean;
         };
     };
     responses: never;
@@ -15229,7 +15401,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EffacementPrevu"];
+                    "application/json": components["schemas"]["SuppressionDemandee"];
                 };
             };
             /** @description Validation Error */
@@ -15258,39 +15430,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    opposition_classements_api_comptes_classements_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OppositionClassements"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OppositionClassements"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
             };
         };
     };
@@ -16450,11 +16589,13 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["EffacementInscrit"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -18763,6 +18904,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClotureDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lister_api_admin_demandes_get: {
+        parameters: {
+            query?: {
+                file?: "suppressions" | "departs";
+                etat?: components["schemas"]["EtatDemande"] | null;
+                recherche?: string | null;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandesListe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compter_api_admin_demandes_compte_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandesComptes"];
+                };
+            };
+        };
+    };
+    decider_api_admin_demandes__demande_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                demande_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__validations__schemas__DecisionEntree"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandesComptes"];
                 };
             };
             /** @description Validation Error */
@@ -21621,7 +21851,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionEntree"];
+                "application/json": components["schemas"]["app__clubs__schemas__DecisionEntree"];
             };
         };
         responses: {
@@ -21694,6 +21924,37 @@ export interface operations {
                 "application/json": components["schemas"]["RefusDemandeEntree"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AffiliationsDuClub"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    annuler_retrait_affiliation_api_clubs_mon_club_sante_affiliations__affiliation_id__retrait_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                affiliation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

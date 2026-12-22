@@ -5,7 +5,7 @@ identifiant) n'existe qu'à partir de la première approbation : c'est la copie 
 """
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -28,6 +28,9 @@ from app.moderation.models import Contenu, DecisionModeration, EtatContenu
 from app.moderation.service import Introuvable
 from app.notifications.service import notifier
 from app.referentiel.models import Axe
+
+if TYPE_CHECKING:
+    from app.admin.dependances import Acces
 
 TYPE = "evenement"
 INTERDIT = "L'agenda du club est tenu par ses encadrants vérifiés et son président."
@@ -334,7 +337,7 @@ def copier(evenement: Evenement, champs: ChampsEvenement) -> None:
     evenement.modifie_le = datetime.now(UTC)
 
 
-async def retirer_du_site(db: AsyncSession, contenu: Contenu) -> None:
+async def retirer_du_site(db: AsyncSession, contenu: Contenu, _par: Acces | None = None) -> None:
     evenement = await db.get(Evenement, contenu.id, with_for_update=True)
     if evenement is not None:
         evenement.publie = False

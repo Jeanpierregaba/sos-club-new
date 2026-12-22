@@ -1,7 +1,7 @@
 """Le forum public et son message, déclarés au moteur de modération (ADR-0009, spec 058)."""
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -20,6 +20,9 @@ from app.moderation.models import Contenu, VersionContenu
 from app.moderation.types import TypeContenu, enregistrer
 from app.notifications.service import notifier
 from app.points.models import MouvementPoints
+
+if TYPE_CHECKING:
+    from app.admin.dependances import Acces
 
 ACTION = "encadreur.sujet_forum"
 RECOMPENSES_PAR_MOIS = 2
@@ -121,7 +124,7 @@ async def _annoncer_message(db: AsyncSession, contenu: Contenu) -> None:
         )  # fmt: skip
 
 
-async def _retirer_message(db: AsyncSession, contenu: Contenu) -> None:
+async def _retirer_message(db: AsyncSession, contenu: Contenu, _par: Acces | None) -> None:
     """Retiré du site par l'équipe : ses signalements sont confirmés."""
     await db.execute(
         update(ForumSignalement)

@@ -15,10 +15,11 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.admin.catalogue import Action
 from app.admin.dependances import Acces
 from app.clubs import activation
 from app.clubs.adhesions import DEJA_TRAITEE, liste_membres
-from app.clubs.affiliations import confirmer_affiliation, refuser_affiliation, retirer_affiliation
+from app.clubs.affiliations import confirmer_affiliation, demander_retrait, refuser_affiliation, retirer_affiliation
 from app.clubs.models import CLUB_VIVANT, Adhesion, Club, EtatAdhesion
 from app.clubs.requetes import encadreurs_actifs
 from app.clubs.schemas import (
@@ -32,6 +33,7 @@ from app.clubs.schemas import (
 from app.comptes.inscription import Refus
 from app.eleves.models import Eleve
 from app.referentiel.models import Dre, Etablissement, Iesg
+from app.validations.models import Demandeur
 
 LIMITE_FILE = 200
 INTROUVABLE = "Cette demande est introuvable."
@@ -208,6 +210,10 @@ async def retirer(
         raise Refus("Cet élève n'est pas membre confirmé de ce club.", 404)
     if adhesion.etat is EtatAdhesion.retiree or adhesion.version != version:
         raise Refus(DEJA_TRAITEE, 409)
-    dre = await activation.dre_du_club(db, club.id)
-    await retirer_affiliation(db, adhesion, club, acces.utilisateur, "equipe", motif, ip, perimetre=dre)
+    # Spec 079 : immédiat pour qui peut valider les retraits ; sinon, une demande attend sa décision.
+    if acces.a("retraits", Action.approuver):
+        dre = await activation.dre_du_club(db, club.id)
+        await retirer_affiliation(db, adhesion, club, acces.utilisateur, "equipe", motif, ip, perimetre=dre)
+    else:
+        await demander_retrait(db, adhesion, club, acces.utilisateur, Demandeur.equipe, motif)
     await db.commit()

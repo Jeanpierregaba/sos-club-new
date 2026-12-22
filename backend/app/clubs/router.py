@@ -144,6 +144,15 @@ async def retirer_affiliation(
         )
 
 
+@router.delete("/mon-club-sante/affiliations/{affiliation_id}/retrait")
+async def annuler_retrait_affiliation(
+    affiliation_id: UUID, request: Request, utilisateur: Connecte, db: Base
+) -> AffiliationsDuClub:
+    """Spec 079 : retire la demande de retrait encore en attente."""
+    with _traduire_refus():
+        return await mon_club_sante_.annuler_retrait(db, utilisateur, affiliation_id, _adresse(request))
+
+
 @router.post("/mon-club-sante/affiliations/{affiliation_id}/mot-de-passe")
 async def reinitialiser_membre(
     affiliation_id: UUID,

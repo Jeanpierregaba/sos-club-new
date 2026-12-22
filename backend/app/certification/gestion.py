@@ -30,6 +30,7 @@ from app.notifications.service import notifier
 from app.points import service as points
 from app.points.models import MouvementPoints
 from app.quiz import horloge
+from app.validations.models import CauseDemande
 
 LIMITE_BADGES = 200
 LIMITE_CERTIFICATS = 500
@@ -184,16 +185,23 @@ async def revoquer(db: AsyncSession, acces: Acces, certificat_id: UUID, motif: s
     certificat.etat = EtatCertificat.revoque
     certificat.motif = motif
     certificat.decide_par, certificat.decide_le = acces.utilisateur.id, horloge.maintenant()
-    retrait = None
+    retrait = baisse = None
     if certificat.mouvement_id is not None:
         gain = await db.get(MouvementPoints, certificat.mouvement_id)
         assert gain is not None
-        retrait = await points.annuler(db, gain, valide_par=acces.utilisateur.id)
+        # Spec 079 : sans super-administrateur, la baisse attend sa validation.
+        baisse = await points.demander_annulation(
+            db, gain, cause=CauseDemande.certificat_revoque, motif=motif, acces=acces
+        )
+        retrait = baisse.ligne
     notifier(
         db, certificat.utilisateur_id, "certification_revocation", "Ton certificat Génie Imhotep est révoqué",
         motif, LIEN,
     )  # fmt: skip
-    _journal(db, "revoque", acces, certificat, ip, motif=motif, points_retires=-retrait.montant if retrait else 0)
+    _journal(
+        db, "revoque", acces, certificat, ip, motif=motif, points_retires=-retrait.montant if retrait else 0,
+        baisse_a_valider=bool(baisse and baisse.demande),
+    )  # fmt: skip
     await db.flush()
     return await _gestion(db, certificat.id)
 

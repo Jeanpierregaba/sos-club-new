@@ -12,6 +12,7 @@ from app.admin.models import JournalAudit
 from app.certification.models import Certificat, EtatCertificat
 from app.comptes.models import Utilisateur
 from app.notifications.models import Notification
+from app.validations.models import CauseDemande, DemandeValidation, TypeDemande
 from tests import test_quiz_banque as banque_027
 from tests.certification import CERTIFICATION, acquerir, badges, certificats, creer_parcours, mettre_a_jour
 from tests.conftest import Navigateur, connecter_admin
@@ -26,6 +27,15 @@ REGLES = {"noms": ["Cuivre", "Argent", "Or", "Platine", "Diamant Imhotep"], "pal
 
 # Un collaborateur qui publie, avec la double authentification (spec 027).
 publieur = banque_027.publieur
+
+
+@pytest.fixture
+def super_admin(client: TestClient, creer_collaborateur: Callable[..., Any]) -> Navigateur:
+    """Spec 079 : seul un super-administrateur fait baisser des points sans validation."""
+    creer_collaborateur("super", super_admin=True, double_auth=True)
+    navigateur = Navigateur(client)
+    connecter_admin(navigateur, "super")  # type: ignore[arg-type]
+    return navigateur
 
 
 @pytest.fixture
@@ -138,8 +148,9 @@ def test_lequipe_voit_les_certificats_et_les_badges(
 
 
 def test_revoquer_retire_les_points_une_seule_fois_et_previent_le_titulaire(
-    publieur: Navigateur, eleve: Utilisateur, en_base: Callable[..., Any]
+    super_admin: Navigateur, eleve: Utilisateur, en_base: Callable[..., Any]
 ) -> None:
+    publieur = super_admin
     certificat = certifier(en_base, eleve)
 
     reponse = publieur.post(f"{GESTION}/certificats/{certificat.id}/revoquer", json={"motif": "Fraude avérée."})
@@ -214,8 +225,9 @@ def test_reemettre_donne_un_nouveau_numero_sans_nouveaux_points(
 
 
 def test_un_certificat_revoque_puis_reemis_est_retabli_sans_ses_points(
-    client: TestClient, publieur: Navigateur, eleve: Utilisateur, en_base: Callable[..., Any]
+    client: TestClient, super_admin: Navigateur, eleve: Utilisateur, en_base: Callable[..., Any]
 ) -> None:
+    publieur = super_admin
     ancien = certifier(en_base, eleve)
     publieur.post(f"{GESTION}/certificats/{ancien.id}/revoquer", json={"motif": "Erreur de saisie."})
 
@@ -272,3 +284,23 @@ def test_ni_eleve_ni_president_ni_encadreur_ne_gerent_la_certification(
 
 def test_un_visiteur_ne_gere_rien(client: TestClient) -> None:
     assert client.get(f"{GESTION}/certificats").status_code == 401
+
+
+def test_revoque_sans_super_administrateur_la_baisse_attend_sa_validation(
+    publieur: Navigateur, eleve: Utilisateur, en_base: Callable[..., Any]
+) -> None:
+    certificat = certifier(en_base, eleve)
+
+    reponse = publieur.post(f"{GESTION}/certificats/{certificat.id}/revoquer", json={"motif": "Fraude avérée."})
+    encore = publieur.post(f"{GESTION}/certificats/{certificat.id}/reemettre")
+    publieur.post(f"{GESTION}/certificats/{encore.json()['id']}/revoquer", json={"motif": "Fraude avérée."})
+
+    # Révoqué tout de suite, mais ses points restent jusqu'à la décision d'un super-administrateur ; une seule baisse.
+    assert reponse.json()["etat"] == "revoque"
+    assert total(en_base, eleve, "eleve.certification") > 0
+    (demande,) = en_base(lambda db: db.scalars(select(DemandeValidation))).all()
+    assert (demande.type, demande.cause, demande.mouvement_id) == (
+        TypeDemande.baisse_points,
+        CauseDemande.certificat_revoque,
+        certificat.mouvement_id,
+    )

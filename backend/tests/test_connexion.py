@@ -44,7 +44,7 @@ def test_connexion_avec_identifiant(client: TestClient, creer_utilisateur: Calla
         "role": "eleve",
         "mot_de_passe_provisoire": False,
         "effacement_prevu_le": None,
-        "masquer_des_classements": False,
+        "suppression_demandee_le": None,
     }
     assert reponse.headers["cache-control"] == "no-store"
 

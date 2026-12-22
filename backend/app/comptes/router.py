@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
@@ -14,7 +15,6 @@ from app.comptes.schemas import (
     ConnexionEntree,
     DemandeLien,
     EffacementEntree,
-    EffacementPrevu,
     EtapeCode,
     EtapeConfirmation,
     EtatLien,
@@ -22,8 +22,8 @@ from app.comptes.schemas import (
     Moi,
     MotDePasseEntree,
     NouveauMotDePasse,
-    OppositionClassements,
     ReponseDemandeLien,
+    SuppressionDemandee,
 )
 from app.comptes.service import (
     AccesTermine,
@@ -44,6 +44,8 @@ from app.comptes.service import (
 )
 from app.config import settings
 from app.db import get_session
+from app.validations import service as validations
+from app.validations.models import TypeDemande
 
 router = APIRouter(prefix="/comptes", tags=["comptes"])
 
@@ -142,8 +144,11 @@ async def deconnexion(request: Request, response: Response, db: Base) -> None:
 
 
 @router.get("/moi")
-async def moi(utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)]) -> Moi:
-    return Moi.model_validate(utilisateur)
+async def moi(utilisateur: Annotated[Utilisateur, Depends(utilisateur_courant)], db: Base) -> Moi:
+    demande = await validations.en_cours(db, TypeDemande.suppression, utilisateur.id)
+    return Moi.model_validate(utilisateur).model_copy(
+        update={"suppression_demandee_le": demande.cree_le if demande else None}
+    )
 
 
 @router.post("/mot-de-passe", status_code=status.HTTP_204_NO_CONTENT)
@@ -177,32 +182,24 @@ def _ip(request: Request) -> str:
 @router.post("/effacement")
 async def demander_effacement(
     entree: EffacementEntree, request: Request, utilisateur: Connecte, db: Base
-) -> EffacementPrevu:
-    """Ouvre 30 jours pour changer d'avis, puis le compte est effacé. Déconnecte tous les appareils."""
+) -> SuppressionDemandee:
+    """Spec 079 : la demande part à l'équipe ; validée, elle ouvre 30 jours pour changer d'avis."""
     try:
-        prevu = await effacement.demander(db, utilisateur, entree.mot_de_passe, _ip(request))
+        resultat = await effacement.demander(db, utilisateur, entree.mot_de_passe, _ip(request))
     except Refus as refus:
         raise HTTPException(refus.statut, str(refus)) from None
-    return EffacementPrevu(effacement_prevu_le=prevu)
+    if isinstance(resultat, datetime):
+        return SuppressionDemandee(effacement_prevu_le=resultat)
+    return SuppressionDemandee(demandee_le=resultat.cree_le)
 
 
 @router.delete("/effacement", status_code=status.HTTP_204_NO_CONTENT)
 async def garder_mon_compte(request: Request, utilisateur: Connecte, db: Base) -> None:
+    """Retire la demande en cours, ou garde le compte pendant le délai."""
     try:
         await effacement.annuler(db, utilisateur, _ip(request))
     except Refus as refus:
         raise HTTPException(refus.statut, str(refus)) from None
-
-
-@router.patch("/classements")
-async def opposition_classements(
-    entree: OppositionClassements, request: Request, utilisateur: Connecte, db: Base
-) -> OppositionClassements:
-    try:
-        masque = await effacement.masquer(db, utilisateur, entree.masquer, _ip(request))
-    except Refus as refus:
-        raise HTTPException(refus.statut, str(refus)) from None
-    return OppositionClassements(masquer=masque)
 
 
 # Mot de passe oublié (spec 039) -------------------------------------------------------------------------------

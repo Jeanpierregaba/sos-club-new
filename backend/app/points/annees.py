@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Integer, String, cast, func, literal, or_, select, true
+from sqlalchemy import Integer, String, and_, cast, func, literal, or_, select, true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,13 +18,23 @@ from app.admin.dependances import Acces
 from app.admin.journal import journaliser
 from app.certification.models import BadgeObtenu, Certificat, EtatCertificat, PlaceReussie
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatRattachement, Rattachement
-from app.comptes.models import Role, Utilisateur
+from app.comptes.models import Role, StatutCompte, Utilisateur
 from app.eleves.models import Eleve
 from app.eleves.statut import classable_sql, restreint_sql
 from app.jeux import progression as jeux
 from app.jeux.progression import ProgressionJeux
 from app.moderation.models import Contenu, EtatContenu
-from app.points.models import AnneeAcademique, ClassementAnnuel, LigneBareme, MouvementPoints, Parcours, SousCompte
+from app.points import places
+from app.points.models import (
+    AnneeAcademique,
+    ClassementAnnuel,
+    LigneBareme,
+    MouvementPoints,
+    Parcours,
+    PlaceClassement,
+    SousCompte,
+)
+from app.points.places import dre_affichee, garde_sa_place
 from app.points.service import aujourd_hui, maintenant
 from app.referentiel.administration import Introuvable, Refus
 from app.referentiel.models import Dre, Etablissement, Iesg
@@ -147,8 +157,8 @@ async def creer(db: AsyncSession, acces: Acces, entree: AnneeCreation, ip: str) 
 def _points_annuels(annee: AnneeAcademique):
     """Les points annuels de chaque élève, avec la région de son établissement. Un élève passé ancien élève pendant
     l'année n'est pas classé ; passé ancien après la fin de l'année (fin de cursus), il garde sa place dans le
-    classement de l'année où il a concouru. Un autre élève est classé aux conditions du classement officiel (spec 053)
-    : membre d'un club en service, compte non restreint."""
+    classement de l'année où il a concouru. Un autre élève est classé comme au classement officiel : membre d'un club
+    en service, compte non restreint (spec 053), ou place gardée (spec 079), dans la région de sa place."""
     apres_la_fin = datetime.combine(annee.fin + timedelta(days=1), time.min, tzinfo=UTC)
     return (
         select(
@@ -160,12 +170,19 @@ def _points_annuels(annee: AnneeAcademique):
         .join(Eleve, Eleve.utilisateur_id == MouvementPoints.utilisateur_id)
         .join(Etablissement, Etablissement.id == Eleve.etablissement_id)
         .join(Iesg, Iesg.id == Etablissement.iesg_id)
-        .join(Dre, Dre.code == Iesg.dre_code)
+        .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == Utilisateur.id)
+        .outerjoin(Adhesion, (Adhesion.eleve_id == Utilisateur.id) & (Adhesion.etat == EtatAdhesion.active))
+        .join(Dre, Dre.code == dre_affichee(Adhesion.club_id))
         .where(
             MouvementPoints.annee_id == annee.id,
             Utilisateur.role == Role.eleve,
             or_(Utilisateur.ancien_eleve_le.is_(None), Utilisateur.ancien_eleve_le >= apres_la_fin),
-            or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Utilisateur.id)),
+            garde_sa_place(
+                and_(
+                    Utilisateur.statut == StatutCompte.actif,
+                    or_(Utilisateur.ancien_eleve_le.is_not(None), classable_sql(Utilisateur.id)),
+                )
+            ),
         )
         .group_by(MouvementPoints.utilisateur_id, Dre.region)
     )
@@ -195,7 +212,8 @@ async def cloturer(db: AsyncSession, acces: Acces, annee_id: UUID, ip: str) -> A
         )
         .join(Eleve, Eleve.utilisateur_id == points.c.utilisateur_id)
         .outerjoin(Adhesion, (Adhesion.eleve_id == points.c.utilisateur_id) & (Adhesion.etat == EtatAdhesion.active))
-        .outerjoin(Club, Club.id == Adhesion.club_id)
+        .outerjoin(PlaceClassement, PlaceClassement.utilisateur_id == points.c.utilisateur_id)
+        .outerjoin(Club, Club.id == func.coalesce(Adhesion.club_id, PlaceClassement.club_fige_id))
         .where(points.c.points > 0)
     )
     resultat = await db.execute(
@@ -222,6 +240,7 @@ async def passer_ancien_eleve(db: AsyncSession, acces: Acces, eleve_id: UUID, ip
             db, "ancien_eleve", acces.utilisateur, cible_type="utilisateur", cible_id=compte.id, perimetre="national",
             details={}, adresse_ip=ip,
         )  # fmt: skip
+        await places.synchroniser(db, utilisateurs=[compte.id])
     await db.commit()
 
 

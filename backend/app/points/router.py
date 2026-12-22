@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response,
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.admin.catalogue import Action
-from app.admin.dependances import Acces, adresse_ip, exiger_permission
+from app.admin.dependances import Acces, adresse_ip, exiger_permission, exiger_super_admin_pour
 from app.clubs import activation
 from app.clubs.models import Club
 from app.comptes import limite_adresse
@@ -67,7 +67,8 @@ router_admin = APIRouter(prefix="/admin/points", tags=["admin"])
 
 Lecteur = Annotated[Acces, Depends(exiger_permission("points", Action.consulter))]
 # Les semestres et le barème valent pour tout le pays : un responsable de DRE ne les change pas.
-Modificateur = Annotated[Acces, Depends(exiger_permission("points", Action.modifier, national=True))]
+# Spec 079 : corriger les points, le barème, les semestres, les années et les clôtures ne se délègue plus.
+Modificateur = Annotated[Acces, Depends(exiger_super_admin_pour("classement:gerer"))]
 # Le registre et les classements admin montrent des noms et des identifiants : périmètre national (spec 036).
 LecteurNational = Annotated[Acces, Depends(exiger_permission("points", Action.consulter, national=True))]
 
@@ -500,7 +501,7 @@ async def classements_admin(
             periode=periode,
             page=page,
             par_page=par_page,
-            avec_opposants=True,
+            avec_masques=True,
         )
     except classements.DreRequise:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Choisis une DRE pour ce classement.") from None

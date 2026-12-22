@@ -22,7 +22,7 @@ JOUR = aujourd_hui()
 
 @pytest.fixture
 def gestionnaire(client: TestClient, creer_collaborateur: Callable[..., Any]) -> TestClient:
-    creer_collaborateur("points", droits=GESTIONNAIRE, double_auth=True)
+    creer_collaborateur("points", super_admin=True, double_auth=True)
     connecter_admin(client, "points")
     return client
 

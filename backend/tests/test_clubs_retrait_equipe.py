@@ -1,5 +1,5 @@
 """Retrait d'un élève d'un club par l'équipe (spec 064) : depuis le suivi des clubs, avec un motif, le club recalculé
-et l'élève prévenu."""
+et l'élève prévenu. Spec 079 : immédiat pour qui peut valider les retraits, une demande à valider sinon."""
 
 from collections.abc import Callable
 from typing import Any
@@ -12,6 +12,7 @@ from app.admin.models import JournalAudit
 from app.clubs.models import Adhesion, Club, EtatAdhesion, EtatClub
 from app.comptes.models import StatutCompte, Utilisateur
 from app.notifications.models import Notification
+from app.validations.models import Demandeur, DemandeValidation, TypeDemande
 from tests.activation import ajouter_eleves, rattacher
 from tests.conftest import VERIFICATION_CLUBS, Navigateur, connecter_admin, etablissement_de
 from tests.espace_club import connecter
@@ -19,6 +20,8 @@ from tests.espace_club import connecter
 ADMIN = "/api/admin/clubs"
 MON_CLUB = "/api/clubs/mon-club-sante"
 MOTIF = "Élève parti dans un autre lycée en novembre."
+# Le retrait immédiat demande aussi le droit de valider les retraits (spec 079).
+RETRAIT_IMMEDIAT = VERIFICATION_CLUBS | {("retraits", "approuver")}
 
 pytestmark = pytest.mark.usefixtures("annuaire")
 
@@ -40,7 +43,7 @@ def admin(
     client: Any,
     creer_collaborateur: Callable[..., Any],
     identifiant: str = "verif.clubs",
-    droits: set[tuple[str, str]] = VERIFICATION_CLUBS,
+    droits: set[tuple[str, str]] = RETRAIT_IMMEDIAT,
     **options: Any,
 ) -> Any:
     creer_collaborateur(identifiant, droits=droits, double_auth=True, **options)
@@ -115,7 +118,7 @@ def test_l_equipe_retire_un_eleve_et_le_club_est_recalcule(
 
 
 def test_un_retrait_par_un_encadrant_previent_aussi_l_eleve(
-    client: Any, en_base: Callable[..., Any], club_actif: Any
+    client: Any, en_base: Callable[..., Any], club_actif: Any, valider_demandes: Callable[..., int]
 ) -> None:
     _, eleves = club_actif
     adhesion = adhesion_de(en_base, eleves[1])
@@ -125,6 +128,13 @@ def test_un_retrait_par_un_encadrant_previent_aussi_l_eleve(
     )
 
     assert reponse.status_code == 200, reponse.text
+    # Spec 079 : rien ne change avant la validation, et l'élève n'est pas prévenu d'une simple demande.
+    assert adhesion_de(en_base, eleves[1]).etat is EtatAdhesion.active
+    assert not list(
+        en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == eleves[1])))
+    )
+    assert valider_demandes() == 1
+    assert adhesion_de(en_base, eleves[1]).etat is EtatAdhesion.retiree
     notes = list(en_base(lambda db: db.scalars(select(Notification).where(Notification.utilisateur_id == eleves[1]))))
     assert len(notes) == 1 and "A quitté le lycée." in (notes[0].message or "")
 
@@ -234,3 +244,32 @@ def test_un_eleve_suspendu_se_retire_aussi(
     note = en_base(lambda db: db.scalar(select(Notification).where(Notification.utilisateur_id == eleves[1])))
     assert note is not None
     assert "L'équipe des Clubs Santé" in (note.message or "") and MOTIF in (note.message or "")
+
+
+def test_sans_le_droit_de_valider_les_retraits_l_equipe_ouvre_une_demande(
+    client: Any,
+    en_base: Callable[..., Any],
+    creer_collaborateur: Callable[..., Any],
+    club_actif: Any,
+    valider_demandes: Callable[..., int],
+) -> None:
+    lu, eleves = club_actif
+    adhesion = adhesion_de(en_base, eleves[0])
+    navigateur = admin(client, creer_collaborateur, droits=VERIFICATION_CLUBS)
+    corps = {"motif": MOTIF, "version": adhesion.version}
+
+    assert navigateur.post(url(lu.id, adhesion), json=corps).status_code == 200
+    # L'élève reste membre, et compte dans son club, jusqu'à la décision ; la même demande ne s'ouvre qu'une fois.
+    assert adhesion_de(en_base, eleves[0]).etat is EtatAdhesion.active
+    assert club(en_base, lu.etablissement_id).etat is EtatClub.actif
+    assert navigateur.post(url(lu.id, adhesion), json=corps).status_code == 200
+    demande = en_base(lambda db: db.scalar(select(DemandeValidation)))
+    assert (demande.type, demande.par, demande.motif, demande.adhesion_id) == (
+        TypeDemande.retrait_affiliation,
+        Demandeur.equipe,
+        MOTIF,
+        adhesion.id,
+    )
+
+    assert valider_demandes() == 1
+    assert adhesion_de(en_base, eleves[0]).etat is EtatAdhesion.retiree

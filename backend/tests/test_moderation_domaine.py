@@ -29,7 +29,7 @@ def appels(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     async def a_chaque_approbation(db: AsyncSession, contenu: Contenu, donnees: dict[str, Any], premiere: bool) -> None:
         journal.append(("approbation", (donnees["titre"], premiere)))
 
-    async def au_retrait(db: AsyncSession, contenu: Contenu) -> None:
+    async def au_retrait(db: AsyncSession, contenu: Contenu, acces: Any) -> None:
         journal.append(("retrait", contenu.id))
 
     monkeypatch.setitem(

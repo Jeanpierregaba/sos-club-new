@@ -318,7 +318,9 @@ def test_une_fusion_libere_les_postes(s: dict[str, Any], en_base: Callable[..., 
     assert en_base(lambda db: db.scalar(select(PosteBureau.retire_le))) is not None
 
 
-def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..., Any]) -> None:
+def test_quitter_le_club_libere_le_poste(
+    s: dict[str, Any], en_base: Callable[..., Any], valider_demandes: Callable[..., int]
+) -> None:
     poste(s, "tresorier_general", s["a_ama"])
     poste(s, "secretaire_general", s["a_kofi"])
     affiliations = s["nav_encadreur"].get(f"{MON_CLUB}/affiliations").json()["confirmees"]
@@ -326,12 +328,16 @@ def test_quitter_le_club_libere_le_poste(s: dict[str, Any], en_base: Callable[..
     assert ama["poste"] == "tresorier_general"
     corps = {"motif": "A quitté le lycée.", "version": ama["version"]}
     assert s["nav_encadreur"].post(f"{MON_CLUB}/affiliations/{ama['id']}/retirer", json=corps).status_code == 200
+    assert valider_demandes() == 1
     assert [p["poste"] for p in s["nav_encadreur"].get(MON_CLUB).json()["bureau"]] == ["secretaire_general"]
 
     nav = connecter(s["nav_encadreur"].client, "kofi")
     version = nav.get("/api/eleves/moi").json()["version"]
     ailleurs = str(etablissement_de(en_base, "kara"))
     assert nav.patch("/api/eleves/moi", json={"version": version, "etablissement_id": ailleurs}).status_code == 200
+    # Spec 079 : membre confirmé, l'élève garde son poste jusqu'à la validation du changement.
+    assert len(s["nav_encadreur"].get(MON_CLUB).json()["bureau"]) == 1
+    assert valider_demandes() == 1
     assert s["nav_encadreur"].get(MON_CLUB).json()["bureau"] == []
     assert len(en_base(lambda db: db.scalars(select(PosteBureau))).all()) == 2
 

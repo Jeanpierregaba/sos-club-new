@@ -17,6 +17,7 @@ from app.admin.models import JournalAudit
 from app.genie_imhotep.models import Edition, EtatInscriptionGenie
 from app.points.bareme import CHAMPION_GENIE
 from app.points.models import MouvementPoints
+from app.validations.models import CauseDemande, DemandeValidation, TypeDemande
 from tests.conftest import Navigateur
 from tests.genie import (
     ADMIN,
@@ -386,7 +387,12 @@ def test_une_fiche_validee_ne_change_plus_quand_le_club_a_joue(
 
 
 def test_la_finale_donne_200_points_au_champion_une_seule_fois(
-    chef: Navigateur, edition: dict[str, Any], fabrique: Callable[..., ClubTest], en_base: Callable[..., Any]
+    client: TestClient,
+    creer_collaborateur: Callable[..., Any],
+    chef: Navigateur,
+    edition: dict[str, Any],
+    fabrique: Callable[..., ClubTest],
+    en_base: Callable[..., Any],
 ) -> None:
     a, b = fabrique("alpha"), fabrique("beta")
     jusqua_la_finale(chef, edition, a, b)
@@ -399,7 +405,9 @@ def test_la_finale_donne_200_points_au_champion_une_seule_fois(
     finale = reussi(chef.patch(url, json={"version": finale["version"], "points_a": 160, "points_b": 140}))
     assert points_champion(en_base, a) == 200
 
-    # Le gagnant change : les points passent à l'autre club, par une ligne d'annulation.
+    # Le gagnant change : les points passent à l'autre club, par une ligne d'annulation. Spec 079 : la correction est
+    # celle d'un super-administrateur, qui vaut validation de la baisse.
+    chef = collaborateur(client, creer_collaborateur, "super.genie", super_admin=True)
     finale = reussi(chef.patch(url, json={"version": finale["version"], "points_a": 100, "points_b": 140}))
     assert (points_champion(en_base, a), points_champion(en_base, b)) == (0, 200)
     assert reussi(chef.get(f"{ADMIN}/editions/{edition['id']}"))["champion"] == "Club Santé beta"
@@ -531,3 +539,25 @@ def test_le_journal_des_resultats_ne_garde_ni_nom_ni_contact(
     texte = str(journal(en_base))
     for interdit in ("Joueur", "Kodjo", "+228", "Club Santé"):
         assert interdit not in texte
+
+
+def test_une_finale_corrigee_sans_super_administrateur_attend_la_baisse(
+    chef: Navigateur, edition: dict[str, Any], fabrique: Callable[..., ClubTest], en_base: Callable[..., Any]
+) -> None:
+    a, b = fabrique("alpha"), fabrique("beta")
+    jusqua_la_finale(chef, edition, a, b)
+    finale = reussi(rencontre(chef, edition, "finale", a, b, (150, 140)))
+
+    url = f"{ADMIN}/rencontres/{finale['id']}"
+    reussi(chef.patch(url, json={"version": finale["version"], "points_a": 100, "points_b": 140}))
+
+    # Le nouveau champion gagne aussitôt ; l'ancien garde ses points jusqu'à la validation de la baisse.
+    assert reussi(chef.get(f"{ADMIN}/editions/{edition['id']}"))["champion"] == "Club Santé beta"
+    assert (points_champion(en_base, a), points_champion(en_base, b)) == (200, 200)
+    (demande,) = en_base(lambda db: db.scalars(select(DemandeValidation))).all()
+    assert (demande.type, demande.cause, demande.club_id, demande.utilisateur_id) == (
+        TypeDemande.baisse_points,
+        CauseDemande.finale_corrigee,
+        a.club.id,
+        None,
+    )

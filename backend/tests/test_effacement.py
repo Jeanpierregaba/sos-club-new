@@ -5,8 +5,10 @@ tâche quotidienne ou par l'équipe. Partie critique : les données personnelles
 « Ancien membre » ; le registre des points et le journal restent (ADR-0004, « rien ne se supprime »)."""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -24,6 +26,7 @@ from app.encadreurs.models import Encadreur, EtatVerification, Fonction
 from app.moderation.models import Contenu, EtatContenu
 from app.notifications.models import Notification
 from app.referentiel.models import Axe
+from app.validations.models import TypeDemande
 from app.visiteurs.models import Visiteur
 from tests.commentaires import connecter, envoyer, lignes, moderateur, publics, publier_article
 from tests.conftest import MOT_DE_PASSE, Navigateur, connecter_admin
@@ -35,7 +38,14 @@ MOI = "/api/comptes/moi"
 CONNEXION = "/api/comptes/connexion"
 INSCRITS = "/api/admin/inscrits"
 MOTIF = "Demande écrite du parent reçue le 1er décembre."
-GESTION = {("tableau_de_bord", "consulter"), ("inscrits", "consulter"), ("inscrits", "modifier")}
+# Spec 079 : sans « Suppressions de compte : approuver », l'équipe ouvre une demande au lieu d'effacer.
+GESTION = {
+    ("tableau_de_bord", "consulter"),
+    ("inscrits", "consulter"),
+    ("inscrits", "modifier"),
+    ("suppressions", "consulter"),
+    ("suppressions", "approuver"),
+}
 
 
 def compte(en_base: Callable[..., Any], utilisateur_id: Any) -> Utilisateur:
@@ -61,8 +71,37 @@ def tache(en_base: Callable[..., Any]) -> int:
     return effaces
 
 
+# Spec 079 : la demande attend l'équipe. Ces tests portent sur la suite, une fois la demande validée.
+_contexte: dict[str, Any] = {}
+
+
+@pytest.fixture(autouse=True)
+def _valider_les_suppressions(valider_demandes: Callable[..., int], en_base: Callable[..., Any]) -> None:
+    _contexte.update(valider=valider_demandes, en_base=en_base)
+
+
+@dataclass
+class Validee:
+    """La réponse vue par l'élève une fois sa demande validée : l'échéance du délai."""
+
+    effacement_prevu_le: datetime
+    status_code: int = 200
+
+    def json(self) -> dict[str, str]:
+        # Comme l'API, qui écrit l'UTC avec un « Z ».
+        return {"effacement_prevu_le": self.effacement_prevu_le.isoformat().replace("+00:00", "Z")}
+
+
 def demander(navigateur: Navigateur, mot_de_passe: str = MOT_DE_PASSE) -> Any:
-    return navigateur.post(EFFACEMENT, json={"mot_de_passe": mot_de_passe})
+    """Demande la suppression, puis la fait valider par un super-administrateur, qui ouvre les 30 jours."""
+    reponse = navigateur.post(EFFACEMENT, json={"mot_de_passe": mot_de_passe})
+    if reponse.status_code != 200 or reponse.json()["demandee_le"] is None:
+        return reponse
+    utilisateur_id = navigateur.get(MOI).json()["id"]
+    _contexte["valider"](TypeDemande.suppression)
+    prevu = compte(_contexte["en_base"], UUID(utilisateur_id)).effacement_prevu_le
+    assert prevu is not None
+    return Validee(prevu)
 
 
 def remplir_fiche(en_base: Callable[..., Any], eleve: Utilisateur) -> None:
@@ -483,7 +522,8 @@ def test_lequipe_efface_un_compte_sur_demande_ecrite(
 ) -> None:
     reponse = gestionnaire.post(f"{INSCRITS}/{eleve.id}/effacer", json={"motif": MOTIF})
 
-    assert reponse.status_code == 204, reponse.text
+    assert reponse.status_code == 200, reponse.text
+    assert reponse.json() == {"efface": True}
     assert compte(en_base, eleve.id).statut is StatutCompte.efface
     (entree,) = journal(en_base, "compte_efface")
     assert entree.details == {"par": "equipe", "motif": MOTIF}
@@ -497,7 +537,7 @@ def test_lequipe_accelere_une_demande_en_cours(
     creer_collaborateur("gestion", droits=GESTION, double_auth=True)
     connecter_admin(client, "gestion")
 
-    assert client.post(f"{INSCRITS}/{eleve.id}/effacer", json={"motif": MOTIF}).status_code == 204
+    assert client.post(f"{INSCRITS}/{eleve.id}/effacer", json={"motif": MOTIF}).json() == {"efface": True}
     assert compte(en_base, eleve.id).statut is StatutCompte.efface
 
 
@@ -510,7 +550,7 @@ def test_lequipe_efface_un_compte_suspendu(
         )
     )
 
-    assert gestionnaire.post(f"{INSCRITS}/{eleve.id}/effacer", json={"motif": MOTIF}).status_code == 204
+    assert gestionnaire.post(f"{INSCRITS}/{eleve.id}/effacer", json={"motif": MOTIF}).json() == {"efface": True}
 
 
 @pytest.mark.parametrize(

@@ -41,6 +41,7 @@ from app.referentiel.schemas import (
     PageDoublons,
     PaireProbable,
 )
+from app.validations.models import DemandeValidation
 
 CANDIDATS = (StatutEtablissement.actif, StatutEtablissement.propose)
 
@@ -308,6 +309,12 @@ async def fusionner(db: AsyncSession, acces: Acces, garde_id: UUID, entree: Fusi
         update(Encadreur)
         .where(Encadreur.etablissement_precedent_id == absorbe.id)
         .values(etablissement_precedent_id=garde.id)
+    )
+    # Spec 079 : l'établissement demandé par un élève suit l'établissement gardé.
+    await db.execute(
+        update(DemandeValidation)
+        .where(DemandeValidation.etablissement_id == absorbe.id)
+        .values(etablissement_id=garde.id, version=DemandeValidation.version + 1)
     )
 
     # L'absorbé libère son nom avant que le gardé ne le reprenne.

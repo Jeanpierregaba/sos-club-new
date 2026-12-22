@@ -57,8 +57,8 @@ class Moi(BaseModel):
     mot_de_passe_provisoire: bool = False
     # Spec 063 : l'échéance d'un effacement demandé ; le site propose alors de garder le compte.
     effacement_prevu_le: datetime | None = None
-    # Spec 063 : absent des classements publics (opposition).
-    masquer_des_classements: bool = False
+    # Spec 079 : une demande de suppression attend la décision de l'équipe ; le compte reste ouvert.
+    suppression_demandee_le: datetime | None = None
 
 
 class MotDePasseEntree(BaseModel):
@@ -97,9 +97,8 @@ class EffacementEntree(BaseModel):
     mot_de_passe: str = Field(min_length=1, max_length=LONGUEUR_MAX_MOT_DE_PASSE)
 
 
-class EffacementPrevu(BaseModel):
-    effacement_prevu_le: datetime
+class SuppressionDemandee(BaseModel):
+    """Spec 079 : la demande attend l'équipe (`demandee_le`), ou, validée, le délai court (`effacement_prevu_le`)."""
 
-
-class OppositionClassements(BaseModel):
-    masquer: bool
+    demandee_le: datetime | None = None
+    effacement_prevu_le: datetime | None = None

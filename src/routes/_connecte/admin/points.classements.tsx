@@ -7,7 +7,7 @@ import { RefusOuPanne } from "@/components/admin/RefusOuPanne";
 import { CHAMP_ADMIN, Champ } from "@/components/admin/DialogueFormulaire";
 import { Choix, ListeClassement, Pagination } from "@/components/classements/TableauClassement";
 import { Button } from "@/components/ui/button";
-import { peut } from "@/lib/admin";
+import { peut, peutEcrireLesPoints } from "@/lib/admin";
 import { STATUTS_CLUB } from "@/lib/clubs";
 import {
   adminClassements,
@@ -85,7 +85,7 @@ function ClassementsAdmin() {
   const interne = "statut" in classement;
   const { admin } = Route.useRouteContext();
   const router = useRouter();
-  const correcteur = peut(admin, "points", "modifier") && admin.perimetre_dre === null;
+  const correcteur = peutEcrireLesPoints(admin);
   const [aCorriger, setACorriger] = useState<{ id: string; libelle: string } | null>(null);
 
   const filtrer = (changements: Recherche) =>

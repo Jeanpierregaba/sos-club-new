@@ -33,7 +33,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ACTIONS_JOURNAL, PROFILS, dateCourte, dateHeure, peut } from "@/lib/admin";
+import {
+  ACTIONS_JOURNAL,
+  PROFILS,
+  dateCourte,
+  dateHeure,
+  peut,
+  peutEcrireLesPoints,
+} from "@/lib/admin";
 import {
   adminVoirFicheEleve,
   chargerInscrit,
@@ -215,10 +222,7 @@ function FicheInscrit() {
           </div>
         )}
         {onglet === "points" && (
-          <OngletPoints
-            id={inscrit.id}
-            peutCorriger={peut(admin, "points", "modifier") && national}
-          />
+          <OngletPoints id={inscrit.id} peutCorriger={peutEcrireLesPoints(admin)} />
         )}
         {onglet === "quiz" && <OngletQuiz id={inscrit.id} />}
         {onglet === "certification" && (
@@ -343,8 +347,7 @@ function SectionEleve({
   const [ancien, setAncien] = useState(false);
   const { admin } = Route.useRouteContext();
   // Spec 034 : seul un collaborateur national qui gère les points passe un élève en ancien élève.
-  const peutArchiver =
-    peut(admin, "points", "modifier") && admin.perimetre_dre === null && !eleve.ancien_eleve_le;
+  const peutArchiver = peutEcrireLesPoints(admin) && !eleve.ancien_eleve_le;
   const { points } = eleve;
 
   const champs: [string, React.ReactNode][] = [

@@ -81,10 +81,11 @@ def test_chacun_garde_exactement_ses_droits(
     # Figés au jour de la migration : le catalogue peut grandir ensuite sans les changer. La spec 060 retire au rôle
     # national « Cartes : consulter », qui n'ouvrait rien (54 droits repris, 53 après elle), et la migration des modules
     # « à venir » ses 4 droits « Récompenses » et « Notifications et assistance » (49). La spec 073 retire
-    # « Bibliothèque : soumettre » à ceux qui l'avaient (48, et 8 pour les deux gestionnaires).
+    # « Bibliothèque : soumettre » à ceux qui l'avaient (48, et 8 pour les deux gestionnaires). La spec 079 réserve
+    # l'écriture des points aux super-administrateurs et retire « Points et classements : modifier » (47).
     repris = en_base(roles)
     assert {code: len(droits) for code, droits in repris.items()} == {
-        "admin_national": 48,
+        "admin_national": 47,
         "moderateur": 9,
         "gestionnaire_contenus": 8,
         "gestionnaire_pedagogique": 8,

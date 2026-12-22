@@ -70,7 +70,7 @@ def test_le_catalogue_montre_les_nouveaux_modules_les_notes_et_les_reserves(
     assert "disponible" not in modules["cartes"]
     assert not {"recompenses", "notifications"} & modules.keys()
     assert "Modération" in modules["rapports"]["note"]
-    assert [r["id"] for r in catalogue["reserves"]] == ["collaborateurs", "roles"]
+    assert [r["id"] for r in catalogue["reserves"]] == ["collaborateurs", "roles", "classement"]
     sensibles = {(d["module"], d["action"]) for d in catalogue["sensibles"]}
     assert {("maintenance", "modifier"), ("referentiel", "creer"), ("referentiel", "modifier")} <= sensibles
     assert ("cartes", "modifier") in sensibles

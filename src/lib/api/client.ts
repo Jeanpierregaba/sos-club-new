@@ -594,15 +594,17 @@ export const enregistrerMaFiche = (entree: FicheModification) =>
 export const changerMotDePasse = (actuel: string, nouveau: string) =>
   envoyerJson<void>("/api/comptes/mot-de-passe", { actuel, nouveau });
 
-// Spec 063 : effacement du compte (30 jours pour changer d'avis) et opposition aux classements publics.
+// Spec 063 : effacement du compte (30 jours pour changer d'avis).
+// Spec 079 : la demande part à l'équipe ; l'échéance n'est connue que si le délai court déjà.
 export const demanderEffacement = (motDePasse: string) =>
-  envoyerJson<{ effacement_prevu_le: string }>("/api/comptes/effacement", {
-    mot_de_passe: motDePasse,
-  });
+  envoyerJson<{ demandee_le: string | null; effacement_prevu_le: string | null }>(
+    "/api/comptes/effacement",
+    {
+      mot_de_passe: motDePasse,
+    },
+  );
 export const garderMonCompte = () =>
   envoyerJson<void>("/api/comptes/effacement", undefined, "DELETE");
-export const masquerDesClassements = (masquer: boolean) =>
-  envoyerJson<{ masquer: boolean }>("/api/comptes/classements", { masquer }, "PATCH");
 
 const POINTS = "/api/admin/points";
 export const adminListerSemestres = () => requeteApi<SemestreAdmin[]>(`${POINTS}/semestres`);
