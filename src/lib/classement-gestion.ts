@@ -119,10 +119,13 @@ const entier = (v: unknown, min: number) => {
 
 export function lireRecherche(s: Record<string, unknown>): RechercheClassement {
   const onglet = ONGLETS_CLASSEMENT.find((o) => o.code === s["onglet"])?.code;
+  const du = jour(s["du"]);
+  const au = jour(s["au"]);
+  // Des dates inversées, tapées ou venues de l'adresse : la fin tombe, plutôt qu'un refus de l'API.
   const commun = {
     q: texte(s["q"], 100),
-    du: jour(s["du"]),
-    au: jour(s["au"]),
+    du,
+    au: du && au && au < du ? undefined : au,
     page: entier(s["page"], 2),
   };
   if (onglet === "a_valider")

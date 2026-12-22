@@ -62,6 +62,13 @@ describe("les filtres du module Classement", () => {
     });
   });
 
+  it("laissent tomber une fin avant le début", () => {
+    expect(lireRecherche({ du: "2026-12-01", au: "2026-01-01" })).toMatchObject({
+      du: "2026-12-01",
+      au: undefined,
+    });
+  });
+
   it("montrent le pseudonyme d'un élève avant son nom complet", () => {
     expect(nomComplet({ prenom: "Ama", nom: "Mensah", pseudonyme: "Ama du Golfe" })).toBe(
       "Ama du Golfe (Ama Mensah)",

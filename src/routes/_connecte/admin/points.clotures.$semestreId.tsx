@@ -33,13 +33,13 @@ export const Route = createFileRoute("/_connecte/admin/points/clotures/$semestre
         throw erreur;
       }),
       adminListerClotures(),
-      // Les sorties et baisses d'élèves encore à valider, signalées avant le gel (spec 079) ; seul le
+      // Les sorties d'élèves encore à valider, signalées avant le gel (spec 079) ; seul le
       // super-administrateur, qui gèle, les lit. Leur absence ne bloque pas l'écran.
       context.admin.super_admin ? chargerResumeClassement().catch(() => null) : null,
     ]);
     const semestre = semestres.find((s) => s.semestre_id === params.semestreId);
     if (!semestre) throw new ErreurApi(404, "Ce semestre est introuvable.");
-    return { cloture, semestre, aValider: resume?.eleves_a_valider ?? 0 };
+    return { cloture, semestre, aValider: resume?.sorties_eleves ?? 0 };
   },
   gcTime: 0,
   errorComponent: RefusOuPanne,
@@ -147,12 +147,13 @@ function AvantLeGel({ nombre }: { nombre: number }) {
       <AlertTriangle aria-hidden className="size-4" />
       <AlertDescription>
         {nombre === 1
-          ? "1 sortie ou baisse de points d'un élève attend ta décision."
-          : `${nombre} sorties ou baisses de points d'élèves attendent ta décision.`}{" "}
-        Le gel photographie le classement tel qu'il est affiché.{" "}
+          ? "1 sortie d'élève du classement attend ta décision."
+          : `${nombre} sorties d'élèves du classement attendent ta décision.`}{" "}
+        Tant qu'elle n'est pas validée, une personne garde sa place : le gel la photographie telle
+        qu'elle est affichée.{" "}
         <Link
           to="/admin/classement"
-          search={{ onglet: "a_valider" }}
+          search={{ onglet: "a_valider", type: ["sortie_classement"] }}
           className="font-bold text-logo-blue hover:underline"
         >
           Les décider d'abord

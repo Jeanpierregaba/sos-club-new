@@ -442,3 +442,34 @@ def test_valide_par_un_collaborateur_la_place_reste_au_classement(
     assert "Ama du Golfe" in [ligne.nom for ligne in classement(en_base).lignes]
     sortie = next(d for d in demandes(en_base) if d.type is TypeDemande.sortie_classement)
     assert (sortie.etat, sortie.cause) == (EtatDemande.en_cours, "suppression_compte")
+
+
+def test_une_suppression_validee_previent_par_e_mail(
+    client: TestClient,
+    ama: Utilisateur,
+    creer_collaborateur: Callable[..., Any],
+    en_base: Callable[..., Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.courriel import envoi as courriel
+
+    partis: list[tuple[str, str]] = []
+
+    async def envoyer(destinataire: str, sujet: str, texte: str, html: str | None = None) -> None:
+        partis.append((destinataire, texte))
+
+    monkeypatch.setattr(courriel, "envoyer", envoyer)
+    en_base(lambda db: db.execute(update(Utilisateur).where(Utilisateur.id == ama.id).values(email="ama@example.org")))
+    connecter(client, "ama").post(EFFACEMENT, json={"mot_de_passe": MOT_DE_PASSE})
+    lecteur = equipe(client, creer_collaborateur, "suppressions", droits=SUPPRESSIONS)
+    (demande,) = file(lecteur)
+
+    assert decider(lecteur, demande).status_code == 200
+
+    # Le compte en effacement ne lit plus ses notifications : l'avis et la date partent par e-mail.
+    prevu = compte(en_base, ama.id).effacement_prevu_le
+    assert prevu is not None
+    ((adresse, texte),) = partis
+    assert adresse == "ama@example.org"
+    assert f"{prevu:%d/%m/%Y}" in texte
+    assert "Garder mon compte" in texte

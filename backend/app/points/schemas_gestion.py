@@ -145,6 +145,6 @@ class DecisionsClassement(BaseModel):
 class ResumeClassement(BaseModel):
     a_valider: int
     en_retard: int
-    eleves_a_valider: int
+    sorties_eleves: int
     derniere_verification: datetime | None
     verification_en_retard: bool

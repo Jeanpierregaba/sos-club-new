@@ -17,10 +17,10 @@
 
 **Lot 3 : les écrans**
 
-- [ ] 10. Module « Classement » : onglets, filtres, gestes, lots
-- [ ] 11. Écran des demandes, pastilles, alerte des 7 jours
-- [ ] 12. Espaces du membre et de l'encadrant, journal
-- [ ] 13. Documentation : PRD, SECURITY, README du déploiement
+- [x] 10. Module « Classement » : onglets, filtres, gestes, lots
+- [x] 11. Écran des demandes, pastilles, alerte des 7 jours
+- [x] 12. Espaces du membre et de l'encadrant, journal
+- [x] 13. Documentation : PRD, SECURITY, README du déploiement
 
 - [ ] Vérifier tous les critères d'acceptation de spec.md
 - [ ] Relecture par le sous-agent reviewer

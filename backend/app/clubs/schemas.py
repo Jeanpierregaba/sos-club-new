@@ -223,10 +223,14 @@ class MembreClub(BaseModel):
     # Spec 072 : l'intitulé accordé, président compris ; nul hors du bureau.
     intitule: str | None = None
     version: int
-    # Spec 079 : rempli pour l'équipe seulement, un retrait attend sa décision.
-    retrait_demande: bool = False
+
+
+class MembreClubAdmin(MembreClub):
+    """Spec 079 : pour l'équipe seulement, un retrait attend sa décision ; jamais dans la liste que voient les membres."""
+
+    retrait_demande: bool
     # Le collaborateur qui lit la liste a fait cette demande : lui seul peut l'annuler.
-    retrait_par_moi: bool = False
+    retrait_par_moi: bool
 
 
 class EncadreurDuClub(BaseModel):
@@ -241,6 +245,11 @@ class EncadreurDuClub(BaseModel):
 
 class MembresDuClub(BaseModel):
     membres: list[MembreClub]
+    encadreurs: list[EncadreurDuClub]
+
+
+class MembresDuClubAdmin(BaseModel):
+    membres: list[MembreClubAdmin]
     encadreurs: list[EncadreurDuClub]
 
 

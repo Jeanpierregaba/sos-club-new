@@ -27,7 +27,8 @@ from app.clubs.schemas import (
     EchecLot,
     ElementLot,
     FileAffiliations,
-    MembresDuClub,
+    MembreClubAdmin,
+    MembresDuClubAdmin,
     ResultatLot,
 )
 from app.comptes.inscription import Refus
@@ -181,7 +182,7 @@ async def refuser_affiliations(
     return await _en_lot(db, elements, refuser)
 
 
-async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> MembresDuClub:
+async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> MembresDuClubAdmin:
     """La liste des membres pour un collaborateur habilité, dans son périmètre ; hors périmètre, 404."""
     club = await db.scalar(dans_le_perimetre(select(Club).where(Club.id == club_id, Club.etat.in_(CLUB_VIVANT)), acces))
     if club is None:
@@ -203,10 +204,12 @@ async def membres_du_club(db: AsyncSession, acces: Acces, club_id: UUID) -> Memb
     )
     moi = acces.utilisateur.id
     membres = [
-        m.model_copy(update={"retrait_demande": m.id in en_attente, "retrait_par_moi": en_attente.get(m.id) == moi})
+        MembreClubAdmin(
+            **m.model_dump(), retrait_demande=m.id in en_attente, retrait_par_moi=en_attente.get(m.id) == moi
+        )
         for m in liste.membres
     ]
-    return liste.model_copy(update={"membres": membres})
+    return MembresDuClubAdmin(membres=membres, encadreurs=liste.encadreurs)
 
 
 async def annuler_retrait(db: AsyncSession, acces: Acces, club_id: UUID, affiliation_id: UUID, ip: str) -> None:

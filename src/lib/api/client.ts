@@ -134,8 +134,10 @@ export type ClubInscrit = Schemas["ClubInscrit"];
 export type EtablissementRattache = Schemas["EtablissementRattache"];
 export type AdhesionResume = Schemas["AdhesionResume"];
 export type MembreClub = Schemas["MembreClub"];
+export type MembreClubAdmin = Schemas["MembreClubAdmin"];
 export type EncadreurDuClub = Schemas["EncadreurDuClub"];
 export type MembresDuClub = Schemas["MembresDuClub"];
+export type MembresDuClubAdmin = Schemas["MembresDuClubAdmin"];
 export type Poste = Schemas["Poste"];
 export type PosteDuBureau = Schemas["PosteDuBureau"];
 export type GroupeDuBureau = PosteDuBureau["groupe"];
@@ -851,7 +853,7 @@ export const adminDeciderDesistement = (
   );
 // En secours, dans un club sans encadreur actif (spec 053).
 export const adminMembresDuClub = (id: string) =>
-  requeteApi<MembresDuClub>(`${CLUBS_ADMIN}/${id}/membres`);
+  requeteApi<MembresDuClubAdmin>(`${CLUBS_ADMIN}/${id}/membres`);
 export const adminAnnulerRetrait = (id: string, affiliationId: string) =>
   requeteApi<FicheSuivi>(`${CLUBS_ADMIN}/${id}/membres/${affiliationId}/retrait`, {
     method: "DELETE",

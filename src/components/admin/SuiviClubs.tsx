@@ -17,7 +17,7 @@ import {
   MESSAGE_INDISPONIBLE,
   type ClubSuivi,
   type FicheSuivi,
-  type MembreClub,
+  type MembreClubAdmin,
   type PageSuivi,
   type RegionScolaire,
   type Seuils,
@@ -224,11 +224,11 @@ export function FicheClub({
   const [erreur, setErreur] = useState<string | null>(null);
   const [terrain, setTerrain] = useState(false);
   const [note, setNote] = useState("");
-  const [membres, setMembres] = useState<MembreClub[] | null>(null);
+  const [membres, setMembres] = useState<MembreClubAdmin[] | null>(null);
   const [choix, setChoix] = useState("");
   // Spec 064 : la liste des membres confirmés, et celui qu'on retire.
-  const [liste, setListe] = useState<MembreClub[] | null>(null);
-  const [aRetirer, setARetirer] = useState<MembreClub | null>(null);
+  const [liste, setListe] = useState<MembreClubAdmin[] | null>(null);
+  const [aRetirer, setARetirer] = useState<MembreClubAdmin | null>(null);
   const [motif, setMotif] = useState("");
 
   const ouvrirMembres = async (clubId: string) => {
@@ -240,7 +240,7 @@ export function FicheClub({
     }
   };
 
-  const annulerRetrait = async (membre: MembreClub) => {
+  const annulerRetrait = async (membre: MembreClubAdmin) => {
     if (!fiche) return;
     setErreur(null);
     try {

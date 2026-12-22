@@ -7,6 +7,7 @@ décident ici aussi, par un super-administrateur seulement.
 Chaque décision verrouille la demande et vérifie sa version : de deux décisions simultanées, la seconde est refusée.
 """
 
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -48,6 +49,8 @@ MODULES = {
     TypeDemande.retrait_affiliation: "retraits",
     TypeDemande.changement_etablissement: "retraits",
 }
+
+logger = logging.getLogger(__name__)
 
 
 # Ouvrir et retirer -------------------------------------------------------------------------------------------------
@@ -250,7 +253,25 @@ async def decider(
         adresse_ip=adresse_ip,
     )  # fmt: skip
     await db.commit()
+    if etat is EtatDemande.validee and demande.type is TypeDemande.suppression and demande.utilisateur_id:
+        await _prevenir_suppression(db, demande.utilisateur_id)
     return demande
+
+
+async def _prevenir_suppression(db: AsyncSession, utilisateur_id: UUID) -> None:
+    """Après la validation : le compte en effacement ne lit plus ses notifications, l'avis part par e-mail s'il en a un.
+    Un e-mail qui ne part pas ne défait pas la décision."""
+    from app.courriel import envoi as courriel
+    from app.courriel import messages
+
+    compte = await db.get(Utilisateur, utilisateur_id)
+    if compte is None or not compte.email or compte.effacement_prevu_le is None:
+        return
+    message = messages.suppression_validee(compte.prenom, f"{compte.effacement_prevu_le:%d/%m/%Y}")
+    try:
+        await courriel.envoyer(compte.email, message.sujet, message.texte, html=message.html)
+    except Exception:
+        logger.exception("Avis de suppression validée non envoyé au compte %s", utilisateur_id)
 
 
 async def sortir_aussi(db: AsyncSession, acces: Acces, demande: DemandeValidation, motif: str | None) -> bool:

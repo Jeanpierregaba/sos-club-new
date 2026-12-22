@@ -12519,7 +12519,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MembresDuClub"
+                  "$ref": "#/components/schemas/MembresDuClubAdmin"
                 }
               }
             }
@@ -37918,16 +37918,6 @@
           "version": {
             "type": "integer",
             "title": "Version"
-          },
-          "retrait_demande": {
-            "type": "boolean",
-            "title": "Retrait Demande",
-            "default": false
-          },
-          "retrait_par_moi": {
-            "type": "boolean",
-            "title": "Retrait Par Moi",
-            "default": false
           }
         },
         "type": "object",
@@ -37940,6 +37930,73 @@
         ],
         "title": "MembreClub",
         "description": "Un membre, dans la liste du club : son pseudonyme seulement, jamais son nom ni sa classe (docs/RULES.md).\n`id` et `version` sont ceux de l'adhésion : le président s'en sert pour retirer un membre."
+      },
+      "MembreClubAdmin": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "pseudonyme": {
+            "type": "string",
+            "title": "Pseudonyme"
+          },
+          "depuis": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Depuis"
+          },
+          "president": {
+            "type": "boolean",
+            "title": "President"
+          },
+          "poste": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Poste"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intitule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intitule"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "retrait_demande": {
+            "type": "boolean",
+            "title": "Retrait Demande"
+          },
+          "retrait_par_moi": {
+            "type": "boolean",
+            "title": "Retrait Par Moi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pseudonyme",
+          "depuis",
+          "president",
+          "version",
+          "retrait_demande",
+          "retrait_par_moi"
+        ],
+        "title": "MembreClubAdmin",
+        "description": "Spec 079 : pour l'équipe seulement, un retrait attend sa décision ; jamais dans la liste que voient les membres."
       },
       "MembreEquipe": {
         "properties": {
@@ -38097,6 +38154,30 @@
           "encadreurs"
         ],
         "title": "MembresDuClub"
+      },
+      "MembresDuClubAdmin": {
+        "properties": {
+          "membres": {
+            "items": {
+              "$ref": "#/components/schemas/MembreClubAdmin"
+            },
+            "type": "array",
+            "title": "Membres"
+          },
+          "encadreurs": {
+            "items": {
+              "$ref": "#/components/schemas/EncadreurDuClub"
+            },
+            "type": "array",
+            "title": "Encadreurs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "membres",
+          "encadreurs"
+        ],
+        "title": "MembresDuClubAdmin"
       },
       "MesArticles": {
         "properties": {
@@ -44866,9 +44947,9 @@
             "type": "integer",
             "title": "En Retard"
           },
-          "eleves_a_valider": {
+          "sorties_eleves": {
             "type": "integer",
-            "title": "Eleves A Valider"
+            "title": "Sorties Eleves"
           },
           "derniere_verification": {
             "anyOf": [
@@ -44891,7 +44972,7 @@
         "required": [
           "a_valider",
           "en_retard",
-          "eleves_a_valider",
+          "sorties_eleves",
           "derniere_verification",
           "verification_en_retard"
         ],

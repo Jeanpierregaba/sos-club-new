@@ -21,12 +21,8 @@ export function ChoixMultiple<T extends string>({
 }) {
   const id = useId();
   const cochees = new Set(valeurs ?? []);
-  const resume =
-    cochees.size === 0
-      ? tous
-      : cochees.size === 1
-        ? (options.find(([cle]) => cochees.has(cle))?.[1] ?? tous)
-        : `${cochees.size} choisis`;
+  const seule = cochees.size === 1 ? options.find(([cle]) => cochees.has(cle)) : undefined;
+  const resume = cochees.size === 0 ? tous : seule ? seule[1] : `${cochees.size} choix`;
   const basculer = (cle: T) => {
     const suivantes = options
       .map(([c]) => c)
@@ -41,8 +37,7 @@ export function ChoixMultiple<T extends string>({
       </span>
       <Popover>
         <PopoverTrigger
-          aria-labelledby={id}
-          aria-describedby={`${id}-resume`}
+          aria-labelledby={`${id} ${id}-resume`}
           className={`${CHAMP} flex items-center justify-between gap-2 text-left`}
         >
           <span id={`${id}-resume`} className="truncate">
@@ -51,7 +46,7 @@ export function ChoixMultiple<T extends string>({
           <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         </PopoverTrigger>
         <PopoverContent align="start" className="max-h-80 w-72 overflow-y-auto rounded-2xl p-1.5">
-          <ul aria-labelledby={id} className="space-y-0.5">
+          <ul role="group" aria-labelledby={id} className="space-y-0.5">
             {options.map(([cle, texte]) => {
               const coche = cochees.has(cle);
               return (

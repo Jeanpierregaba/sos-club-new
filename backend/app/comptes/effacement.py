@@ -150,7 +150,8 @@ async def ouvrir_delai(db: AsyncSession, compte: Utilisateur, auteur: Utilisateu
         db, "effacement_demande", auteur, cible_type="utilisateur", cible_id=compte.id,
         details={"prevu_le": compte.effacement_prevu_le.isoformat()}, adresse_ip=adresse_ip,
     )  # fmt: skip
-    # Pas de notification : un compte en effacement ne lit que son état, et l'écran de connexion donne la date.
+    # Pas de notification : un compte en effacement ne lit que son état. L'avis part par e-mail après la validation
+    # (validations.service.decider), et l'écran de connexion donne la date.
     return compte.effacement_prevu_le
 
 

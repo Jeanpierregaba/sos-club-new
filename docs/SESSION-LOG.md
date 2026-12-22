@@ -14,6 +14,23 @@ Format :
 - Prochaine étape :
 -->
 
+### 2026-12-22 — Gestion du classement et validations (spec 079)
+
+- Fait : spec 079 implémentée en trois lots sur `develop` (rien de poussé). Une place au classement se garde tant
+  qu'un super-administrateur n'a pas validé la sortie ; les baisses de points attendent une validation ; l'écriture
+  des points est réservée au super-administrateur ; la case d'opposition est supprimée et tous les masqués sont
+  réaffichés. Les suppressions de compte, les retraits d'affiliation et les changements d'établissement passent par
+  une demande (droits « suppressions » et « retraits »). Module « Classement » (trois onglets, filtres multiples dans
+  l'adresse, gestes motivés, lots de 50, alerte avant le gel), écran des demandes, espaces du membre et de
+  l'encadrant. Migrations `cbc32ab4fe98` et `f517940c38b2` (index).
+- Pièges rencontrés : sur 50 000 élèves, la jointure des clubs aux places faisait estimer 636 millions de lignes à
+  PostgreSQL, d'où une compilation JIT (1,7 s) : sommer les points par club d'abord ramène à 27 ms. La page et le
+  total se lisent en une requête (`count(*) over ()`). `dict(result)` échoue en SQLAlchemy 2.1 : passer par `.all()`.
+- Décisions : [ADR-0024](decisions/0024-une-place-gardee-au-classement-et-des-departs-valides.md).
+- Prochaine étape : relecture finale ; avant le déploiement, prévenir les collaborateurs qui perdent l'écriture des
+  points, attribuer les droits « suppressions » et « retraits », et lancer les migrations. Le module de gestion
+  reste à 0,7–1,1 s sur 50 000 élèves.
+
 ### 2026-11-14 — Fermeture des specs 033 à 035 et spec R13
 
 - Fait : comptes de préproduction créés par le seed dédié (`preprod.admin`, `preprod.encadreur`,

@@ -36,6 +36,7 @@ from app.clubs.schemas import (
     LotEntree,
     LotRefusEntree,
     MembresDuClub,
+    MembresDuClubAdmin,
     MonClub,
     MonClubSante,
     MotDePasseProvisoire,
@@ -363,7 +364,7 @@ async def declarer_terrain(
 
 
 @router_admin.get("/{club_id}/membres")
-async def membres_admin_du_club(club_id: UUID, acces: Lecteur, db: Base) -> MembresDuClub:
+async def membres_admin_du_club(club_id: UUID, acces: Lecteur, db: Base) -> MembresDuClubAdmin:
     with _traduire_refus():
         return await membres_admin.membres_du_club(db, acces, club_id)
 

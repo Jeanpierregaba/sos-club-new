@@ -12258,15 +12258,34 @@ export interface components {
             intitule?: string | null;
             /** Version */
             version: number;
+        };
+        /**
+         * MembreClubAdmin
+         * @description Spec 079 : pour l'équipe seulement, un retrait attend sa décision ; jamais dans la liste que voient les membres.
+         */
+        MembreClubAdmin: {
             /**
-             * Retrait Demande
-             * @default false
+             * Id
+             * Format: uuid
              */
+            id: string;
+            /** Pseudonyme */
+            pseudonyme: string;
+            /**
+             * Depuis
+             * Format: date-time
+             */
+            depuis: string;
+            /** President */
+            president: boolean;
+            poste?: components["schemas"]["Poste"] | null;
+            /** Intitule */
+            intitule?: string | null;
+            /** Version */
+            version: number;
+            /** Retrait Demande */
             retrait_demande: boolean;
-            /**
-             * Retrait Par Moi
-             * @default false
-             */
+            /** Retrait Par Moi */
             retrait_par_moi: boolean;
         };
         /**
@@ -12328,6 +12347,13 @@ export interface components {
         MembresDuClub: {
             /** Membres */
             membres: components["schemas"]["MembreClub"][];
+            /** Encadreurs */
+            encadreurs: components["schemas"]["EncadreurDuClub"][];
+        };
+        /** MembresDuClubAdmin */
+        MembresDuClubAdmin: {
+            /** Membres */
+            membres: components["schemas"]["MembreClubAdmin"][];
             /** Encadreurs */
             encadreurs: components["schemas"]["EncadreurDuClub"][];
         };
@@ -14532,8 +14558,8 @@ export interface components {
             a_valider: number;
             /** En Retard */
             en_retard: number;
-            /** Eleves A Valider */
-            eleves_a_valider: number;
+            /** Sorties Eleves */
+            sorties_eleves: number;
             /** Derniere Verification */
             derniere_verification: string | null;
             /** Verification En Retard */
@@ -23388,7 +23414,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MembresDuClub"];
+                    "application/json": components["schemas"]["MembresDuClubAdmin"];
                 };
             };
             /** @description Validation Error */

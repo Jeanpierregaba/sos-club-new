@@ -314,8 +314,10 @@ async def lister(db: AsyncSession, filtres: Filtres) -> tuple[list[dict[str, Any
     ).all()
     if lignes:
         total = int(lignes[0].total_lignes)
-    else:
+    elif filtres.page > 1:
         total = await db.scalar(select(func.count()).select_from(v).where(*conditions)) or 0
+    else:
+        total = 0
     return [_ligne(ligne) for ligne in lignes], total, semestre
 
 
@@ -439,7 +441,8 @@ def _bornes(colonne: Any, du: date | None, au: date | None) -> list[ColumnElemen
     conditions = []
     if du is not None:
         conditions.append(colonne >= datetime.combine(du, time.min, tzinfo=UTC))
-    if au is not None:
+    # Le 31/12/9999 n'a pas de lendemain : borné à la fin de sa journée, sans débordement.
+    if au is not None and au < date.max:
         conditions.append(colonne < datetime.combine(au + timedelta(days=1), time.min, tzinfo=UTC))
     return conditions
 
@@ -662,12 +665,16 @@ async def decisions(db: AsyncSession, filtres: FiltresDecisions) -> tuple[list[d
 
 async def resume(db: AsyncSession) -> dict[str, Any]:
     retard = datetime.now(UTC) - validations.RETARD
-    # Les demandes sur des élèves changent le classement que le gel d'un semestre photographie.
-    eleve = DemandeValidation.utilisateur_id.in_(select(Utilisateur.id).where(Utilisateur.role == Role.eleve))
-    total, en_retard, eleves = (
+    # Les sorties d'élèves changent le classement que le gel d'un semestre photographie ; une baisse validée, elle,
+    # s'écrit dans le semestre en cours, jamais dans celui qu'on gèle.
+    sortie_eleve = and_(
+        DemandeValidation.type == TypeDemande.sortie_classement,
+        DemandeValidation.utilisateur_id.in_(select(Utilisateur.id).where(Utilisateur.role == Role.eleve)),
+    )
+    total, en_retard, sorties_eleves = (
         await db.execute(
             select(
-                func.count(), func.count().filter(DemandeValidation.cree_le < retard), func.count().filter(eleve)
+                func.count(), func.count().filter(DemandeValidation.cree_le < retard), func.count().filter(sortie_eleve)
             ).where(DemandeValidation.type.in_(TYPES_CLASSEMENT), DemandeValidation.etat == EtatDemande.en_cours)
         )
     ).one()
@@ -675,7 +682,7 @@ async def resume(db: AsyncSession) -> dict[str, Any]:
     return {
         "a_valider": total,
         "en_retard": en_retard,
-        "eleves_a_valider": eleves,
+        "sorties_eleves": sorties_eleves,
         "derniere_verification": verifiee,
         "verification_en_retard": verifiee is None or verifiee < datetime.now(UTC) - places.RETARD,
     }

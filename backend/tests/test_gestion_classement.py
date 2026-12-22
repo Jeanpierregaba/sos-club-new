@@ -2,13 +2,14 @@
 classements (docs/TESTING.md)."""
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.admin.models import JournalAudit
 from app.comptes.models import StatutCompte, Utilisateur
@@ -213,6 +214,17 @@ def test_une_baisse_montre_son_effet(
 
     assert (demande["montant"], demande["pseudonyme"]) == (100, "Ama")
     assert demande["effet"] == {"rang_avant": 1, "points_avant": 100.0, "rang_apres": None, "points_apres": 0.0}
+    # Rien ne baisse avant la décision ; validée deux fois en même temps, la baisse ne s'écrit qu'une fois.
+    assert lignes(navigateur, recherche="ama")[0]["points"] == 100
+    corps = {"demandes": [{"id": demande["id"], "version": demande["version"]}], "valider": True, "motif": MOTIF}
+    with ThreadPoolExecutor(2) as fils:
+        bilans = list(
+            fils.map(lambda _: navigateur.post(f"{CLASSEMENT}/a-valider/decision", json=corps).json(), range(2))
+        )
+    assert sorted(b["traitees"] for b in bilans) == [0, 1]
+    somme = select(func.sum(MouvementPoints.montant)).where(MouvementPoints.utilisateur_id == eleves["ama"].id)
+    assert en_base(lambda db: db.scalar(somme)) == 0
+    assert "Ama" not in publics(client)
 
 
 def test_deux_baisses_pour_la_meme_personne_ont_chacune_leur_effet(
@@ -347,7 +359,7 @@ def test_la_pastille_alerte_sur_la_verification_et_les_demandes_anciennes(
     resume = navigateur.get(f"{CLASSEMENT}/resume").json()
     assert (resume["a_valider"], resume["en_retard"], resume["verification_en_retard"]) == (1, 1, False)
     # Kofi est un élève : sa sortie à valider est signalée avant le gel d'un semestre.
-    assert resume["eleves_a_valider"] == 1
+    assert resume["sorties_eleves"] == 1
 
 
 def test_les_dates_de_decision_et_le_nom_des_filtres(

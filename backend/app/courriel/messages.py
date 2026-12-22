@@ -78,6 +78,20 @@ def changement_etablissement_refuse(prenom: str, etablissement: str, motif: str)
     )
 
 
+def suppression_validee(prenom: str, efface_le: str) -> Courriel:
+    return rendre(
+        "Ta demande de suppression est acceptée",
+        surtitre="Ton compte",
+        titre=("Ta suppression est", "acceptée"),
+        salutation=f"Bonjour {prenom},",
+        paragraphes=[
+            f"L'équipe des Clubs Santé a accepté la suppression de ton compte : il sera effacé le {efface_le}.",
+            "D'ici là, tu peux encore le garder : connecte-toi et choisis « Garder mon compte ».",
+        ],
+        bouton=Bouton("Me connecter", f"{settings.site_origine}/connexion"),
+    )
+
+
 def code_visiteur(prenom: str, code: str, minutes: int) -> Courriel:
     return rendre(
         f"Ton code de confirmation : {code}",
