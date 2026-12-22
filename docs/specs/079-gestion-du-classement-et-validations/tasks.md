@@ -23,4 +23,4 @@
 - [x] 13. Documentation : PRD, SECURITY, README du déploiement
 
 - [ ] Vérifier tous les critères d'acceptation de spec.md
-- [ ] Relecture par le sous-agent reviewer
+- [x] Relecture par le sous-agent reviewer
